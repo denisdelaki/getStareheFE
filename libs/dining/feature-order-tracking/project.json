@@ -1,0 +1,10 @@
+{
+  "name": "dining-feature-order-tracking",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/dining/feature-order-tracking/src",
+  "prefix": "lib",
+  "tags": ["scope:dining", "type:feature"],
+  "projectType": "library",
+  "// targets": "to see all targets run: nx show project dining-feature-order-tracking --web",
+  "targets": {}
+}

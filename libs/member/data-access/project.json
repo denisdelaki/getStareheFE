@@ -1,0 +1,10 @@
+{
+  "name": "member-data-access",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/member/data-access/src",
+  "prefix": "lib",
+  "tags": ["scope:member", "type:data-access"],
+  "projectType": "library",
+  "// targets": "to see all targets run: nx show project member-data-access --web",
+  "targets": {}
+}

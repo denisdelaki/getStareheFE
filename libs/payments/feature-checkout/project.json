@@ -1,0 +1,10 @@
+{
+  "name": "payments-feature-checkout",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/payments/feature-checkout/src",
+  "prefix": "lib",
+  "tags": ["scope:payments", "type:feature"],
+  "projectType": "library",
+  "// targets": "to see all targets run: nx show project payments-feature-checkout --web",
+  "targets": {}
+}

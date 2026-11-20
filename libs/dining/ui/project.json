@@ -1,0 +1,10 @@
+{
+  "name": "dining-ui",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/dining/ui/src",
+  "prefix": "lib",
+  "tags": ["scope:dining", "type:ui"],
+  "projectType": "library",
+  "// targets": "to see all targets run: nx show project dining-ui --web",
+  "targets": {}
+}

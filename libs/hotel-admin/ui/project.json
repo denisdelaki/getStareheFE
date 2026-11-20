@@ -1,0 +1,10 @@
+{
+  "name": "hotel-admin-ui",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/hotel-admin/ui/src",
+  "prefix": "lib",
+  "tags": ["scope:hotel-admin", "type:ui"],
+  "projectType": "library",
+  "// targets": "to see all targets run: nx show project hotel-admin-ui --web",
+  "targets": {}
+}

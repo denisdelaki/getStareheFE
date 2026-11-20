@@ -1,0 +1,10 @@
+{
+  "name": "member-feature-orders",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/member/feature-orders/src",
+  "prefix": "lib",
+  "tags": ["scope:member", "type:feature"],
+  "projectType": "library",
+  "// targets": "to see all targets run: nx show project member-feature-orders --web",
+  "targets": {}
+}

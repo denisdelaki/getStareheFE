@@ -1,0 +1,5 @@
+{
+  "name": "catalog-util",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "tags": ["scope:catalog", "type:util"]
+}

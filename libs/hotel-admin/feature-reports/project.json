@@ -1,0 +1,10 @@
+{
+  "name": "hotel-admin-feature-reports",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/hotel-admin/feature-reports/src",
+  "prefix": "lib",
+  "tags": ["scope:hotel-admin", "type:feature"],
+  "projectType": "library",
+  "// targets": "to see all targets run: nx show project hotel-admin-feature-reports --web",
+  "targets": {}
+}

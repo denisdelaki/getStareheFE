@@ -1,0 +1,10 @@
+{
+  "name": "shared-tenant",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/shared/tenant/src",
+  "prefix": "lib",
+  "tags": ["scope:shared", "type:tenant"],
+  "projectType": "library",
+  "// targets": "to see all targets run: nx show project shared-tenant --web",
+  "targets": {}
+}

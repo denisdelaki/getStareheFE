@@ -1,0 +1,38 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../dist/out-tsc",
+    "types": []
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": [
+    "src/**/*.spec.ts",
+    "src/**/*.test.ts",
+    "jest.config.ts",
+    "jest.config.cts",
+    "src/test-setup.ts"
+  ],
+  "references": [
+    {
+      "path": "../../libs/platform-admin/feature-system-settings"
+    },
+    {
+      "path": "../../libs/platform-admin/feature-analytics"
+    },
+    {
+      "path": "../../libs/platform-admin/feature-plans"
+    },
+    {
+      "path": "../../libs/platform-admin/feature-billing"
+    },
+    {
+      "path": "../../libs/platform-admin/feature-subscriptions"
+    },
+    {
+      "path": "../../libs/platform-admin/feature-tenants"
+    },
+    {
+      "path": "../../libs/shared/auth"
+    }
+  ]
+}

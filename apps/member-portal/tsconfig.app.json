@@ -1,0 +1,35 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../dist/out-tsc",
+    "types": []
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": [
+    "src/**/*.spec.ts",
+    "src/**/*.test.ts",
+    "jest.config.ts",
+    "jest.config.cts",
+    "src/test-setup.ts"
+  ],
+  "references": [
+    {
+      "path": "../../libs/member/feature-loyalty"
+    },
+    {
+      "path": "../../libs/member/feature-orders"
+    },
+    {
+      "path": "../../libs/member/feature-bookings"
+    },
+    {
+      "path": "../../libs/member/feature-profile"
+    },
+    {
+      "path": "../../libs/member/feature-dashboard"
+    },
+    {
+      "path": "../../libs/shared/auth"
+    }
+  ]
+}

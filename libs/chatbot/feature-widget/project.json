@@ -1,0 +1,10 @@
+{
+  "name": "chatbot-feature-widget",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/chatbot/feature-widget/src",
+  "prefix": "lib",
+  "tags": ["scope:chatbot", "type:feature"],
+  "projectType": "library",
+  "// targets": "to see all targets run: nx show project chatbot-feature-widget --web",
+  "targets": {}
+}

@@ -1,0 +1,10 @@
+{
+  "name": "shared-ui-skeleton",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/shared/ui/skeleton/src",
+  "prefix": "lib",
+  "tags": ["scope:shared", "type:ui"],
+  "projectType": "library",
+  "// targets": "to see all targets run: nx show project shared-ui-skeleton --web",
+  "targets": {}
+}

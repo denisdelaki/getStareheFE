@@ -1,0 +1,10 @@
+{
+  "name": "booking-feature-wizard",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/booking/feature-wizard/src",
+  "prefix": "lib",
+  "tags": ["scope:booking", "type:feature"],
+  "projectType": "library",
+  "// targets": "to see all targets run: nx show project booking-feature-wizard --web",
+  "targets": {}
+}

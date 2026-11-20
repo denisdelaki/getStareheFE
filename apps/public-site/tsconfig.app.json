@@ -1,0 +1,44 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../dist/out-tsc",
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": [
+    "src/**/*.spec.ts",
+    "src/**/*.test.ts",
+    "jest.config.ts",
+    "jest.config.cts",
+    "src/test-setup.ts"
+  ],
+  "references": [
+    {
+      "path": "../../libs/booking/feature-confirmation"
+    },
+    {
+      "path": "../../libs/chatbot/feature-widget"
+    },
+    {
+      "path": "../../libs/payments/feature-checkout"
+    },
+    {
+      "path": "../../libs/booking/feature-wizard"
+    },
+    {
+      "path": "../../libs/catalog/feature-compare"
+    },
+    {
+      "path": "../../libs/catalog/feature-details"
+    },
+    {
+      "path": "../../libs/catalog/feature-search"
+    },
+    {
+      "path": "../../libs/catalog/feature-browse"
+    },
+    {
+      "path": "../../libs/shared/auth"
+    }
+  ]
+}

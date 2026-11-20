@@ -1,0 +1,10 @@
+{
+  "name": "catalog-feature-compare",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/catalog/feature-compare/src",
+  "prefix": "lib",
+  "tags": ["scope:catalog", "type:feature"],
+  "projectType": "library",
+  "// targets": "to see all targets run: nx show project catalog-feature-compare --web",
+  "targets": {}
+}

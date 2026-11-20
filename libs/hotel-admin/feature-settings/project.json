@@ -1,0 +1,10 @@
+{
+  "name": "hotel-admin-feature-settings",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/hotel-admin/feature-settings/src",
+  "prefix": "lib",
+  "tags": ["scope:hotel-admin", "type:feature"],
+  "projectType": "library",
+  "// targets": "to see all targets run: nx show project hotel-admin-feature-settings --web",
+  "targets": {}
+}

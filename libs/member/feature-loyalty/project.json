@@ -1,0 +1,10 @@
+{
+  "name": "member-feature-loyalty",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/member/feature-loyalty/src",
+  "prefix": "lib",
+  "tags": ["scope:member", "type:feature"],
+  "projectType": "library",
+  "// targets": "to see all targets run: nx show project member-feature-loyalty --web",
+  "targets": {}
+}

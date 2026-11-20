@@ -1,0 +1,156 @@
+{
+  "compilerOptions": {
+    "importHelpers": true,
+    "isolatedModules": true,
+    "lib": ["es2022", "dom"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "rootDir": ".",
+    "noEmitOnError": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noUnusedLocals": true,
+    "skipLibCheck": true,
+    "sourceMap": true,
+    "strict": true,
+    "target": "es2022",
+    "noUncheckedSideEffectImports": false,
+    "types": ["*"],
+    "paths": {
+      "@org/shared-ui-button": ["./libs/shared/ui/button/src/index.ts"],
+      "@org/shared-ui-input": ["./libs/shared/ui/input/src/index.ts"],
+      "@org/shared-ui-select": ["./libs/shared/ui/select/src/index.ts"],
+      "@org/shared-ui-modal": ["./libs/shared/ui/modal/src/index.ts"],
+      "@org/shared-ui-drawer": ["./libs/shared/ui/drawer/src/index.ts"],
+      "@org/shared-ui-toast": ["./libs/shared/ui/toast/src/index.ts"],
+      "@org/shared-ui-table": ["./libs/shared/ui/table/src/index.ts"],
+      "@org/shared-ui-skeleton": ["./libs/shared/ui/skeleton/src/index.ts"],
+      "@org/shared-ui-icon": ["./libs/shared/ui/icon/src/index.ts"],
+      "@org/shared-api-client": ["./libs/shared/api-client/src/index.ts"],
+      "@org/shared-auth": ["./libs/shared/auth/src/index.ts"],
+      "@org/shared-tenant": ["./libs/shared/tenant/src/index.ts"],
+      "@org/catalog-feature-browse": [
+        "./libs/catalog/feature-browse/src/index.ts"
+      ],
+      "@org/catalog-feature-details": [
+        "./libs/catalog/feature-details/src/index.ts"
+      ],
+      "@org/catalog-feature-search": [
+        "./libs/catalog/feature-search/src/index.ts"
+      ],
+      "@org/catalog-feature-compare": [
+        "./libs/catalog/feature-compare/src/index.ts"
+      ],
+      "@org/catalog-data-access": ["./libs/catalog/data-access/src/index.ts"],
+      "@org/catalog-ui": ["./libs/catalog/ui/src/index.ts"],
+      "@org/booking-feature-wizard": [
+        "./libs/booking/feature-wizard/src/index.ts"
+      ],
+      "@org/booking-feature-details": [
+        "./libs/booking/feature-details/src/index.ts"
+      ],
+      "@org/booking-feature-confirmation": [
+        "./libs/booking/feature-confirmation/src/index.ts"
+      ],
+      "@org/booking-data-access": ["./libs/booking/data-access/src/index.ts"],
+      "@org/booking-ui": ["./libs/booking/ui/src/index.ts"],
+      "@org/dining-feature-menu": ["./libs/dining/feature-menu/src/index.ts"],
+      "@org/dining-feature-cart": ["./libs/dining/feature-cart/src/index.ts"],
+      "@org/dining-feature-orders": [
+        "./libs/dining/feature-orders/src/index.ts"
+      ],
+      "@org/dining-feature-order-tracking": [
+        "./libs/dining/feature-order-tracking/src/index.ts"
+      ],
+      "@org/dining-data-access": ["./libs/dining/data-access/src/index.ts"],
+      "@org/dining-ui": ["./libs/dining/ui/src/index.ts"],
+      "@org/payments-feature-checkout": [
+        "./libs/payments/feature-checkout/src/index.ts"
+      ],
+      "@org/payments-feature-payment-status": [
+        "./libs/payments/feature-payment-status/src/index.ts"
+      ],
+      "@org/payments-data-access": ["./libs/payments/data-access/src/index.ts"],
+      "@org/payments-ui": ["./libs/payments/ui/src/index.ts"],
+      "@org/payments-mpesa": [
+        "./libs/payments/integrations/mpesa/src/index.ts"
+      ],
+      "@org/payments-stripe": [
+        "./libs/payments/integrations/stripe/src/index.ts"
+      ],
+      "@org/chatbot-feature-widget": [
+        "./libs/chatbot/feature-widget/src/index.ts"
+      ],
+      "@org/chatbot-data-access": ["./libs/chatbot/data-access/src/index.ts"],
+      "@org/chatbot-ui": ["./libs/chatbot/ui/src/index.ts"],
+      "@org/member-feature-dashboard": [
+        "./libs/member/feature-dashboard/src/index.ts"
+      ],
+      "@org/member-feature-profile": [
+        "./libs/member/feature-profile/src/index.ts"
+      ],
+      "@org/member-feature-bookings": [
+        "./libs/member/feature-bookings/src/index.ts"
+      ],
+      "@org/member-feature-orders": [
+        "./libs/member/feature-orders/src/index.ts"
+      ],
+      "@org/member-feature-loyalty": [
+        "./libs/member/feature-loyalty/src/index.ts"
+      ],
+      "@org/member-data-access": ["./libs/member/data-access/src/index.ts"],
+      "@org/member-ui": ["./libs/member/ui/src/index.ts"],
+      "@org/hotel-admin-feature-dashboard": [
+        "./libs/hotel-admin/feature-dashboard/src/index.ts"
+      ],
+      "@org/hotel-admin-feature-staff": [
+        "./libs/hotel-admin/feature-staff/src/index.ts"
+      ],
+      "@org/hotel-admin-feature-suppliers": [
+        "./libs/hotel-admin/feature-suppliers/src/index.ts"
+      ],
+      "@org/hotel-admin-feature-inventory": [
+        "./libs/hotel-admin/feature-inventory/src/index.ts"
+      ],
+      "@org/hotel-admin-feature-rooms": [
+        "./libs/hotel-admin/feature-rooms/src/index.ts"
+      ],
+      "@org/hotel-admin-feature-reservations": [
+        "./libs/hotel-admin/feature-reservations/src/index.ts"
+      ],
+      "@org/hotel-admin-feature-reports": [
+        "./libs/hotel-admin/feature-reports/src/index.ts"
+      ],
+      "@org/hotel-admin-feature-settings": [
+        "./libs/hotel-admin/feature-settings/src/index.ts"
+      ],
+      "@org/hotel-admin-data-access": [
+        "./libs/hotel-admin/data-access/src/index.ts"
+      ],
+      "@org/hotel-admin-ui": ["./libs/hotel-admin/ui/src/index.ts"],
+      "@org/platform-admin-feature-tenants": [
+        "./libs/platform-admin/feature-tenants/src/index.ts"
+      ],
+      "@org/platform-admin-feature-subscriptions": [
+        "./libs/platform-admin/feature-subscriptions/src/index.ts"
+      ],
+      "@org/platform-admin-feature-billing": [
+        "./libs/platform-admin/feature-billing/src/index.ts"
+      ],
+      "@org/platform-admin-feature-plans": [
+        "./libs/platform-admin/feature-plans/src/index.ts"
+      ],
+      "@org/platform-admin-feature-analytics": [
+        "./libs/platform-admin/feature-analytics/src/index.ts"
+      ],
+      "@org/platform-admin-feature-system-settings": [
+        "./libs/platform-admin/feature-system-settings/src/index.ts"
+      ],
+      "@org/platform-admin-data-access": [
+        "./libs/platform-admin/data-access/src/index.ts"
+      ],
+      "@org/platform-admin-ui": ["./libs/platform-admin/ui/src/index.ts"]
+    }
+  }
+}

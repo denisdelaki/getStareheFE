@@ -1,0 +1,10 @@
+{
+  "name": "booking-data-access",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/booking/data-access/src",
+  "prefix": "lib",
+  "tags": ["scope:booking", "type:data-access"],
+  "projectType": "library",
+  "// targets": "to see all targets run: nx show project booking-data-access --web",
+  "targets": {}
+}

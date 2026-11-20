@@ -1,0 +1,10 @@
+{
+  "name": "member-ui",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/member/ui/src",
+  "prefix": "lib",
+  "tags": ["scope:member", "type:ui"],
+  "projectType": "library",
+  "// targets": "to see all targets run: nx show project member-ui --web",
+  "targets": {}
+}

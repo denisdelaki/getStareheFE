@@ -1,0 +1,44 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../dist/out-tsc",
+    "types": []
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": [
+    "src/**/*.spec.ts",
+    "src/**/*.test.ts",
+    "jest.config.ts",
+    "jest.config.cts",
+    "src/test-setup.ts"
+  ],
+  "references": [
+    {
+      "path": "../../libs/hotel-admin/feature-settings"
+    },
+    {
+      "path": "../../libs/hotel-admin/feature-reports"
+    },
+    {
+      "path": "../../libs/hotel-admin/feature-reservations"
+    },
+    {
+      "path": "../../libs/hotel-admin/feature-rooms"
+    },
+    {
+      "path": "../../libs/hotel-admin/feature-inventory"
+    },
+    {
+      "path": "../../libs/hotel-admin/feature-suppliers"
+    },
+    {
+      "path": "../../libs/hotel-admin/feature-staff"
+    },
+    {
+      "path": "../../libs/hotel-admin/feature-dashboard"
+    },
+    {
+      "path": "../../libs/shared/auth"
+    }
+  ]
+}

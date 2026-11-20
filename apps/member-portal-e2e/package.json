@@ -1,0 +1,8 @@
+{
+  "name": "@org/member-portal-e2e",
+  "version": "0.0.1",
+  "private": true,
+  "nx": {
+    "name": "member-portal-e2e"
+  }
+}

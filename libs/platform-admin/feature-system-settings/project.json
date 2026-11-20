@@ -1,0 +1,10 @@
+{
+  "name": "platform-admin-feature-system-settings",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/platform-admin/feature-system-settings/src",
+  "prefix": "lib",
+  "tags": ["scope:platform-admin", "type:feature"],
+  "projectType": "library",
+  "// targets": "to see all targets run: nx show project platform-admin-feature-system-settings --web",
+  "targets": {}
+}
