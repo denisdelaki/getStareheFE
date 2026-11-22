@@ -1,20 +1,33 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import type {
   AuthState,
   AuthTokenBundle,
   AuthUser,
   LoginRequest,
 } from '../models/auth.models';
+import { SessionResetService } from './session-reset.service';
 
 const AUTH_STORAGE_KEY = 'getstarehe.auth.state';
+
 type SessionStorageAdapter = {
   getItem: (key: string) => string | null;
   setItem: (key: string, value: string) => void;
   removeItem: (key: string) => void;
 };
 
+// Default prototype member matching Figma
+export const DEFAULT_MOCK_MEMBER: AuthUser = {
+  id: 'usr_amelia_reed',
+  email: 'amelia.reed@example.com',
+  displayName: 'Amelia Reed',
+  roles: ['member'],
+  permissions: ['view:member-portal', 'manage:preferences', 'manage:orders'],
+  tenantId: 'tenant-starehe',
+};
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
+  private readonly sessionReset?: SessionResetService;
   private readonly state = signal<AuthState>(this.readInitialState());
 
   readonly authState = computed(() => this.state());
@@ -24,10 +37,34 @@ export class AuthService {
     () => this.state().tokens?.accessToken ?? null,
   );
 
-  login(_payload: LoginRequest): void {
-    throw new Error(
-      'Auth login flow is scaffolded only. Connect this service to DRF-generated API client.',
-    );
+  constructor(sessionReset?: SessionResetService) {
+    if (sessionReset) {
+      this.sessionReset = sessionReset;
+    } else {
+      try {
+        this.sessionReset = inject(SessionResetService, { optional: true }) ?? undefined;
+      } catch {
+        // Safe fallback when instantiated directly outside injection context in unit tests
+        this.sessionReset = undefined;
+      }
+    }
+  }
+
+  login(payload?: LoginRequest): void {
+    // Initialize authenticated session as Amelia Reed
+    const user: AuthUser = {
+      id: 'usr_amelia_reed',
+      email: payload?.username || 'amelia.reed@example.com',
+      displayName: 'Amelia Reed',
+      roles: ['member'],
+      permissions: ['view:member-portal', 'manage:preferences', 'manage:orders'],
+      tenantId: 'tenant-starehe',
+    };
+    const tokens: AuthTokenBundle = {
+      accessToken: 'mock_jwt_token_amelia_reed',
+      expiresAtEpochMs: Date.now() + 86400000,
+    };
+    this.setAuthenticatedSession(user, tokens);
   }
 
   setAuthenticatedSession(user: AuthUser, tokens: AuthTokenBundle): void {
@@ -39,11 +76,19 @@ export class AuthService {
   }
 
   logout(): void {
+    const cur = this.state();
+    const tenantId = cur.user?.tenantId;
+    const userId = cur.user?.id;
+
     this.updateState({
       isAuthenticated: false,
       user: null,
       tokens: null,
     });
+
+    if (this.sessionReset) {
+      this.sessionReset.resetAll('logout', tenantId, userId);
+    }
   }
 
   hasRole(role: string): boolean {

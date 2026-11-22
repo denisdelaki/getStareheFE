@@ -1,0 +1,9 @@
+{
+  "name": "member-feature-payments",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/member/feature-payments/src",
+  "prefix": "lib",
+  "tags": ["scope:member", "type:feature"],
+  "projectType": "library",
+  "targets": {}
+}

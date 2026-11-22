@@ -1,1 +1,2 @@
-export * from './lib/member-data-access/member-data-access';
+export * from './lib/models/member.models';
+export * from './lib/services/member-store.service';

@@ -14,6 +14,24 @@
   ],
   "references": [
     {
+      "path": "../../libs/chatbot/feature-widget"
+    },
+    {
+      "path": "../../libs/member/data-access"
+    },
+    {
+      "path": "../../libs/member/feature-support"
+    },
+    {
+      "path": "../../libs/member/feature-favorites"
+    },
+    {
+      "path": "../../libs/member/feature-payments"
+    },
+    {
+      "path": "../../libs/member/feature-profile"
+    },
+    {
       "path": "../../libs/member/feature-loyalty"
     },
     {
@@ -23,10 +41,10 @@
       "path": "../../libs/member/feature-bookings"
     },
     {
-      "path": "../../libs/member/feature-profile"
+      "path": "../../libs/member/feature-dashboard"
     },
     {
-      "path": "../../libs/member/feature-dashboard"
+      "path": "../../libs/shared/tenant"
     },
     {
       "path": "../../libs/shared/auth"

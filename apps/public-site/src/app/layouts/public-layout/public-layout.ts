@@ -16,6 +16,7 @@ import {
 import { filter, map, startWith } from 'rxjs';
 import { ChatbotFeatureWidget } from '@org/chatbot-feature-widget';
 import { SharedUiButton } from '@org/shared-ui-button';
+import { environment } from '../../../environments/environment';
 
 interface NavItem {
   readonly label: string;
@@ -41,6 +42,7 @@ export class PublicLayout {
 
   readonly currentYear = new Date().getFullYear();
   readonly mobileMenuOpen = signal(false);
+  readonly memberPortalUrl = environment.memberPortalUrl;
 
   readonly navItems: readonly NavItem[] = [
     { label: 'Our story', path: '/story' },

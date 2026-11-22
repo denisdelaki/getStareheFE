@@ -107,6 +107,15 @@
       "@org/member-feature-loyalty": [
         "./libs/member/feature-loyalty/src/index.ts"
       ],
+      "@org/member-feature-payments": [
+        "./libs/member/feature-payments/src/index.ts"
+      ],
+      "@org/member-feature-favorites": [
+        "./libs/member/feature-favorites/src/index.ts"
+      ],
+      "@org/member-feature-support": [
+        "./libs/member/feature-support/src/index.ts"
+      ],
       "@org/member-data-access": ["./libs/member/data-access/src/index.ts"],
       "@org/member-ui": ["./libs/member/ui/src/index.ts"],
       "@org/hotel-admin-feature-dashboard": [

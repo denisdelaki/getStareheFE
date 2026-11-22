@@ -1,5 +1,5 @@
 import { Route } from '@angular/router';
-import { AuthLoginComponent, authGuard } from '@org/shared-auth';
+import { AuthLoginComponent, authGuard, tenantMatchGuard } from '@org/shared-auth';
 import { MemberLayout } from './layouts/member-layout/member-layout';
 import { MinimalLayout } from './layouts/minimal-layout/minimal-layout';
 
@@ -7,7 +7,7 @@ export const appRoutes: Route[] = [
   {
     path: '',
     component: MemberLayout,
-    canActivate: [authGuard],
+    canActivate: [authGuard, tenantMatchGuard],
     children: [
       {
         path: '',
@@ -17,11 +17,9 @@ export const appRoutes: Route[] = [
           ),
       },
       {
-        path: 'profile',
-        loadComponent: () =>
-          import('@org/member-feature-profile').then(
-            (m) => m.MemberFeatureProfile,
-          ),
+        path: 'overview',
+        redirectTo: '',
+        pathMatch: 'full',
       },
       {
         path: 'bookings',
@@ -42,6 +40,34 @@ export const appRoutes: Route[] = [
         loadComponent: () =>
           import('@org/member-feature-loyalty').then(
             (m) => m.MemberFeatureLoyalty,
+          ),
+      },
+      {
+        path: 'profile',
+        loadComponent: () =>
+          import('@org/member-feature-profile').then(
+            (m) => m.MemberFeatureProfile,
+          ),
+      },
+      {
+        path: 'payments',
+        loadComponent: () =>
+          import('@org/member-feature-payments').then(
+            (m) => m.MemberFeaturePayments,
+          ),
+      },
+      {
+        path: 'favorites',
+        loadComponent: () =>
+          import('@org/member-feature-favorites').then(
+            (m) => m.MemberFeatureFavorites,
+          ),
+      },
+      {
+        path: 'support',
+        loadComponent: () =>
+          import('@org/member-feature-support').then(
+            (m) => m.MemberFeatureSupport,
           ),
       },
     ],

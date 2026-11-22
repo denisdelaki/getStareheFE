@@ -1,1 +1,84 @@
-<p>MemberFeatureOrders works!</p>
+<div class="space-y-10">
+  <!-- Header -->
+  <header>
+    <h1 class="font-serif text-4xl sm:text-5xl font-normal tracking-tight text-[#1C1C1E]">
+      From our kitchen to your door.
+    </h1>
+    <p class="mt-2 text-sm sm:text-base text-[#6B6B6B]">
+      Track, reorder, and savor your favorites.
+    </p>
+  </header>
+
+  <!-- Active Order Card -->
+  @if (activeOrder(); as order) {
+    <div class="bg-white rounded-2xl p-6 sm:p-8 border border-[#E8E5DF]/60 shadow-sm space-y-6">
+      <!-- Title & Estimated arrival -->
+      <div>
+        <h2 class="font-serif text-2xl text-[#1C1C1E]">
+          Order {{ order.id }}
+        </h2>
+        <p class="text-xs text-[#78716C] mt-1">
+          {{ order.estimatedArrival }}
+        </p>
+      </div>
+
+      <!-- 4-step Progress Stepper -->
+      <div class="py-2">
+        <lib-status-stepper [steps]="activeOrderSteps()" />
+      </div>
+
+      <!-- Items & Payment info -->
+      <div class="pt-2 text-xs text-[#78716C] space-y-1">
+        <div>{{ order.itemsSummary }}</div>
+        <div>Paid {{ formatPrice(order.totalAmount) }} with {{ order.paymentMethod }}</div>
+      </div>
+
+      <!-- Action buttons -->
+      <div class="pt-2 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          (click)="trackOrder()"
+          class="rounded-full bg-[#1C1C1E] px-6 py-2.5 text-xs font-medium text-white hover:bg-black/80 transition shadow-xs"
+        >
+          Track order →
+        </button>
+        <button
+          type="button"
+          (click)="contactKitchen()"
+          class="rounded-full border border-[#E8E5DF] bg-white px-5 py-2.5 text-xs font-medium text-[#1C1C1E] hover:border-black/30 transition shadow-xs"
+        >
+          Contact kitchen
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Order history -->
+  <section class="space-y-4 pt-4">
+    <h2 class="font-serif text-2xl text-[#1C1C1E]">
+      Order history
+    </h2>
+
+    <div class="space-y-4">
+      @for (order of pastOrders(); track order.id) {
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-3">
+          <div class="flex flex-wrap items-center gap-4 text-xs text-[#1C1C1E]">
+            <span class="text-[#78716C]">{{ order.orderDate }}</span>
+            <span>{{ order.itemsSummary }}</span>
+            <span class="font-medium">{{ formatPrice(order.totalAmount) }}</span>
+            <span class="text-[#78716C]">{{ order.status === 'delivered' ? 'Delivered' : order.status }}</span>
+          </div>
+          <div>
+            <button
+              type="button"
+              (click)="reorder(order.id)"
+              class="rounded-full border border-[#E8E5DF] bg-white px-5 py-2 text-xs font-medium text-[#1C1C1E] hover:border-black/30 transition shadow-xs"
+            >
+              Reorder
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+</div>

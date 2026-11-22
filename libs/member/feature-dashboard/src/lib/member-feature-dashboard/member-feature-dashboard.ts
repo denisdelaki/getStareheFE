@@ -1,9 +1,27 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { MemberStoreService } from '@org/member-data-access';
+import { TenantConfigService } from '@org/shared-tenant';
+import { ProgressRingComponent } from '@org/member-ui';
 
 @Component({
   selector: 'lib-member-feature-dashboard',
-  imports: [],
+  standalone: true,
+  imports: [CommonModule, RouterLink, ProgressRingComponent],
   templateUrl: './member-feature-dashboard.html',
   styleUrl: './member-feature-dashboard.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MemberFeatureDashboard {}
+export class MemberFeatureDashboard {
+  private readonly memberStore = inject(MemberStoreService);
+  private readonly tenantConfigService = inject(TenantConfigService);
+
+  readonly tenant = this.tenantConfigService.tenant;
+  readonly profile = this.memberStore.profile;
+  readonly upcomingBooking = this.memberStore.upcomingBooking;
+
+  readonly daysUntilStay = computed(() => {
+    return this.upcomingBooking()?.daysUntilStay ?? 7;
+  });
+}

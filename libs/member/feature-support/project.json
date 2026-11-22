@@ -1,0 +1,9 @@
+{
+  "name": "member-feature-support",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/member/feature-support/src",
+  "prefix": "lib",
+  "tags": ["scope:member", "type:feature"],
+  "projectType": "library",
+  "targets": {}
+}

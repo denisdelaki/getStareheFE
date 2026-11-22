@@ -1,11 +1,65 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { TenantConfigService, TenantThemeService } from '@org/shared-tenant';
+import { MemberStoreService } from '@org/member-data-access';
+import { ChatbotFeatureWidget } from '@org/chatbot-feature-widget';
 
 @Component({
   selector: 'app-member-layout',
-  imports: [RouterOutlet],
+  standalone: true,
+  imports: [
+    CommonModule,
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    ChatbotFeatureWidget,
+  ],
   templateUrl: './member-layout.html',
   styleUrl: './member-layout.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MemberLayout {}
+export class MemberLayout implements OnInit {
+  private readonly tenantConfigService = inject(TenantConfigService);
+  private readonly themeService = inject(TenantThemeService);
+  private readonly memberStore = inject(MemberStoreService);
+
+  readonly tenant = this.tenantConfigService.tenant;
+  readonly profile = this.memberStore.profile;
+  readonly mobileMenuOpen = signal(false);
+
+  readonly greeting = computed(() => {
+    const hour = new Date().getHours();
+    const name = this.profile().firstName;
+    if (hour < 12) return `Good morning, ${name}`;
+    if (hour < 18) return `Good afternoon, ${name}`;
+    return `Good evening, ${name}`;
+  });
+
+  readonly topbarBreadcrumb = computed(() => {
+    const t = this.tenant();
+    const wordmark = t.branding.wordmarkText.toUpperCase();
+    const prog = t.branding.programName.toUpperCase();
+    const secondary = t.branding.secondaryHeaderLabel || 'YOUR PERSONAL RETREAT';
+    return `${wordmark} ${prog} / ${secondary}`;
+  });
+
+  ngOnInit(): void {
+    this.themeService.applyTenantConfig(this.tenant());
+  }
+
+  toggleMobileMenu(): void {
+    this.mobileMenuOpen.update((v) => !v);
+  }
+
+  closeMobileMenu(): void {
+    this.mobileMenuOpen.set(false);
+  }
+}

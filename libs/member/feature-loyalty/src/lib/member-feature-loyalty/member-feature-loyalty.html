@@ -1,1 +1,110 @@
-<p>MemberFeatureLoyalty works!</p>
+<div class="space-y-10">
+  <!-- Header -->
+  <header>
+    <h1 class="font-serif text-4xl sm:text-5xl font-normal tracking-tight text-[#1C1C1E]">
+      More stays. More possibilities.
+    </h1>
+    <p class="mt-2 text-sm sm:text-base text-[#6B6B6B]">
+      Your {{ tenant().loyalty.programName }} membership, at a glance.
+    </p>
+  </header>
+
+  <!-- Big Dark Loyalty Card -->
+  <div class="bg-[#1C1C1E] text-white rounded-2xl p-7 sm:p-10 shadow-lg space-y-6">
+    <div class="text-[10px] tracking-widest text-white/50 uppercase font-semibold">
+      {{ profile().tier.toUpperCase() }}
+    </div>
+
+    <h2 class="font-serif text-3xl sm:text-4xl text-white">
+      {{ profile().points.toLocaleString() }} points. Your next story awaits.
+    </h2>
+
+    <!-- Gold Progress Bar -->
+    <div class="py-2">
+      <lib-progress-bar [progress]="progressPercent()" color="#C5A880" />
+    </div>
+
+    <div class="text-xs text-white/70">
+      {{ profile().pointsToNextTier.toLocaleString() }} points to Platinum · Member since {{ profile().memberSince }}
+    </div>
+  </div>
+
+  <!-- 3 Reward Cards -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+    @for (reward of rewards(); track reward.id) {
+      <div class="bg-white rounded-2xl p-6 border border-[#E8E5DF]/60 shadow-sm flex flex-col justify-between">
+        <div>
+          <h3 class="font-serif text-xl text-[#1C1C1E]">
+            {{ reward.title }}
+          </h3>
+          <p class="text-xs text-[#78716C] mt-2 font-medium">
+            {{ reward.pointsCost.toLocaleString() }} points
+          </p>
+        </div>
+
+        <div class="mt-6">
+          @if (profile().points >= reward.pointsCost) {
+            <button
+              type="button"
+              (click)="promptRedeem(reward)"
+              class="text-xs font-medium text-[#1C1C1E] hover:text-[#78716C] transition"
+            >
+              Redeem →
+            </button>
+          } @else {
+            <span class="text-xs font-medium text-[#A39E93] cursor-not-allowed">
+              Redeem →
+            </span>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Your points journey -->
+  <section class="space-y-4 pt-4">
+    <h2 class="font-serif text-2xl text-[#1C1C1E]">
+      Your points journey
+    </h2>
+
+    <div class="space-y-3 text-xs text-[#1C1C1E]">
+      @for (item of pointsJourney(); track item.description) {
+        <div class="flex items-center gap-4">
+          <span class="text-[#78716C] w-14 shrink-0">{{ item.date }}</span>
+          <span class="flex-1">{{ item.description }}</span>
+          <span class="font-semibold text-[#3F5F3A]">
+            {{ item.pointsDelta > 0 ? '+' : '' }}{{ item.pointsDelta.toLocaleString() }} points
+          </span>
+        </div>
+      }
+
+      <!-- Referral code line -->
+      <div class="pt-4 text-xs text-[#78716C] flex flex-wrap items-center gap-2">
+        <span>Invite someone to slow down. Your referral code:</span>
+        <button
+          type="button"
+          (click)="copyReferral()"
+          class="font-mono font-medium text-[#1C1C1E] bg-[#F4F1EA] px-2 py-0.5 rounded-sm hover:bg-[#E8E5DF] transition"
+        >
+          {{ profile().referralCode }}
+        </button>
+        @if (copiedReferral()) {
+          <span class="text-[#3F5F3A] font-medium">Copied!</span>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Redeem Confirmation Dialog -->
+  @if (selectedReward(); as reward) {
+    <lib-confirm-dialog
+      [open]="showRedeemDialog()"
+      [title]="'Redeem ' + reward.title + '?'"
+      [message]="'This will use ' + reward.pointsCost.toLocaleString() + ' points from your balance. Your concierge will confirm your voucher.'"
+      confirmLabel="Confirm redemption"
+      cancelLabel="Keep points"
+      (confirm)="confirmRedeem()"
+      (cancel)="dismissRedeem()"
+    />
+  }
+</div>

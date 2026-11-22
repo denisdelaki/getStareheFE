@@ -1,5 +1,6 @@
 import { Route } from '@angular/router';
 import { ConciergePageComponent } from '@org/chatbot-feature-widget';
+import { environment } from '../environments/environment';
 import { MinimalLayout } from './layouts/minimal-layout/minimal-layout';
 import { PublicLayout } from './layouts/public-layout/public-layout';
 
@@ -90,6 +91,18 @@ export const appRoutes: Route[] = [
           import('@org/booking-feature-wizard').then(
             (m) => m.BookingFeatureWizard
           ),
+      },
+      {
+        path: 'member',
+        canActivate: [
+          () => {
+            if (typeof window !== 'undefined') {
+              window.location.href = environment.memberPortalUrl;
+            }
+            return false;
+          },
+        ],
+        children: [],
       },
     ],
   },

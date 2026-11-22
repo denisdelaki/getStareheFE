@@ -1,1 +1,154 @@
-<p>MemberFeatureProfile works!</p>
+<div class="space-y-8 max-w-3xl">
+  <!-- Header -->
+  <header>
+    <h1 class="font-serif text-4xl sm:text-5xl font-normal tracking-tight text-[#1C1C1E]">
+      The details that make it yours.
+    </h1>
+    <p class="mt-2 text-sm sm:text-base text-[#6B6B6B]">
+      A more thoughtful stay begins with your preferences.
+    </p>
+  </header>
+
+  <!-- Preferences Form -->
+  <form [formGroup]="form" (ngSubmit)="save()" class="space-y-6 pt-2">
+    <!-- Row 1: First name / Last name -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+      <div>
+        <label for="firstName" class="block text-xs font-medium text-[#78716C] mb-1.5">
+          First name
+        </label>
+        <input
+          id="firstName"
+          type="text"
+          formControlName="firstName"
+          class="w-full rounded-xl border border-[#E8E5DF] bg-white px-4 py-3 text-sm text-[#1C1C1E] focus:border-[#1C1C1E] focus:outline-hidden transition"
+        />
+      </div>
+
+      <div>
+        <label for="lastName" class="block text-xs font-medium text-[#78716C] mb-1.5">
+          Last name
+        </label>
+        <input
+          id="lastName"
+          type="text"
+          formControlName="lastName"
+          class="w-full rounded-xl border border-[#E8E5DF] bg-white px-4 py-3 text-sm text-[#1C1C1E] focus:border-[#1C1C1E] focus:outline-hidden transition"
+        />
+      </div>
+    </div>
+
+    <!-- Row 2: Email -->
+    <div>
+      <label for="email" class="block text-xs font-medium text-[#78716C] mb-1.5">
+        Email
+      </label>
+      <input
+        id="email"
+        type="email"
+        formControlName="email"
+        class="w-full rounded-xl border border-[#E8E5DF] bg-[#FAF8F5]/80 px-4 py-3 text-sm text-[#78716C] cursor-not-allowed"
+      />
+    </div>
+
+    <!-- Row 3: Pillow / Dietary -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+      <div>
+        <label for="pillowPreference" class="block text-xs font-medium text-[#78716C] mb-1.5">
+          Pillow preference
+        </label>
+        <input
+          id="pillowPreference"
+          type="text"
+          formControlName="pillowPreference"
+          class="w-full rounded-xl border border-[#E8E5DF] bg-white px-4 py-3 text-sm text-[#1C1C1E] focus:border-[#1C1C1E] focus:outline-hidden transition"
+        />
+      </div>
+
+      <div>
+        <label for="dietaryNeeds" class="block text-xs font-medium text-[#78716C] mb-1.5">
+          Dietary needs
+        </label>
+        <input
+          id="dietaryNeeds"
+          type="text"
+          formControlName="dietaryNeeds"
+          class="w-full rounded-xl border border-[#E8E5DF] bg-white px-4 py-3 text-sm text-[#1C1C1E] focus:border-[#1C1C1E] focus:outline-hidden transition"
+        />
+      </div>
+    </div>
+
+    <!-- Row 4: Language / Communication -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+      <div>
+        <label for="preferredLanguage" class="block text-xs font-medium text-[#78716C] mb-1.5">
+          Preferred language
+        </label>
+        <input
+          id="preferredLanguage"
+          type="text"
+          formControlName="preferredLanguage"
+          class="w-full rounded-xl border border-[#E8E5DF] bg-white px-4 py-3 text-sm text-[#1C1C1E] focus:border-[#1C1C1E] focus:outline-hidden transition"
+        />
+      </div>
+
+      <div>
+        <label for="communication" class="block text-xs font-medium text-[#78716C] mb-1.5">
+          Communication
+        </label>
+        <input
+          id="communication"
+          type="text"
+          formControlName="communication"
+          class="w-full rounded-xl border border-[#E8E5DF] bg-white px-4 py-3 text-sm text-[#1C1C1E] focus:border-[#1C1C1E] focus:outline-hidden transition"
+        />
+      </div>
+    </div>
+
+    <!-- Checkboxes -->
+    <div class="space-y-3 pt-3">
+      <label class="flex items-start gap-3 cursor-pointer text-xs text-[#1C1C1E]">
+        <input
+          type="checkbox"
+          formControlName="rememberPreferences"
+          class="mt-0.5 rounded-sm border-[#E8E5DF] text-[#1C1C1E] focus:ring-0"
+        />
+        <span>Remember my preferences for future stays.</span>
+      </label>
+
+      <label class="flex items-start gap-3 cursor-pointer text-xs text-[#1C1C1E]">
+        <input
+          type="checkbox"
+          formControlName="notifyBookingsOrders"
+          class="mt-0.5 rounded-sm border-[#E8E5DF] text-[#1C1C1E] focus:ring-0"
+        />
+        <span>Notify me about bookings and orders.</span>
+      </label>
+
+      <label class="flex items-start gap-3 cursor-pointer text-xs text-[#1C1C1E]">
+        <input
+          type="checkbox"
+          formControlName="sendOccasionalOffers"
+          class="mt-0.5 rounded-sm border-[#E8E5DF] text-[#1C1C1E] focus:ring-0"
+        />
+        <span>Send occasional offers and inspiration.</span>
+      </label>
+    </div>
+
+    <!-- Action button & Toast feedback -->
+    <div class="pt-4 flex items-center gap-4">
+      <button
+        type="submit"
+        class="rounded-full bg-[#1C1C1E] px-7 py-3 text-xs font-medium text-white hover:bg-black/80 transition shadow-xs"
+      >
+        Save preferences
+      </button>
+
+      @if (savedToast()) {
+        <span class="text-xs font-medium text-[#3F5F3A] flex items-center gap-1.5 animate-fade-in">
+          ✓ Preferences saved thoughtfully.
+        </span>
+      }
+    </div>
+  </form>
+</div>
