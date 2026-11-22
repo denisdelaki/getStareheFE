@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { PublicLayout } from './public-layout';
 
 describe('PublicLayout', () => {
@@ -9,7 +9,7 @@ describe('PublicLayout', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [PublicLayout],
-      providers: [provideRouter([])],
+      providers: [provideRouter([{ path: 'stay', children: [] }])],
     }).compileComponents();
 
     fixture = TestBed.createComponent(PublicLayout);
@@ -47,5 +47,16 @@ describe('PublicLayout', () => {
     expect(nav.textContent).toContain('Dine');
     expect(nav.textContent).toContain('Experiences');
     expect(nav.textContent).toContain('Gallery');
+  });
+
+  it('labels the concierge launcher per page', async () => {
+    fixture.detectChanges();
+    const launcher = () =>
+      (fixture.nativeElement as HTMLElement).querySelector('lib-chatbot-feature-widget button');
+    expect(launcher()?.getAttribute('aria-label')).toBe('Ask your concierge');
+
+    await TestBed.inject(Router).navigateByUrl('/stay');
+    fixture.detectChanges();
+    expect(launcher()?.getAttribute('aria-label')).toBe('Concierge');
   });
 });

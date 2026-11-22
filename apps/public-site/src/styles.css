@@ -9,6 +9,7 @@
   --color-muted: var(--color-muted);
   --color-border: var(--color-border);
   --color-card: var(--color-card);
+  --color-success: var(--color-success);
 
   --font-serif: var(--font-serif);
   --font-sans: var(--font-sans);
@@ -17,6 +18,7 @@
   --radius-card: var(--radius-card);
   --radius-booking: var(--radius-booking);
   --radius-button: var(--radius-button);
+  --radius-button-sm: var(--radius-button-sm);
   --radius-input: var(--radius-input);
 
   --shadow-booking: var(--shadow-booking);

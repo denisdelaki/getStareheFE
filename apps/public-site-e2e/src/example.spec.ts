@@ -42,7 +42,7 @@ test.describe('Starehe House - Home Page Smoke Tests', () => {
     await page.goto('/');
     const searchButton = page.getByRole('button', { name: 'Find your stay' });
     await searchButton.click();
-    await page.waitForURL(/\/search\?.*checkIn=2026-11-20.*checkOut=2026-11-23/);
+    await page.waitForURL(/\/stay\?.*checkIn=2026-11-20.*checkOut=2026-11-23/);
     expect(page.url()).toContain('checkIn=2026-11-20');
     expect(page.url()).toContain('checkOut=2026-11-23');
     expect(page.url()).toContain('adults=2');

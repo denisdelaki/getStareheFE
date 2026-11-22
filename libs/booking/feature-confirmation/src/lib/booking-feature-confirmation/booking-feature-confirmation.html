@@ -1,1 +1,66 @@
-<p>BookingFeatureConfirmation works!</p>
+@if (booking(); as b) {
+  <section class="pb-24 pt-8">
+    <lib-booking-stepper [current]="currentStep" />
+
+    <div class="mt-8 flex items-end justify-between gap-6">
+      <h1 class="font-serif text-3xl font-normal leading-tight text-ink sm:text-4xl">
+        We’re looking forward to you.
+      </h1>
+      <lib-demo-check-in-pass [value]="b.reference" class="shrink-0" />
+    </div>
+
+    <div class="mt-6 grid gap-8 rounded-container bg-surface p-4 shadow-card sm:p-6 lg:grid-cols-2 lg:gap-12">
+      <img
+        [src]="b.imageUrl"
+        [alt]="b.imageAlt"
+        width="397"
+        height="396"
+        class="aspect-square w-full rounded-card object-cover"
+      />
+
+      <div class="flex flex-col justify-center py-2 lg:pr-8">
+        <p class="flex items-center gap-2 font-sans text-[11px] uppercase tracking-[0.15em] text-success">
+          <span aria-hidden="true">✓</span>
+          Your stay is confirmed
+        </p>
+
+        <h2 class="mt-6 font-serif text-3xl font-normal leading-snug text-ink sm:text-4xl">
+          {{ headline() }}<br />
+          Endless possibilities.
+        </h2>
+
+        <div class="mt-8 space-y-1 font-sans text-sm text-muted">
+          <p>Booking {{ b.reference }}</p>
+          <p>{{ b.roomTitle }} · {{ b.adults }} {{ b.adults === 1 ? 'adult' : 'adults' }}</p>
+          <p>
+            {{ b.checkIn | date: 'd MMM y, HH:mm' : '+0300' }} —
+            {{ b.checkOut | date: 'd MMM y, HH:mm' : '+0300' }}
+          </p>
+        </div>
+
+        <div class="mt-6 space-y-1 font-sans text-xs text-ink">
+          <p>Paid KES {{ b.amountPaid | number }} · {{ b.cardBrand }} ending {{ b.cardLast4 }}</p>
+          <p>Your confirmation is on its way to your inbox.</p>
+        </div>
+
+        <div class="mt-8 space-y-3">
+          <a lib-button variant="primary" size="lg" trailingIcon="arrow-right" [fullWidth]="true" href="/member">
+            View my booking
+          </a>
+          <div class="grid grid-cols-2 gap-3">
+            <button lib-button type="button" variant="secondary" size="md" [fullWidth]="true" (click)="addToCalendar(b)">
+              Add to calendar
+            </button>
+            <button lib-button type="button" variant="secondary" size="md" [fullWidth]="true" (click)="printInvoice()">
+              Download invoice
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="mt-10 font-sans text-xs text-muted">
+      Need anything before you arrive? Your concierge is one message away.
+    </p>
+  </section>
+}

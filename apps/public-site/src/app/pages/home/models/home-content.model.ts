@@ -101,7 +101,7 @@ export const HOME_PAGE_CONTENT = {
         title: 'Chase the horizon',
         linkText: 'Curated experiences',
         route: '/experiences',
-        imageUrl: '/assets/images/home/experience-chase-the-horizon.webp',
+        imageUrl: '/assets/images/home/experience-chase-the-horizon.png',
         imageAlt: 'Traditional wooden dhow sailing into the golden sunset',
       },
     ],

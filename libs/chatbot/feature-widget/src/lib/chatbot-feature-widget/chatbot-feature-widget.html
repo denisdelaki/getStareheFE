@@ -4,12 +4,12 @@
     <button
       type="button"
       (click)="toggle()"
-      class="inline-flex items-center gap-2 bg-[#1C1C1E] text-white hover:bg-[#2C2C2E] active:bg-black px-4 sm:px-5 py-2.5 sm:py-3 rounded-full shadow-xl transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 hover:scale-[1.02] cursor-pointer"
-      aria-label="Ask your concierge"
+      class="inline-flex items-center gap-2 bg-[#1C1C1E] text-white hover:bg-[#2C2C2E] active:bg-black px-4 sm:px-5 py-2.5 sm:py-3 rounded-button-sm shadow-xl transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 hover:scale-[1.02] cursor-pointer"
+      [attr.aria-label]="label()"
       [attr.aria-expanded]="isOpen()"
     >
       <lib-shared-ui-icon name="sparkle" size="xs" customClass="text-white fill-current" />
-      <span class="font-sans text-xs sm:text-sm font-medium tracking-normal">Ask your concierge</span>
+      <span class="font-sans text-xs sm:text-sm font-medium tracking-normal">{{ label() }}</span>
     </button>
   }
 

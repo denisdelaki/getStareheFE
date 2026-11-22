@@ -7,6 +7,7 @@
   --color-border: #E8E5DF;
   --color-border-subtle: rgba(232, 229, 223, 0.6);
   --color-card: #FFFFFF;
+  --color-success: #3F5F3A;
 
   /* Brand semantic mappings */
   --color-brand-primary: var(--color-ink);

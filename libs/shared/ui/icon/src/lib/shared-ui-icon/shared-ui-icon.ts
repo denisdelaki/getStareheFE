@@ -1,6 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-export type IconName = 'arrow-right' | 'arrow-up-right' | 'sparkle' | 'calendar' | 'users' | 'search' | 'check';
+export type IconName =
+  | 'arrow-right'
+  | 'arrow-up-right'
+  | 'arrow-up'
+  | 'sparkle'
+  | 'calendar'
+  | 'users'
+  | 'search'
+  | 'check'
+  | 'circle'
+  | 'checkbox'
+  | 'checkbox-checked'
+  | 'mic';
 
 @Component({
   selector: 'lib-shared-ui-icon',
@@ -49,6 +61,23 @@ export type IconName = 'arrow-right' | 'arrow-up-right' | 'sparkle' | 'calendar'
         }
         @case ('check') {
           <polyline points="20 6 9 17 4 12" />
+        }
+        @case ('arrow-up') {
+          <path d="M12 19V5M5 12l7-7 7 7" />
+        }
+        @case ('circle') {
+          <circle cx="12" cy="12" r="8" />
+        }
+        @case ('checkbox') {
+          <rect x="4" y="4" width="16" height="16" rx="3" />
+        }
+        @case ('checkbox-checked') {
+          <rect x="4" y="4" width="16" height="16" rx="3" />
+          <polyline points="8 12 11 15 16 9" />
+        }
+        @case ('mic') {
+          <rect x="9" y="2" width="6" height="12" rx="3" />
+          <path d="M19 10a7 7 0 01-14 0M12 19v3" />
         }
       }
     </svg>

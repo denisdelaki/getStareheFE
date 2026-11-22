@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  input,
   signal,
 } from '@angular/core';
 import { SharedUiIcon } from '@org/shared-ui-icon';
@@ -19,6 +20,8 @@ interface ChatMessage {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChatbotFeatureWidget {
+  /** Launcher label: "Ask your concierge" on the home page, "Concierge" elsewhere. */
+  readonly label = input('Ask your concierge');
   readonly isOpen = signal(false);
   readonly userMessage = signal('');
 

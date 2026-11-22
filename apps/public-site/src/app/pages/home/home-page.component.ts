@@ -12,7 +12,6 @@ import { Router } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
 import { ROOMS_API, RoomSummary } from '@org/catalog-data-access';
 import { StaySearchQuery } from '@org/booking-ui';
-import { ChatbotFeatureWidget } from '@org/chatbot-feature-widget';
 
 import { HOME_PAGE_CONTENT } from './models/home-content.model';
 import { HeroSectionComponent } from './sections/hero-section.component';
@@ -32,7 +31,6 @@ import { LocationCtaSectionComponent } from './sections/location-cta-section.com
     ExperiencesSectionComponent,
     TestimonialSectionComponent,
     LocationCtaSectionComponent,
-    ChatbotFeatureWidget,
   ],
   templateUrl: './home-page.component.html',
   styleUrl: './home-page.component.css',
@@ -64,7 +62,7 @@ export class HomePageComponent implements OnInit {
   }
 
   handleSearch(query: StaySearchQuery): void {
-    this.router.navigate(['/search'], {
+    this.router.navigate(['/stay'], {
       queryParams: {
         checkIn: query.checkIn,
         checkOut: query.checkOut,

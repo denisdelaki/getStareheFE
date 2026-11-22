@@ -85,7 +85,7 @@ describe('HomePageComponent', () => {
     expect(text).toContain('Plan your arrival →');
   });
 
-  it('should navigate to /search with query params on search emission', () => {
+  it('should navigate to /stay with query params on search emission', () => {
     component.handleSearch({
       checkIn: '2026-11-20',
       checkOut: '2026-11-23',
@@ -94,7 +94,7 @@ describe('HomePageComponent', () => {
       category: 'Rooms & suites',
     });
 
-    expect(router.navigate).toHaveBeenCalledWith(['/search'], {
+    expect(router.navigate).toHaveBeenCalledWith(['/stay'], {
       queryParams: {
         checkIn: '2026-11-20',
         checkOut: '2026-11-23',

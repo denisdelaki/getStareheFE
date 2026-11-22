@@ -30,6 +30,8 @@
       "@org/shared-api-client": ["./libs/shared/api-client/src/index.ts"],
       "@org/shared-auth": ["./libs/shared/auth/src/index.ts"],
       "@org/shared-tenant": ["./libs/shared/tenant/src/index.ts"],
+      "@org/shared-types": ["./libs/shared/types/src/index.ts"],
+      "@org/chatbot-models": ["./libs/chatbot/models/src/index.ts"],
       "@org/catalog-feature-browse": [
         "./libs/catalog/feature-browse/src/index.ts"
       ],

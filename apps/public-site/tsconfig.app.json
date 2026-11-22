@@ -17,25 +17,25 @@
       "path": "../../libs/catalog/ui"
     },
     {
+      "path": "../../libs/shared/ui/icon"
+    },
+    {
       "path": "../../libs/booking/ui"
     },
     {
       "path": "../../libs/catalog/data-access"
     },
     {
-      "path": "../../libs/shared/ui/icon"
-    },
-    {
       "path": "../../libs/shared/ui/button"
     },
     {
-      "path": "../../libs/booking/feature-confirmation"
-    },
-    {
-      "path": "../../libs/chatbot/feature-widget"
+      "path": "../../libs/dining/feature-order-tracking"
     },
     {
       "path": "../../libs/payments/feature-checkout"
+    },
+    {
+      "path": "../../libs/booking/feature-confirmation"
     },
     {
       "path": "../../libs/booking/feature-wizard"
@@ -51,6 +51,9 @@
     },
     {
       "path": "../../libs/catalog/feature-browse"
+    },
+    {
+      "path": "../../libs/chatbot/feature-widget"
     },
     {
       "path": "../../libs/shared/auth"

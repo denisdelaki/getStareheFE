@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { RouterLink, RouterOutlet } from '@angular/router';
+import { ChatbotFeatureWidget } from '@org/chatbot-feature-widget';
 
 @Component({
   selector: 'app-minimal-layout',
-  imports: [RouterOutlet],
+  standalone: true,
+  imports: [RouterOutlet, RouterLink, ChatbotFeatureWidget],
   templateUrl: './minimal-layout.html',
   styleUrl: './minimal-layout.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

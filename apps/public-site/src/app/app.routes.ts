@@ -1,4 +1,5 @@
 import { Route } from '@angular/router';
+import { ConciergePageComponent } from '@org/chatbot-feature-widget';
 import { MinimalLayout } from './layouts/minimal-layout/minimal-layout';
 import { PublicLayout } from './layouts/public-layout/public-layout';
 
@@ -17,6 +18,7 @@ export const appRoutes: Route[] = [
       },
       {
         path: 'stay',
+        title: 'Rooms & suites · Starehe House',
         loadComponent: () =>
           import('@org/catalog-feature-browse').then(
             (m) => m.CatalogFeatureBrowse
@@ -57,26 +59,41 @@ export const appRoutes: Route[] = [
             (m) => m.BookingFeatureWizard
           ),
       },
+    ],
+  },
+  {
+    path: '',
+    component: MinimalLayout,
+    children: [
       {
-        path: 'checkout',
+        path: 'booking/:reference/confirmed',
+        title: 'Booking confirmed · Starehe House',
+        loadComponent: () =>
+          import('@org/booking-feature-confirmation').then(
+            (m) => m.BookingFeatureConfirmation
+          ),
+      },
+      {
+        path: 'order/:orderId/payment',
+        title: 'Pay for your order · Starehe House',
         loadComponent: () =>
           import('@org/payments-feature-checkout').then(
             (m) => m.PaymentsFeatureCheckout
           ),
       },
-
-    ],
-  },
-  {
-    path: 'minimal',
-    component: MinimalLayout,
-    children: [
       {
-        path: 'booking-confirmation',
+        path: 'order/:orderId/tracking',
+        title: 'Order tracking · Starehe House',
         loadComponent: () =>
-          import('@org/booking-feature-confirmation').then(
-            (m) => m.BookingFeatureConfirmation
+          import('@org/dining-feature-order-tracking').then(
+            (m) => m.DiningFeatureOrderTracking
           ),
+      },
+      {
+        // Not lazy: the chatbot lib is already in the main bundle via the layouts.
+        path: 'concierge',
+        title: 'Your Starehe concierge',
+        component: ConciergePageComponent,
       },
     ],
   },

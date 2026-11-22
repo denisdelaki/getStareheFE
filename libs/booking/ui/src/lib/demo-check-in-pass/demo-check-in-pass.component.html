@@ -1,0 +1,17 @@
+<figure class="inline-flex flex-col items-end gap-2">
+  <figcaption class="font-sans text-[10px] uppercase tracking-[0.15em] text-muted">
+    Demo check-in pass
+  </figcaption>
+  <svg
+    role="img"
+    [attr.aria-label]="'Demo check-in pass for booking ' + value()"
+    [attr.viewBox]="'-1 -1 ' + (size + 2) + ' ' + (size + 2)"
+    shape-rendering="crispEdges"
+    fill="currentColor"
+    class="h-14 w-14 rounded-sm bg-surface text-ink"
+  >
+    @for (cell of cells(); track cell.key) {
+      <rect [attr.x]="cell.x" [attr.y]="cell.y" width="1" height="1" />
+    }
+  </svg>
+</figure>

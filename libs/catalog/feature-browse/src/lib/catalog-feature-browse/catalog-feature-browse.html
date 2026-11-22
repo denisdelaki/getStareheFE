@@ -1,1 +1,84 @@
-<p>CatalogFeatureBrowse works!</p>
+<section class="mx-auto w-full max-w-content px-6 pb-24 pt-6 sm:px-10 lg:px-16">
+  <nav aria-label="Breadcrumb">
+    <ol class="flex items-center gap-2 font-sans text-[11px] uppercase tracking-[0.15em] text-muted">
+      <li>Stay</li>
+      <li aria-hidden="true"> / </li>
+      <li aria-current="page">Rooms &amp; suites</li>
+    </ol>
+  </nav>
+
+  <h1 class="mt-4 font-serif text-4xl font-normal leading-tight text-ink sm:text-5xl">
+    A space that feels like yours.
+  </h1>
+  <p class="mt-3 font-sans text-sm text-muted">
+    Thoughtfully designed retreats, a little closer to the ocean.
+  </p>
+
+  <section
+    aria-label="Your search"
+    class="mt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-card bg-surface px-6 py-4 shadow-card"
+  >
+    <dl class="grid flex-1 grid-cols-2 gap-x-8 gap-y-3 font-sans text-sm text-ink sm:grid-cols-4">
+      <div>
+        <dt class="sr-only">Dates</dt>
+        <dd>{{ checkIn() | date: 'd MMM' : 'UTC' }} — {{ checkOut() | date: 'd MMM y' : 'UTC' }}</dd>
+      </div>
+      <div>
+        <dt class="sr-only">Guests</dt>
+        <dd>{{ guestsLabel() }}</dd>
+      </div>
+      <div>
+        <dt class="sr-only">View</dt>
+        <dd>{{ viewLabel() }}</dd>
+      </div>
+      <div>
+        <dt class="sr-only">Price</dt>
+        <dd>Price: {{ priceLabel() }}</dd>
+      </div>
+    </dl>
+    <a lib-button variant="primary" size="md" routerLink="/">Update search</a>
+  </section>
+
+  <ul class="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-3" aria-label="Rooms and suites">
+    @for (listing of listings(); track listing.id) {
+      <li>
+        <lib-room-listing-card
+          [listing]="listing"
+          [compared]="isCompared(listing.slug)"
+          (comparedChange)="setCompared(listing.slug, $event)"
+        />
+      </li>
+    }
+  </ul>
+
+  @if (compareCount() > 0) {
+    <div
+      role="region"
+      aria-label="Room comparison"
+      aria-live="polite"
+      class="sticky bottom-6 z-10 mx-auto mt-16 flex max-w-3xl flex-wrap items-center justify-between gap-4 rounded-card bg-ink px-6 py-4 text-surface shadow-popover"
+    >
+      <p class="font-sans text-sm">
+        {{ compareCount() }} {{ compareCount() === 1 ? 'room' : 'rooms' }} selected
+        <span aria-hidden="true" class="mx-2 text-surface/50">/</span>
+        Find your perfect fit
+      </p>
+      @if (compareCount() > 1) {
+        <a
+          lib-button
+          variant="secondary"
+          size="md"
+          trailingIcon="arrow-right"
+          routerLink="/compare"
+          [queryParams]="compareQuery()"
+        >
+          Compare rooms
+        </a>
+      } @else {
+        <button lib-button type="button" variant="secondary" size="md" trailingIcon="arrow-right" [disabled]="true">
+          Compare rooms
+        </button>
+      }
+    </div>
+  }
+</section>

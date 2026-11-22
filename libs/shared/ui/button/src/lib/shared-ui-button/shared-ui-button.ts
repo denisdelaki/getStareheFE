@@ -47,7 +47,7 @@ export class SharedUiButton {
 
   protected readonly classes = computed(() => {
     const base =
-      'inline-flex items-center justify-center font-medium font-sans rounded-full transition-all duration-200 cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none';
+      'inline-flex items-center justify-center font-medium font-sans rounded-button-sm transition-all duration-200 cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none';
 
     const sizeMap = {
       sm: 'px-4 py-2 text-xs tracking-normal',

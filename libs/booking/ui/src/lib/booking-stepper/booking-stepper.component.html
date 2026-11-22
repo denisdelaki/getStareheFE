@@ -1,0 +1,29 @@
+<ol
+  aria-label="Booking progress"
+  class="grid gap-3 sm:gap-4"
+  [style.grid-template-columns]="columns()"
+>
+  @for (step of items(); track step.label) {
+    <li [attr.aria-current]="step.state === 'current' ? 'step' : null">
+      <span
+        aria-hidden="true"
+        class="block h-0.5 w-full"
+        [class.bg-ink]="step.state !== 'upcoming'"
+        [class.bg-border]="step.state === 'upcoming'"
+      ></span>
+      <span
+        class="mt-3 flex items-center gap-1.5 font-sans text-[11px] sm:text-xs"
+        [class.text-ink]="step.state !== 'upcoming'"
+        [class.text-muted]="step.state === 'upcoming'"
+      >
+        @if (step.state === 'done') {
+          <lib-shared-ui-icon name="check" size="xs" />
+          <span class="sr-only">Completed:</span>
+        } @else {
+          <span aria-hidden="true">{{ step.number }} </span>
+        }
+        <span class="truncate">{{ step.label }}</span>
+      </span>
+    </li>
+  }
+</ol>

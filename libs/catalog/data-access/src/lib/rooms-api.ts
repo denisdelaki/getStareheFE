@@ -1,8 +1,8 @@
 import { Injectable, InjectionToken, Provider } from '@angular/core';
 import { Observable, of } from 'rxjs';
-import type { RoomSummary } from '@org/catalog-util';
+import type { RoomListing, RoomSummary } from '@org/catalog-util';
 
-export type { RoomSummary } from '@org/catalog-util';
+export type { RoomListing, RoomSummary } from '@org/catalog-util';
 
 export const MOCK_FEATURED_ROOMS: readonly RoomSummary[] = [
   {
@@ -13,7 +13,7 @@ export const MOCK_FEATURED_ROOMS: readonly RoomSummary[] = [
     area: 60,
     bed: 'King bed',
     feature: 'Ocean view',
-    imageUrl: '/assets/images/home/room-ocean-suite.png',
+    imageUrl: '/assets/images/home/room-ocean-suite.webp',
     imageAlt:
       'The Ocean Suite bedroom with canopy bed and panoramic ocean views',
   },
@@ -43,8 +43,28 @@ export const MOCK_FEATURED_ROOMS: readonly RoomSummary[] = [
   },
 ];
 
+export const MOCK_ROOM_LISTINGS: readonly RoomListing[] = [
+  {
+    ...MOCK_FEATURED_ROOMS[0],
+    amenities: ['Wi-Fi', 'Breakfast', 'Air conditioning'],
+    availability: 'available',
+  },
+  {
+    ...MOCK_FEATURED_ROOMS[1],
+    amenities: ['Wi-Fi', 'Breakfast', 'Air conditioning'],
+    availability: 'available',
+  },
+  {
+    ...MOCK_FEATURED_ROOMS[2],
+    bed: '2 beds',
+    amenities: ['Wi-Fi', 'Breakfast', 'Air conditioning'],
+    availability: 'available',
+  },
+];
+
 export abstract class RoomsApi {
   abstract getFeaturedRooms(): Observable<readonly RoomSummary[]>;
+  abstract getListings(): Observable<readonly RoomListing[]>;
 }
 
 @Injectable({
@@ -53,6 +73,10 @@ export abstract class RoomsApi {
 export class MockRoomsApi implements RoomsApi {
   getFeaturedRooms(): Observable<readonly RoomSummary[]> {
     return of(MOCK_FEATURED_ROOMS);
+  }
+
+  getListings(): Observable<readonly RoomListing[]> {
+    return of(MOCK_ROOM_LISTINGS);
   }
 }
 

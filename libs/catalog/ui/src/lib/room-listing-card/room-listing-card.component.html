@@ -1,0 +1,84 @@
+<article
+  class="flex h-full flex-col overflow-hidden rounded-card border border-border/50 bg-surface shadow-card"
+>
+  <a
+    [routerLink]="['/stay', listing().slug]"
+    [attr.aria-label]="'View ' + listing().title"
+    class="group relative block aspect-[4/3] overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink"
+  >
+    <img
+      [src]="listing().imageUrl"
+      [alt]="listing().imageAlt"
+      width="640"
+      height="480"
+      loading="lazy"
+      class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+    />
+    <span
+      class="absolute left-3 top-3 rounded-lg bg-surface/90 px-3 py-1.5 font-sans text-xs text-ink"
+    >
+      {{ availabilityLabel() }}
+    </span>
+  </a>
+
+  <div class="flex flex-1 flex-col p-6">
+    <h3 class="font-serif text-2xl font-normal leading-tight text-ink">
+      <a
+        [routerLink]="['/stay', listing().slug]"
+        class="outline-none hover:opacity-80 focus-visible:underline"
+      >
+        {{ listing().title }}
+      </a>
+    </h3>
+
+    <p class="mt-2 font-sans text-xs text-muted">
+      {{ listing().area }} m² · {{ listing().bed }} · {{ listing().feature }}
+    </p>
+    <p class="mt-3 font-sans text-xs text-muted">
+      {{ listing().amenities.join(' · ') }}
+    </p>
+
+    <p class="mt-6 font-sans text-2xl text-ink">
+      KES {{ listing().pricePerNight | number }}
+    </p>
+    <p class="font-sans text-[11px] text-muted">per night · taxes included</p>
+
+    <div class="mt-4 grid grid-cols-2 gap-3">
+      <button
+        lib-button
+        type="button"
+        variant="secondary"
+        size="md"
+        [fullWidth]="true"
+        [ariaLabel]="'Compare ' + listing().title"
+        [attr.aria-pressed]="compared()"
+        (click)="toggleCompare()"
+      >
+        <lib-shared-ui-icon
+          [name]="compared() ? 'checkbox-checked' : 'checkbox'"
+          size="sm"
+        />
+        Compare
+      </button>
+
+      @if (soldOut()) {
+        <button lib-button type="button" variant="primary" size="md" [fullWidth]="true" [disabled]="true">
+          Sold out
+        </button>
+      } @else {
+        <a
+          lib-button
+          variant="primary"
+          size="md"
+          trailingIcon="arrow-right"
+          [fullWidth]="true"
+          routerLink="/booking"
+          [queryParams]="{ room: listing().slug }"
+          [ariaLabel]="'Book ' + listing().title"
+        >
+          Book now
+        </a>
+      }
+    </div>
+  </div>
+</article>

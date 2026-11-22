@@ -37,4 +37,15 @@ describe('ChatbotFeatureWidget', () => {
     expect(component.messages()[initialCount].text).toBe('What time is breakfast?');
     expect(component.messages()[initialCount + 1].sender).toBe('concierge');
   });
+
+  it('uses a configurable launcher label', () => {
+    fixture.detectChanges();
+    const button = (fixture.nativeElement as HTMLElement).querySelector('button');
+    expect(button?.getAttribute('aria-label')).toBe('Ask your concierge');
+
+    fixture.componentRef.setInput('label', 'Concierge');
+    fixture.detectChanges();
+    expect(button?.getAttribute('aria-label')).toBe('Concierge');
+    expect(button?.textContent?.trim()).toBe('Concierge');
+  });
 });
