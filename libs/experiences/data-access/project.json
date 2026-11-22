@@ -1,0 +1,9 @@
+{
+  "name": "experiences-data-access",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/experiences/data-access/src",
+  "prefix": "lib",
+  "tags": ["scope:experiences", "type:data-access"],
+  "projectType": "library",
+  "targets": {}
+}

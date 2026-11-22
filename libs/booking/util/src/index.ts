@@ -1,1 +1,1 @@
-export * from './lib/booking-util.js';
+export * from './lib/booking-util';

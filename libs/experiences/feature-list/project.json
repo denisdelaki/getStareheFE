@@ -1,0 +1,9 @@
+{
+  "name": "experiences-feature-list",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/experiences/feature-list/src",
+  "prefix": "lib",
+  "tags": ["scope:experiences", "type:feature"],
+  "projectType": "library",
+  "targets": {}
+}

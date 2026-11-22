@@ -1,0 +1,145 @@
+<div class="w-full bg-page min-h-screen text-ink pb-24 sm:pb-32">
+  @if (notFound()) {
+    <div class="max-w-content mx-auto px-4 sm:px-8 py-20 text-center">
+      <span class="block font-sans text-xs uppercase tracking-[0.2em] text-muted font-medium mb-3">
+        EXPERIENCE
+      </span>
+      <h1 class="font-serif text-3xl sm:text-4xl text-ink font-normal mb-4">
+        Experience not found
+      </h1>
+      <p class="font-sans text-sm sm:text-base text-muted max-w-md mx-auto mb-8">
+        We could not locate this curated activity or service.
+      </p>
+      <a
+        routerLink="/experiences"
+        class="inline-flex items-center justify-center px-6 py-3 rounded-full bg-ink text-surface text-sm font-medium hover:bg-ink/90 transition-colors"
+      >
+        View all experiences & services →
+      </a>
+    </div>
+  } @else if (item(); as exp) {
+    <div class="max-w-content mx-auto px-4 sm:px-8 lg:px-16 pt-6 sm:pt-10">
+      <!-- Breadcrumb -->
+      <nav aria-label="Breadcrumb" class="mb-6 sm:mb-8 text-xs font-sans text-muted">
+        <ol class="flex items-center space-x-2">
+          <li><a routerLink="/" class="hover:text-ink transition-colors">Home</a></li>
+          <li aria-hidden="true">/</li>
+          <li><a routerLink="/experiences" class="hover:text-ink transition-colors">Experiences</a></li>
+          <li aria-hidden="true">/</li>
+          <li class="text-ink font-medium" aria-current="page">{{ exp.title }}</li>
+        </ol>
+      </nav>
+
+      <!-- Grid Layout -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+        <!-- Left: Image & Description (Cols 1-7) -->
+        <div class="lg:col-span-7 space-y-8">
+          <!-- Hero Photo -->
+          <div class="relative w-full aspect-[16/10] rounded-3xl overflow-hidden bg-stone-100 shadow-sm">
+            <img
+              [src]="exp.imageUrl"
+              [alt]="exp.imageAlt"
+              class="w-full h-full object-cover"
+            />
+            <span class="absolute top-4 left-4 px-3.5 py-1 rounded-full bg-black/60 text-white text-[11px] uppercase tracking-wider font-semibold backdrop-blur-sm">
+              {{ exp.tag }}
+            </span>
+          </div>
+
+          <!-- Title & Eyebrow -->
+          <div class="border-b border-border/80 pb-6">
+            <span class="block font-sans text-xs uppercase tracking-[0.2em] text-muted font-medium mb-2">
+              {{ exp.category }} · {{ exp.duration }}
+            </span>
+            <h1 class="font-serif text-3xl sm:text-4xl lg:text-5xl text-ink font-normal leading-tight">
+              {{ exp.title }}
+            </h1>
+            <p class="font-serif text-lg sm:text-xl text-ink/80 italic mt-3">
+              "{{ exp.headline }}"
+            </p>
+          </div>
+
+          <!-- Full Prose -->
+          <div class="space-y-4 text-sm sm:text-base text-ink/85 leading-relaxed font-sans border-b border-border/80 pb-8">
+            <p>{{ exp.description }}</p>
+            @if (exp.fullDescription) {
+              <p>{{ exp.fullDescription }}</p>
+            }
+          </div>
+
+          <!-- What's Included -->
+          <div class="border-b border-border/80 pb-8">
+            <h2 class="font-serif text-xl text-ink font-normal mb-4">What's included</h2>
+            <ul class="space-y-3 text-xs sm:text-sm text-ink/85 font-sans">
+              @for (inclusion of exp.inclusions; track inclusion) {
+                <li class="flex items-start gap-3">
+                  <span class="text-ink font-semibold">✓</span>
+                  <span>{{ inclusion }}</span>
+                </li>
+              }
+            </ul>
+          </div>
+
+          <!-- Schedule & Location -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm font-sans">
+            @if (exp.schedule) {
+              <div class="p-4 rounded-2xl bg-surface border border-border/60">
+                <span class="block text-[11px] uppercase tracking-wider text-muted font-medium mb-1">Schedule</span>
+                <span class="font-medium text-ink">{{ exp.schedule }}</span>
+              </div>
+            }
+            @if (exp.location) {
+              <div class="p-4 rounded-2xl bg-surface border border-border/60">
+                <span class="block text-[11px] uppercase tracking-wider text-muted font-medium mb-1">Departure / Location</span>
+                <span class="font-medium text-ink">{{ exp.location }}</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Right: Sticky Booking / Inquire Card (Cols 8-12) -->
+        <div class="lg:col-span-5 lg:sticky lg:top-24">
+          <div class="bg-surface rounded-3xl p-6 sm:p-8 shadow-booking border border-border/80 space-y-6">
+            <div class="flex items-baseline justify-between border-b border-border pb-4">
+              <div>
+                <span class="font-serif text-2xl sm:text-3xl text-ink font-normal">
+                  {{ exp.priceDisplay }}
+                </span>
+              </div>
+              <span class="text-xs text-muted">
+                {{ exp.duration }}
+              </span>
+            </div>
+
+            @if (bookingSuccess()) {
+              <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 leading-relaxed">
+                <strong>Inquiry Sent!</strong> Our concierge team has received your request for {{ exp.title }} and will arrange your preferred timing.
+              </div>
+            }
+
+            <div class="space-y-3">
+              <button
+                type="button"
+                (click)="bookExperience()"
+                class="w-full py-4 px-6 rounded-full bg-ink text-surface text-sm sm:text-base font-medium hover:bg-ink/90 transition-colors shadow-sm text-center"
+              >
+                Reserve experience →
+              </button>
+
+              <a
+                routerLink="/concierge"
+                class="w-full py-3.5 px-6 rounded-full border border-border text-xs sm:text-sm font-medium text-ink hover:bg-page transition-colors text-center block"
+              >
+                ✦ Inquire with Concierge
+              </a>
+            </div>
+
+            <p class="text-center text-[11px] text-muted leading-relaxed">
+              Charges can be added seamlessly to your villa invoice at check-out. 24-hour advance notice appreciated.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

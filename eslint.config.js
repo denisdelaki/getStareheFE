@@ -22,11 +22,15 @@ module.exports = [
             },
             {
               sourceTag: 'scope:catalog',
-              onlyDependOnLibsWithTags: ['scope:catalog', 'scope:shared'],
+              onlyDependOnLibsWithTags: ['scope:catalog', 'scope:booking', 'scope:shared'],
             },
             {
               sourceTag: 'scope:booking',
-              onlyDependOnLibsWithTags: ['scope:booking', 'scope:shared'],
+              onlyDependOnLibsWithTags: ['scope:booking', 'scope:catalog', 'scope:payments', 'scope:shared'],
+            },
+            {
+              sourceTag: 'scope:experiences',
+              onlyDependOnLibsWithTags: ['scope:experiences', 'scope:booking', 'scope:shared'],
             },
             {
               sourceTag: 'scope:dining',

@@ -1,1 +1,512 @@
-<p>BookingFeatureWizard works!</p>
+<div class="w-full bg-page min-h-screen text-ink pb-24 sm:pb-32">
+  <div class="max-w-content mx-auto px-4 sm:px-8 lg:px-16 pt-6 sm:pt-10">
+    <!-- Top Stepper Bar -->
+    <div class="mb-10 sm:mb-14">
+      <lib-booking-stepper [current]="currentStep()" />
+    </div>
+
+    <!-- Wizard Grid: Left Steps, Right Summary Card -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+      <!-- Left Column: Step Content (Cols 1-7) -->
+      <div class="lg:col-span-7 space-y-8">
+        <!-- ============================================== -->
+        <!-- STEP 0: Dates & Guests -->
+        <!-- ============================================== -->
+        @if (currentStep() === 0) {
+          <div class="space-y-6">
+            <h1 class="font-serif text-3xl sm:text-4xl text-ink font-normal">
+              When will we welcome you?
+            </h1>
+
+            <!-- Inline Calendar using DateRangePicker -->
+            <div class="bg-surface rounded-3xl border border-border/80 p-2 sm:p-4 shadow-sm">
+              <lib-date-range-picker
+                [inline]="true"
+                [(checkIn)]="stayStore.checkIn"
+                [(checkOut)]="stayStore.checkOut"
+              />
+            </div>
+
+            <!-- Guests & Rooms Steppers -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- Adults Stepper -->
+              <div class="bg-surface p-4 rounded-2xl border border-border/80 flex items-center justify-between">
+                <div>
+                  <span class="block text-xs uppercase tracking-wider text-muted font-medium">Guests</span>
+                  <span class="text-sm font-medium text-ink">{{ stayStore.adults() }} adults</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <button
+                    type="button"
+                    (click)="stayStore.setGuests(stayStore.adults() - 1, stayStore.children())"
+                    [disabled]="stayStore.adults() <= 1"
+                    class="w-8 h-8 rounded-full border border-border flex items-center justify-center text-ink hover:bg-page disabled:opacity-30 disabled:cursor-not-allowed"
+                  >
+                    -
+                  </button>
+                  <span class="w-4 text-center text-sm font-medium">{{ stayStore.adults() }}</span>
+                  <button
+                    type="button"
+                    (click)="stayStore.setGuests(stayStore.adults() + 1, stayStore.children())"
+                    [disabled]="stayStore.adults() >= 10"
+                    class="w-8 h-8 rounded-full border border-border flex items-center justify-center text-ink hover:bg-page disabled:opacity-30 disabled:cursor-not-allowed"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              <!-- Rooms Stepper -->
+              <div class="bg-surface p-4 rounded-2xl border border-border/80 flex items-center justify-between">
+                <div>
+                  <span class="block text-xs uppercase tracking-wider text-muted font-medium">Rooms</span>
+                  <span class="text-sm font-medium text-ink">{{ stayStore.rooms() }} room</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <button
+                    type="button"
+                    (click)="stayStore.setRooms(stayStore.rooms() - 1)"
+                    [disabled]="stayStore.rooms() <= 1"
+                    class="w-8 h-8 rounded-full border border-border flex items-center justify-center text-ink hover:bg-page disabled:opacity-30 disabled:cursor-not-allowed"
+                  >
+                    -
+                  </button>
+                  <span class="w-4 text-center text-sm font-medium">{{ stayStore.rooms() }}</span>
+                  <button
+                    type="button"
+                    (click)="stayStore.setRooms(stayStore.rooms() + 1)"
+                    [disabled]="stayStore.rooms() >= 5"
+                    class="w-8 h-8 rounded-full border border-border flex items-center justify-center text-ink hover:bg-page disabled:opacity-30 disabled:cursor-not-allowed"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Navigation Buttons -->
+            <div class="flex items-center justify-between pt-4">
+              <a
+                routerLink="/stay"
+                class="px-6 py-3 rounded-full border border-border text-sm font-medium text-ink hover:bg-surface transition-colors"
+              >
+                ← Back
+              </a>
+              <button
+                type="button"
+                (click)="nextStep()"
+                class="px-8 py-3.5 rounded-full bg-ink text-surface text-sm font-medium hover:bg-ink/90 transition-colors shadow-sm"
+              >
+                Continue →
+              </button>
+            </div>
+
+            <p class="text-xs text-muted text-center pt-2">
+              Free cancellation until 17 Nov 2026 · Secure checkout
+            </p>
+          </div>
+        }
+
+        <!-- ============================================== -->
+        <!-- STEP 1: Room & Extras -->
+        <!-- ============================================== -->
+        @if (currentStep() === 1) {
+          <div class="space-y-6">
+            <div>
+              <span class="block font-sans text-xs uppercase tracking-[0.2em] text-muted font-medium mb-2">
+                CURATED EXPERIENCES
+              </span>
+              <h1 class="font-serif text-3xl sm:text-4xl text-ink font-normal">
+                Enhance your escape.
+              </h1>
+              <p class="font-sans text-sm text-muted mt-2">
+                Select optional coastal experiences and thoughtful arrivals to accompany your stay.
+              </p>
+            </div>
+
+            <!-- Extras Cards Grid -->
+            <div class="space-y-3">
+              @for (extra of extras; track extra.id) {
+                <div
+                  (click)="toggleAddOn(extra.id)"
+                  class="p-5 rounded-2xl border transition-all cursor-pointer flex items-start justify-between gap-4"
+                  [ngClass]="{
+                    'bg-surface border-ink shadow-sm': isAddOnSelected(extra.id),
+                    'bg-surface border-border hover:border-border/80': !isAddOnSelected(extra.id)
+                  }"
+                >
+                  <div class="flex items-start gap-3.5">
+                    <input
+                      type="checkbox"
+                      [checked]="isAddOnSelected(extra.id)"
+                      (change)="toggleAddOn(extra.id)"
+                      class="mt-1 h-4 w-4 rounded border-border text-ink focus:ring-ink"
+                    />
+                    <div>
+                      <h3 class="font-serif text-lg text-ink font-normal">
+                        {{ extra.title }}
+                      </h3>
+                      <p class="text-xs text-muted mt-0.5 max-w-md">
+                        {{ extra.description }}
+                      </p>
+                    </div>
+                  </div>
+                  <div class="text-right flex-shrink-0">
+                    <span class="font-sans text-sm font-medium text-ink">
+                      KES {{ extra.price | number }}
+                    </span>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <!-- Navigation Buttons -->
+            <div class="flex items-center justify-between pt-4">
+              <button
+                type="button"
+                (click)="prevStep()"
+                class="px-6 py-3 rounded-full border border-border text-sm font-medium text-ink hover:bg-surface transition-colors"
+              >
+                ← Back
+              </button>
+              <button
+                type="button"
+                (click)="nextStep()"
+                class="px-8 py-3.5 rounded-full bg-ink text-surface text-sm font-medium hover:bg-ink/90 transition-colors shadow-sm"
+              >
+                Continue to guest details →
+              </button>
+            </div>
+          </div>
+        }
+
+        <!-- ============================================== -->
+        <!-- STEP 2: Your Details -->
+        <!-- ============================================== -->
+        @if (currentStep() === 2) {
+          <div class="space-y-6">
+            <div>
+              <span class="block font-sans text-xs uppercase tracking-[0.2em] text-muted font-medium mb-2">
+                GUEST INFORMATION
+              </span>
+              <h1 class="font-serif text-3xl sm:text-4xl text-ink font-normal">
+                Who is arriving?
+              </h1>
+              <p class="font-sans text-sm text-muted mt-2">
+                We prepare personalized touches for your party ahead of arrival.
+              </p>
+            </div>
+
+            <!-- Reactive Guest Form -->
+            <form [formGroup]="guestForm" class="bg-surface rounded-3xl p-6 sm:p-8 border border-border space-y-5">
+              <!-- Full Name -->
+              <div>
+                <label for="fullName" class="block text-xs uppercase tracking-wider text-muted font-medium mb-1.5">
+                  Full Name *
+                </label>
+                <input
+                  id="fullName"
+                  type="text"
+                  formControlName="fullName"
+                  class="w-full px-4 py-3 rounded-xl border border-border bg-page text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink"
+                  placeholder="e.g. Denis Delaki"
+                />
+              </div>
+
+              <!-- Email & Phone Grid -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="email" class="block text-xs uppercase tracking-wider text-muted font-medium mb-1.5">
+                    Email Address *
+                  </label>
+                  <input
+                    id="email"
+                    type="email"
+                    formControlName="email"
+                    class="w-full px-4 py-3 rounded-xl border border-border bg-page text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink"
+                    placeholder="denisdelaki@gmail.com"
+                  />
+                </div>
+                <div>
+                  <label for="phone" class="block text-xs uppercase tracking-wider text-muted font-medium mb-1.5">
+                    Mobile Phone *
+                  </label>
+                  <input
+                    id="phone"
+                    type="tel"
+                    formControlName="phone"
+                    class="w-full px-4 py-3 rounded-xl border border-border bg-page text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink"
+                    placeholder="+254 712 345 678"
+                  />
+                </div>
+              </div>
+
+              <!-- Estimated Arrival Time -->
+              <div>
+                <label for="arrivalTime" class="block text-xs uppercase tracking-wider text-muted font-medium mb-1.5">
+                  Estimated Arrival Time
+                </label>
+                <input
+                  id="arrivalTime"
+                  type="text"
+                  formControlName="arrivalTime"
+                  class="w-full px-4 py-3 rounded-xl border border-border bg-page text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink"
+                  placeholder="e.g. 14:00 - 16:00"
+                />
+              </div>
+
+              <!-- Special Requests -->
+              <div>
+                <label for="specialRequests" class="block text-xs uppercase tracking-wider text-muted font-medium mb-1.5">
+                  Special Requests / Dietary Notes
+                </label>
+                <textarea
+                  id="specialRequests"
+                  rows="3"
+                  formControlName="specialRequests"
+                  class="w-full px-4 py-3 rounded-xl border border-border bg-page text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink"
+                  placeholder="Any dietary preferences, anniversaries, or pillow selections..."
+                ></textarea>
+              </div>
+
+              <!-- Terms Checkbox -->
+              <div class="flex items-start gap-3 pt-2">
+                <input
+                  id="agreeTerms"
+                  type="checkbox"
+                  formControlName="agreeTerms"
+                  class="mt-1 h-4 w-4 rounded border-border text-ink focus:ring-ink"
+                />
+                <label for="agreeTerms" class="text-xs text-muted leading-relaxed">
+                  I agree to the Starehe House reservation policies, tranquil retreat guidelines, and privacy terms.
+                </label>
+              </div>
+            </form>
+
+            <!-- Navigation Buttons -->
+            <div class="flex items-center justify-between pt-4">
+              <button
+                type="button"
+                (click)="prevStep()"
+                class="px-6 py-3 rounded-full border border-border text-sm font-medium text-ink hover:bg-surface transition-colors"
+              >
+                ← Back
+              </button>
+              <button
+                type="button"
+                (click)="nextStep()"
+                [disabled]="guestForm.invalid"
+                class="px-8 py-3.5 rounded-full bg-ink text-surface text-sm font-medium hover:bg-ink/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
+              >
+                Continue to payment →
+              </button>
+            </div>
+          </div>
+        }
+
+        <!-- ============================================== -->
+        <!-- STEP 3: Payment -->
+        <!-- ============================================== -->
+        @if (currentStep() === 3) {
+          <div class="space-y-6">
+            <div>
+              <span class="block font-sans text-xs uppercase tracking-[0.2em] text-muted font-medium mb-2">
+                FINAL STEP
+              </span>
+              <h1 class="font-serif text-3xl sm:text-4xl text-ink font-normal">
+                Complete your reservation.
+              </h1>
+              <p class="font-sans text-sm text-muted mt-2">
+                Select your preferred settlement method. All transactions are SSL encrypted.
+              </p>
+            </div>
+
+            <!-- Payment Method Tabs -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <button
+                type="button"
+                (click)="selectPaymentMethod('mpesa')"
+                class="py-3 px-3 rounded-xl text-xs font-medium border text-center transition-colors"
+                [ngClass]="{
+                  'bg-ink text-surface border-ink': paymentMethod() === 'mpesa',
+                  'bg-surface text-ink border-border hover:bg-page': paymentMethod() !== 'mpesa'
+                }"
+              >
+                M-Pesa
+              </button>
+              <button
+                type="button"
+                (click)="selectPaymentMethod('card')"
+                class="py-3 px-3 rounded-xl text-xs font-medium border text-center transition-colors"
+                [ngClass]="{
+                  'bg-ink text-surface border-ink': paymentMethod() === 'card',
+                  'bg-surface text-ink border-border hover:bg-page': paymentMethod() !== 'card'
+                }"
+              >
+                Card
+              </button>
+              <button
+                type="button"
+                (click)="selectPaymentMethod('apple-pay')"
+                class="py-3 px-3 rounded-xl text-xs font-medium border text-center transition-colors"
+                [ngClass]="{
+                  'bg-ink text-surface border-ink': paymentMethod() === 'apple-pay',
+                  'bg-surface text-ink border-border hover:bg-page': paymentMethod() !== 'apple-pay'
+                }"
+              >
+                Apple Pay
+              </button>
+              <button
+                type="button"
+                (click)="selectPaymentMethod('paypal')"
+                class="py-3 px-3 rounded-xl text-xs font-medium border text-center transition-colors"
+                [ngClass]="{
+                  'bg-ink text-surface border-ink': paymentMethod() === 'paypal',
+                  'bg-surface text-ink border-border hover:bg-page': paymentMethod() !== 'paypal'
+                }"
+              >
+                PayPal
+              </button>
+              <button
+                type="button"
+                (click)="selectPaymentMethod('hotel')"
+                class="py-3 px-3 rounded-xl text-xs font-medium border text-center transition-colors"
+                [ngClass]="{
+                  'bg-ink text-surface border-ink': paymentMethod() === 'hotel',
+                  'bg-surface text-ink border-border hover:bg-page': paymentMethod() !== 'hotel'
+                }"
+              >
+                At hotel
+              </button>
+            </div>
+
+            <!-- Payment Details Card -->
+            <div class="bg-surface rounded-3xl p-6 sm:p-8 border border-border space-y-5">
+              @if (paymentMethod() === 'mpesa') {
+                <div class="space-y-4">
+                  <span class="block text-xs uppercase tracking-wider text-muted font-medium">
+                    M-Pesa Mobile Number
+                  </span>
+                  <input
+                    type="tel"
+                    [value]="mpesaPhone()"
+                    (input)="mpesaPhone.set($any($event.target).value)"
+                    class="w-full px-4 py-3 rounded-xl border border-border bg-page text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink"
+                    placeholder="+254 712 345 678"
+                  />
+                  <p class="text-xs text-muted leading-relaxed">
+                    A secure STK prompt will be dispatched to your phone. Enter your secret M-Pesa PIN on your handset to authenticate.
+                  </p>
+                </div>
+              } @else if (paymentMethod() === 'card') {
+                <div class="space-y-4">
+                  <div>
+                    <label class="block text-xs uppercase tracking-wider text-muted font-medium mb-1.5">
+                      Card Number
+                    </label>
+                    <input
+                      type="text"
+                      value="•••• •••• •••• 4242"
+                      readonly
+                      class="w-full px-4 py-3 rounded-xl border border-border bg-page text-sm text-ink font-mono"
+                    />
+                  </div>
+                  <div class="grid grid-cols-2 gap-4">
+                    <div>
+                      <label class="block text-xs uppercase tracking-wider text-muted font-medium mb-1.5">Expires</label>
+                      <input type="text" value="12/28" readonly class="w-full px-4 py-3 rounded-xl border border-border bg-page text-sm text-ink" />
+                    </div>
+                    <div>
+                      <label class="block text-xs uppercase tracking-wider text-muted font-medium mb-1.5">CVC</label>
+                      <input type="text" value="•••" readonly class="w-full px-4 py-3 rounded-xl border border-border bg-page text-sm text-ink font-mono" />
+                    </div>
+                  </div>
+                </div>
+              } @else {
+                <div class="py-4 text-center text-sm text-muted">
+                  You have selected <strong class="text-ink">{{ paymentMethod() }}</strong>. Follow the prompt to complete settlement.
+                </div>
+              }
+            </div>
+
+            <!-- Submit Button -->
+            <div class="flex items-center justify-between pt-4">
+              <button
+                type="button"
+                (click)="prevStep()"
+                class="px-6 py-3 rounded-full border border-border text-sm font-medium text-ink hover:bg-surface transition-colors"
+              >
+                ← Back
+              </button>
+              <button
+                type="button"
+                (click)="submitBooking()"
+                [disabled]="isSubmitting()"
+                class="px-8 py-4 rounded-full bg-ink text-surface text-sm sm:text-base font-medium hover:bg-ink/90 disabled:opacity-50 transition-colors shadow-sm"
+              >
+                {{ isSubmitting() ? 'Securing reservation...' : 'Confirm & Reserve KES ' + (total() | number) + ' →' }}
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Right Column: Sticky Reservation Summary (Cols 8-12) -->
+      <div class="lg:col-span-5 lg:sticky lg:top-24">
+        @if (selectedRoom(); as room) {
+          <div class="bg-surface rounded-3xl p-6 sm:p-8 shadow-booking border border-border/80 space-y-6">
+            <!-- Room Image & Title -->
+            <div class="aspect-[16/10] rounded-2xl overflow-hidden bg-stone-100">
+              <img
+                [src]="room.imageUrl"
+                [alt]="room.imageAlt"
+                class="w-full h-full object-cover"
+              />
+            </div>
+
+            <div>
+              <h2 class="font-serif text-2xl text-ink font-normal">
+                {{ room.title }}
+              </h2>
+              <p class="text-xs text-muted mt-1">
+                {{ stayStore.stayRangeDisplay() }}
+              </p>
+              <p class="text-xs text-muted">
+                {{ stayStore.adults() }} adults · Breakfast included
+              </p>
+            </div>
+
+            <!-- Itemized Pricing Breakdown -->
+            <div class="space-y-2.5 pt-4 border-t border-border text-xs sm:text-sm font-sans">
+              <div class="flex justify-between text-muted">
+                <span>{{ nights() }} nights × KES {{ room.pricePerNight | number }}</span>
+                <span class="text-ink font-medium">KES {{ roomSubtotal() | number }}</span>
+              </div>
+
+              @if (extrasSubtotal() > 0) {
+                <div class="flex justify-between text-muted">
+                  <span>Selected extras</span>
+                  <span class="text-ink font-medium">KES {{ extrasSubtotal() | number }}</span>
+                </div>
+              }
+
+              <div class="flex justify-between text-muted">
+                <span>Taxes & fees (16%)</span>
+                <span class="text-ink font-medium">KES {{ taxes() | number }}</span>
+              </div>
+
+              <div class="flex justify-between text-lg font-serif text-ink pt-3 border-t border-border/60">
+                <span>Total</span>
+                <span class="font-semibold">KES {{ total() | number }}</span>
+              </div>
+            </div>
+
+            <div class="bg-page/60 rounded-xl p-3 text-[11px] text-muted text-center">
+              Free cancellation until 17 Nov 2026 · No charge until confirmation
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>

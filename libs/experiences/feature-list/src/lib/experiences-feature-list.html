@@ -1,0 +1,81 @@
+<div class="w-full bg-page min-h-screen text-ink pb-24 sm:pb-32">
+  <div class="max-w-content mx-auto px-4 sm:px-8 lg:px-16 pt-8 sm:pt-14">
+    <!-- Header -->
+    <div class="mb-10 sm:mb-14">
+      <span class="block font-sans text-xs uppercase tracking-[0.2em] text-muted font-medium mb-3">
+        MORE THAN A STAY
+      </span>
+      <h1 class="font-serif text-3xl sm:text-4xl lg:text-5xl text-ink font-normal leading-tight mb-3">
+        Experiences & services
+      </h1>
+      <p class="font-sans text-sm sm:text-base text-muted max-w-2xl leading-relaxed">
+        Thoughtfully curated moments to enrich your sanctuary stay. From restorative spa rituals and ocean dhow voyages to chef-curated coastal dining.
+      </p>
+
+      <!-- Category Filter Pills -->
+      <div class="flex items-center gap-2 overflow-x-auto pt-6 pb-2 scrollbar-none">
+        @for (category of categories; track category) {
+          <button
+            type="button"
+            (click)="selectCategory(category)"
+            class="px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium transition-all whitespace-nowrap"
+            [ngClass]="{
+              'bg-ink text-surface shadow-sm': selectedCategory() === category,
+              'bg-surface text-ink border border-border hover:bg-black/[0.03]': selectedCategory() !== category
+            }"
+          >
+            {{ category }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Experiences Cards Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+      @for (item of filteredItems(); track item.id) {
+        <div class="group bg-surface rounded-3xl overflow-hidden border border-border hover:shadow-card transition-all duration-300 flex flex-col justify-between">
+          <div>
+            <!-- Image with Tag Pill -->
+            <div class="relative aspect-[16/10] overflow-hidden bg-stone-100">
+              <img
+                [src]="item.imageUrl"
+                [alt]="item.imageAlt"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              />
+              <span class="absolute top-4 left-4 px-3 py-1 rounded-full bg-black/60 text-white text-[10px] uppercase tracking-wider font-semibold backdrop-blur-sm">
+                {{ item.tag }}
+              </span>
+            </div>
+
+            <!-- Card Body -->
+            <div class="p-6">
+              <span class="block text-xs uppercase tracking-wider text-muted font-medium mb-1">
+                {{ item.category }} · {{ item.duration }}
+              </span>
+              <h2 class="font-serif text-xl sm:text-2xl text-ink font-normal leading-snug mb-2">
+                {{ item.title }}
+              </h2>
+              <p class="text-xs sm:text-sm text-ink/75 leading-relaxed line-clamp-3">
+                {{ item.description }}
+              </p>
+            </div>
+          </div>
+
+          <!-- Card Footer -->
+          <div class="p-6 pt-0 border-t border-border/40 mt-4 flex items-center justify-between">
+            <span class="text-xs sm:text-sm font-semibold text-ink">
+              {{ item.priceDisplay }}
+            </span>
+            <a
+              [routerLink]="['/experiences', item.slug]"
+              class="inline-flex items-center gap-1 text-xs sm:text-sm font-medium text-ink group-hover:translate-x-0.5 transition-transform"
+            >
+              <span>Discover</span>
+              <span>→</span>
+            </a>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

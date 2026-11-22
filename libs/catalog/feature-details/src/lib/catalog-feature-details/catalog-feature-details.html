@@ -1,1 +1,361 @@
-<p>CatalogFeatureDetails works!</p>
+<div class="w-full bg-page min-h-screen text-ink pb-24 sm:pb-32">
+  @if (notFound()) {
+    <!-- 404 Room Not Found State -->
+    <div class="max-w-content mx-auto px-4 sm:px-8 py-20 text-center">
+      <span class="block font-sans text-xs uppercase tracking-[0.2em] text-muted font-medium mb-3">
+        ROOM TO UNWIND
+      </span>
+      <h1 class="font-serif text-3xl sm:text-4xl text-ink font-normal mb-4">
+        Sanctuary not found
+      </h1>
+      <p class="font-sans text-sm sm:text-base text-muted max-w-md mx-auto mb-8">
+        We could not locate this suite or villa. It may have been renamed or is temporarily under seasonal conservation.
+      </p>
+      <a
+        routerLink="/stay"
+        class="inline-flex items-center justify-center px-6 py-3 rounded-full bg-ink text-surface text-sm font-medium hover:bg-ink/90 transition-colors"
+      >
+        View all rooms & suites →
+      </a>
+    </div>
+  } @else if (room(); as r) {
+    <!-- Main Content Container -->
+    <div class="max-w-content mx-auto px-4 sm:px-8 lg:px-16 pt-6 sm:pt-10">
+      <!-- Breadcrumb Bar -->
+      <nav aria-label="Breadcrumb" class="mb-6 sm:mb-8 text-xs font-sans text-muted">
+        <ol class="flex items-center space-x-2">
+          <li><a routerLink="/" class="hover:text-ink transition-colors">Home</a></li>
+          <li aria-hidden="true">/</li>
+          <li><a routerLink="/stay" class="hover:text-ink transition-colors">Stay</a></li>
+          <li aria-hidden="true">/</li>
+          <li class="text-ink font-medium" aria-current="page">{{ r.title }}</li>
+        </ol>
+      </nav>
+
+      <!-- Main Layout: Left Gallery & Content, Right Sticky Booking Panel -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+        <!-- Left Column: Gallery & Story (Cols 1-7) -->
+        <div class="lg:col-span-7 space-y-10">
+          <!-- Gallery Lightbox / Carousel -->
+          <div class="relative w-full rounded-2xl sm:rounded-3xl overflow-hidden aspect-[4/3] bg-stone-100 shadow-sm group">
+            @if (r.galleryImages.length > 0) {
+              <img
+                [src]="r.galleryImages[activeImageIndex()].url"
+                [alt]="r.galleryImages[activeImageIndex()].alt"
+                class="w-full h-full object-cover object-center transition-all duration-300"
+              />
+            } @else {
+              <img
+                [src]="r.imageUrl"
+                [alt]="r.imageAlt"
+                class="w-full h-full object-cover object-center"
+              />
+            }
+
+            <!-- Prev / Next Overlays -->
+            @if (r.galleryImages.length > 1) {
+              <button
+                type="button"
+                (click)="prevImage()"
+                aria-label="Previous photo"
+                class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 hover:bg-white text-ink flex items-center justify-center shadow-md transition-opacity opacity-80 sm:opacity-0 group-hover:opacity-100"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                (click)="nextImage()"
+                aria-label="Next photo"
+                class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 hover:bg-white text-ink flex items-center justify-center shadow-md transition-opacity opacity-80 sm:opacity-0 group-hover:opacity-100"
+              >
+                ›
+              </button>
+            }
+
+            <!-- Expand Fullscreen / Lightbox Button -->
+            <button
+              type="button"
+              (click)="openLightbox()"
+              aria-label="View full photo"
+              class="absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-black/60 hover:bg-black/80 text-white text-xs font-medium backdrop-blur-sm transition-colors"
+            >
+              Photo {{ activeImageIndex() + 1 }} of {{ r.galleryImages.length }}
+            </button>
+          </div>
+
+          <!-- Gallery Thumbnails Strip -->
+          @if (r.galleryImages.length > 1) {
+            <div class="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-none">
+              @for (img of r.galleryImages; track img.url; let idx = $index) {
+                <button
+                  type="button"
+                  (click)="setActiveImage(idx)"
+                  class="relative flex-shrink-0 w-20 h-14 sm:w-24 sm:h-16 rounded-xl overflow-hidden border-2 transition-all"
+                  [class.border-ink]="activeImageIndex() === idx"
+                  [class.border-transparent]="activeImageIndex() !== idx"
+                  [class.opacity-60]="activeImageIndex() !== idx"
+                  [attr.aria-label]="'Select photo ' + (idx + 1)"
+                >
+                  <img [src]="img.url" [alt]="img.alt" class="w-full h-full object-cover" />
+                </button>
+              }
+            </div>
+          }
+
+          <!-- Room Title & Specs -->
+          <div class="border-b border-border/80 pb-8">
+            <span class="block font-sans text-xs uppercase tracking-[0.2em] text-muted font-medium mb-2">
+              ROOM TO UNWIND
+            </span>
+            <h1 class="font-serif text-3xl sm:text-4xl lg:text-5xl text-ink font-normal leading-tight">
+              {{ r.title }}
+            </h1>
+            <p class="font-sans text-sm sm:text-base text-muted mt-2">
+              From <strong class="text-ink font-medium">KES {{ r.pricePerNight | number }}</strong> / night
+            </p>
+
+            <!-- Specification Badges -->
+            <div class="flex flex-wrap items-center gap-3 mt-6">
+              <span class="inline-flex items-center px-3.5 py-1.5 rounded-full bg-surface border border-border text-xs text-ink font-medium">
+                {{ r.area }} m²
+              </span>
+              <span class="inline-flex items-center px-3.5 py-1.5 rounded-full bg-surface border border-border text-xs text-ink font-medium">
+                {{ r.bed }}
+              </span>
+              <span class="inline-flex items-center px-3.5 py-1.5 rounded-full bg-surface border border-border text-xs text-ink font-medium">
+                {{ r.view }} view
+              </span>
+              <span class="inline-flex items-center px-3.5 py-1.5 rounded-full bg-surface border border-border text-xs text-ink font-medium">
+                Up to {{ r.capacity.totalGuests }} guests
+              </span>
+            </div>
+          </div>
+
+          <!-- Description Prose -->
+          <div class="space-y-4 text-sm sm:text-base text-ink/80 leading-relaxed font-sans border-b border-border/80 pb-8">
+            <p>{{ r.description }}</p>
+            @if (r.fullDescription) {
+              <p>{{ r.fullDescription }}</p>
+            }
+          </div>
+
+          <!-- Highlights Section -->
+          @if (r.highlights.length > 0) {
+            <div class="border-b border-border/80 pb-8">
+              <h2 class="font-serif text-xl text-ink font-normal mb-4">Highlights</h2>
+              <ul class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-ink/85 font-sans">
+                @for (h of r.highlights; track h) {
+                  <li class="flex items-start gap-2.5">
+                    <span class="text-ink mt-0.5">✦</span>
+                    <span>{{ h }}</span>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+
+          <!-- Amenities Grid -->
+          <div class="border-b border-border/80 pb-8">
+            <h2 class="font-serif text-xl text-ink font-normal mb-4">Room amenities</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs sm:text-sm text-ink/80 font-sans">
+              @for (amenity of r.amenities; track amenity) {
+                <div class="flex items-center gap-2 p-2.5 rounded-xl bg-surface border border-border/60">
+                  <lib-shared-ui-icon name="check" size="xs" customClass="text-ink" />
+                  <span>{{ amenity }}</span>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Policies & Cancellation -->
+          <div class="border-b border-border/80 pb-8 space-y-4">
+            <h2 class="font-serif text-xl text-ink font-normal mb-2">Policies & guidelines</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs sm:text-sm">
+              <div class="bg-surface p-4 rounded-xl border border-border/60">
+                <span class="block text-[11px] uppercase tracking-wider text-muted font-medium mb-1">Check-in</span>
+                <span class="block font-medium text-ink">{{ r.policies.checkInTime }}</span>
+              </div>
+              <div class="bg-surface p-4 rounded-xl border border-border/60">
+                <span class="block text-[11px] uppercase tracking-wider text-muted font-medium mb-1">Check-out</span>
+                <span class="block font-medium text-ink">{{ r.policies.checkOutTime }}</span>
+              </div>
+              <div class="bg-surface p-4 rounded-xl border border-border/60">
+                <span class="block text-[11px] uppercase tracking-wider text-muted font-medium mb-1">Cancellation</span>
+                <span class="block font-medium text-ink">{{ r.policies.cancellation }}</span>
+              </div>
+            </div>
+            <p class="text-xs text-muted leading-relaxed">
+              {{ r.policies.smoking }} · {{ r.policies.pets }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Right Column: Sticky Booking Card (Cols 8-12) -->
+        <div class="lg:col-span-5 lg:sticky lg:top-24">
+          <div class="bg-surface rounded-3xl p-6 sm:p-8 shadow-booking border border-border/80 space-y-6">
+            <!-- Price Header -->
+            <div class="flex items-baseline justify-between border-b border-border pb-4">
+              <div>
+                <span class="font-serif text-3xl text-ink font-normal">
+                  KES {{ r.pricePerNight | number }}
+                </span>
+                <span class="text-xs text-muted font-sans ml-1">/ night</span>
+              </div>
+              <span class="text-xs text-emerald-800 font-medium bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                Available
+              </span>
+            </div>
+
+            <!-- Date Range Picker Trigger -->
+            <div>
+              <span class="block text-[11px] uppercase tracking-[0.15em] text-muted font-medium mb-2">
+                DATES OF STAY
+              </span>
+              <div class="border border-border rounded-2xl p-1 bg-page/50">
+                <lib-date-range-picker
+                  [(checkIn)]="stayStore.checkIn"
+                  [(checkOut)]="stayStore.checkOut"
+                />
+              </div>
+            </div>
+
+            <!-- Guests Display -->
+            <div>
+              <span class="block text-[11px] uppercase tracking-[0.15em] text-muted font-medium mb-2">
+                GUESTS & ROOMS
+              </span>
+              <div class="flex items-center justify-between p-3.5 bg-page/50 border border-border rounded-2xl text-sm font-sans">
+                <span class="text-ink font-medium">{{ stayStore.formattedGuests() }}</span>
+                <span class="text-xs text-muted">Included in rate</span>
+              </div>
+            </div>
+
+            <!-- Detailed Price Breakdown (Exact matching Figma) -->
+            <div class="space-y-2.5 pt-2 border-t border-border text-xs sm:text-sm font-sans">
+              <div class="flex justify-between text-muted">
+                <span>{{ nights() }} nights × KES {{ r.pricePerNight | number }}</span>
+                <span class="text-ink font-medium">KES {{ subtotal() | number }}</span>
+              </div>
+              <div class="flex justify-between text-muted">
+                <span>Taxes & fees (16%)</span>
+                <span class="text-ink font-medium">KES {{ taxes() | number }}</span>
+              </div>
+              <div class="flex justify-between text-base font-serif text-ink pt-3 border-t border-border/60">
+                <span>Total</span>
+                <span class="font-semibold">KES {{ total() | number }}</span>
+              </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="space-y-3 pt-2">
+              <button
+                type="button"
+                (click)="reserveRoom()"
+                class="w-full py-4 px-6 rounded-full bg-ink text-surface text-sm sm:text-base font-medium hover:bg-ink/90 transition-colors shadow-sm flex items-center justify-center gap-2"
+              >
+                <span>Reserve {{ r.title }}</span>
+                <span>→</span>
+              </button>
+
+              <!-- Compare Action -->
+              <button
+                type="button"
+                (click)="toggleCompare()"
+                class="w-full py-3 px-4 rounded-full border border-border hover:bg-page transition-colors text-xs font-medium text-ink flex items-center justify-center gap-2"
+              >
+                <span>{{ isCompared() ? '✓ Added to compare' : '+ Add to compare' }}</span>
+                @if (compareStore.count() > 0) {
+                  <span class="text-muted">({{ compareStore.count() }}/3)</span>
+                }
+              </button>
+            </div>
+
+            <!-- Free cancellation notice -->
+            <p class="text-center text-[11px] text-muted">
+              {{ r.policies.cancellation }} · No prepayment required
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Related Rooms Section -->
+      @if (relatedRooms().length > 0) {
+        <section class="mt-20 pt-12 border-t border-border">
+          <div class="flex items-center justify-between mb-8">
+            <div>
+              <span class="block font-sans text-xs uppercase tracking-[0.2em] text-muted font-medium mb-1">
+                DISCOVER MORE
+              </span>
+              <h2 class="font-serif text-2xl sm:text-3xl text-ink font-normal">
+                Other coastal sanctuaries
+              </h2>
+            </div>
+            <a routerLink="/stay" class="text-xs sm:text-sm font-medium text-ink hover:underline">
+              View all rooms →
+            </a>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            @for (related of relatedRooms(); track related.id) {
+              <div class="group bg-surface rounded-2xl overflow-hidden border border-border hover:shadow-md transition-shadow">
+                <a [routerLink]="['/stay', related.slug]" class="block aspect-[16/10] overflow-hidden">
+                  <img
+                    [src]="related.imageUrl"
+                    [alt]="related.imageAlt"
+                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                </a>
+                <div class="p-5">
+                  <div class="flex items-baseline justify-between mb-1">
+                    <h3 class="font-serif text-lg text-ink font-normal">
+                      <a [routerLink]="['/stay', related.slug]" class="hover:underline">
+                        {{ related.title }}
+                      </a>
+                    </h3>
+                    <span class="text-xs font-medium text-muted">
+                      From KES {{ related.pricePerNight | number }}
+                    </span>
+                  </div>
+                  <p class="text-xs text-muted">{{ related.area }} m² · {{ related.bed }} · {{ related.feature }}</p>
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  }
+</div>
+
+<!-- Lightbox Modal -->
+@if (lightboxOpen() && room(); as r) {
+  <div
+    role="dialog"
+    aria-modal="true"
+    aria-label="Full-screen room image"
+    (click)="closeLightbox()"
+    class="fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4 backdrop-blur-sm"
+  >
+    <button
+      type="button"
+      (click)="closeLightbox()"
+      class="absolute top-6 right-6 text-white/80 hover:text-white text-2xl p-2 font-mono"
+      aria-label="Close photo"
+    >
+      ✕
+    </button>
+
+    <div class="max-w-4xl max-h-[80vh] relative" (click)="$event.stopPropagation()">
+      <img
+        [src]="r.galleryImages[activeImageIndex()].url"
+        [alt]="r.galleryImages[activeImageIndex()].alt"
+        class="max-w-full max-h-[80vh] object-contain rounded-xl"
+      />
+      @if (r.galleryImages[activeImageIndex()].caption) {
+        <p class="text-white/80 text-center text-xs mt-3">
+          {{ r.galleryImages[activeImageIndex()].caption }}
+        </p>
+      }
+    </div>
+  </div>
+}

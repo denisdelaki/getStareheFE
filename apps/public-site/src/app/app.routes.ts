@@ -32,6 +32,11 @@ export const appRoutes: Route[] = [
           ),
       },
       {
+        path: 'stay/compare',
+        redirectTo: 'compare',
+        pathMatch: 'full',
+      },
+      {
         path: 'stay/:slug',
         loadComponent: () =>
           import('@org/catalog-feature-details').then(
@@ -51,6 +56,33 @@ export const appRoutes: Route[] = [
           import('@org/catalog-feature-compare').then(
             (m) => m.CatalogFeatureCompare
           ),
+      },
+      {
+        path: 'experiences',
+        title: 'Experiences & services · Starehe House',
+        loadComponent: () =>
+          import('@org/experiences-feature-list').then(
+            (m) => m.ExperiencesFeatureList
+          ),
+      },
+      {
+        path: 'experiences/:slug',
+        loadComponent: () =>
+          import('@org/experiences-feature-details').then(
+            (m) => m.ExperiencesFeatureDetails
+          ),
+      },
+      {
+        path: 'dine',
+        title: 'Dining · A taste of here · Starehe House',
+        loadComponent: () =>
+          import('@org/dining-feature-menu').then((m) => m.DiningFeatureMenu),
+      },
+      {
+        path: 'order',
+        title: 'Your dining order · Starehe House',
+        loadComponent: () =>
+          import('@org/dining-feature-cart').then((m) => m.DiningFeatureCart),
       },
       {
         path: 'booking',

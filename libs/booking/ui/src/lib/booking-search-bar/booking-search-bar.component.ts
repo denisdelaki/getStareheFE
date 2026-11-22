@@ -3,34 +3,31 @@ import {
   Component,
   computed,
   inject,
-  InjectionToken,
   input,
   model,
   output,
   signal,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { OverlayModule } from '@angular/cdk/overlay';
 import { SharedUiButton } from '@org/shared-ui-button';
 import { SharedUiIcon } from '@org/shared-ui-icon';
+import { STABLE_CLOCK, StaySearchQuery, DateRangeSelection } from '@org/booking-util';
+import { DateRangePickerComponent } from '../date-range-picker/date-range-picker.component';
 
-export interface StaySearchQuery {
-  readonly checkIn: string;
-  readonly checkOut: string;
-  readonly adults: number;
-  readonly rooms: number;
-  readonly category: string;
-}
-
-export const STABLE_CLOCK = new InjectionToken<Date>('STABLE_CLOCK', {
-  providedIn: 'root',
-  factory: () => new Date('2026-11-20T12:00:00Z'),
-});
+export { STABLE_CLOCK } from '@org/booking-util';
+export type { StaySearchQuery } from '@org/booking-util';
 
 @Component({
   selector: 'lib-booking-search-bar',
   standalone: true,
-  imports: [DatePipe, OverlayModule, SharedUiButton, SharedUiIcon],
+  imports: [
+    CommonModule,
+    OverlayModule,
+    SharedUiButton,
+    SharedUiIcon,
+    DateRangePickerComponent,
+  ],
   templateUrl: './booking-search-bar.component.html',
   styleUrl: './booking-search-bar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,23 +36,21 @@ export class BookingSearchBarComponent {
   private readonly defaultClock = inject(STABLE_CLOCK);
 
   // Default initial values
-  readonly initialCheckIn = input<Date | undefined>(undefined);
-  readonly initialCheckOut = input<Date | undefined>(undefined);
+  readonly initialCheckIn = input<string | undefined>(undefined);
+  readonly initialCheckOut = input<string | undefined>(undefined);
   readonly initialAdults = input<number>(2);
   readonly initialRooms = input<number>(1);
   readonly initialCategory = input<string>('Rooms & suites');
 
   // Interactive Signals initialized with stable clock
-  readonly checkInDate = model<Date>(this.defaultClock);
-  readonly checkOutDate = model<Date>(
-    new Date(this.defaultClock.getTime() + 3 * 24 * 60 * 60 * 1000)
-  );
+  readonly checkIn = model<string>(this.defaultClock);
+  readonly checkOut = model<string>('2026-11-23');
   readonly adultsCount = model<number>(2);
   readonly roomsCount = model<number>(1);
   readonly selectedCategory = model<string>('Rooms & suites');
 
-  // Popover Open State
-  readonly activePopover = signal<'dates' | 'guests' | 'category' | null>(null);
+  // Popover Open State for Guests & Category
+  readonly activePopover = signal<'guests' | 'category' | null>(null);
 
   // Available Categories
   readonly categories: readonly string[] = [
@@ -75,16 +70,15 @@ export class BookingSearchBarComponent {
   );
 
   constructor() {
-    // If input dates were passed, honor them
     if (this.initialCheckIn()) {
-      this.checkInDate.set(this.initialCheckIn()!);
+      this.checkIn.set(this.initialCheckIn()!);
     }
     if (this.initialCheckOut()) {
-      this.checkOutDate.set(this.initialCheckOut()!);
+      this.checkOut.set(this.initialCheckOut()!);
     }
   }
 
-  togglePopover(popover: 'dates' | 'guests' | 'category'): void {
+  togglePopover(popover: 'guests' | 'category'): void {
     if (this.activePopover() === popover) {
       this.activePopover.set(null);
     } else {
@@ -94,6 +88,11 @@ export class BookingSearchBarComponent {
 
   closePopover(): void {
     this.activePopover.set(null);
+  }
+
+  onRangeChange(range: DateRangeSelection): void {
+    this.checkIn.set(range.checkIn);
+    this.checkOut.set(range.checkOut);
   }
 
   incrementAdults(): void {
@@ -117,19 +116,10 @@ export class BookingSearchBarComponent {
     this.closePopover();
   }
 
-  setPresetDates(nights: number): void {
-    const base = new Date(this.checkInDate());
-    const out = new Date(base);
-    out.setDate(base.getDate() + nights);
-    this.checkOutDate.set(out);
-    this.closePopover();
-  }
-
   emitSearch(): void {
-    const datePipe = new DatePipe('en-US');
     const query: StaySearchQuery = {
-      checkIn: datePipe.transform(this.checkInDate(), 'yyyy-MM-dd') || '2026-11-20',
-      checkOut: datePipe.transform(this.checkOutDate(), 'yyyy-MM-dd') || '2026-11-23',
+      checkIn: this.checkIn(),
+      checkOut: this.checkOut(),
       adults: this.adultsCount(),
       rooms: this.roomsCount(),
       category: this.selectedCategory(),

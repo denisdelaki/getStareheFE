@@ -1,1 +1,166 @@
-<p>CatalogFeatureCompare works!</p>
+<div class="w-full bg-page min-h-screen text-ink pb-24 sm:pb-32">
+  <div class="max-w-content mx-auto px-4 sm:px-8 lg:px-16 pt-8 sm:pt-12">
+    <!-- Header -->
+    <div class="mb-10 sm:mb-12">
+      <span class="block font-sans text-xs uppercase tracking-[0.2em] text-muted font-medium mb-3">
+        STAY / COMPARE
+      </span>
+      <h1 class="font-serif text-3xl sm:text-4xl lg:text-5xl text-ink font-normal leading-tight mb-3">
+        Good choices, side by side.
+      </h1>
+      <p class="font-sans text-sm sm:text-base text-muted max-w-xl">
+        A little clarity for your perfect escape. Differences are highlighted.
+      </p>
+    </div>
+
+    @if (rooms().length < 2 && !loading()) {
+      <!-- Empty / 1-room State -->
+      <div class="bg-surface rounded-3xl p-8 sm:p-12 border border-border text-center max-w-lg mx-auto my-12">
+        <h2 class="font-serif text-2xl text-ink font-normal mb-3">
+          Select rooms to compare
+        </h2>
+        <p class="text-sm text-muted mb-6 leading-relaxed">
+          Choose 2 or 3 rooms from our suites collection to see rates, sizes, amenities, and ocean views side by side.
+        </p>
+        <a
+          routerLink="/stay"
+          class="inline-flex items-center px-6 py-3 rounded-full bg-ink text-surface text-sm font-medium hover:bg-ink/90 transition-colors"
+        >
+          Explore all rooms & suites →
+        </a>
+      </div>
+    } @else {
+      <!-- Responsive Comparison Table -->
+      <div class="overflow-x-auto rounded-3xl border border-border bg-surface shadow-sm">
+        <table class="w-full border-collapse text-left" role="table">
+          <caption class="sr-only">Room comparison side-by-side for Starehe House</caption>
+
+          <!-- Top Row: Room Images & Titles -->
+          <thead>
+            <tr class="border-b border-border/80">
+              <th scope="col" class="p-6 sm:p-8 w-48 sm:w-60 align-bottom font-sans text-xs uppercase tracking-wider text-muted font-medium">
+                Overview
+              </th>
+              @for (r of rooms(); track r.id) {
+                <th scope="col" class="p-6 sm:p-8 min-w-[280px] sm:min-w-[320px] align-top font-normal">
+                  <div class="relative group">
+                    <button
+                      type="button"
+                      (click)="removeRoom(r.id)"
+                      aria-label="Remove from comparison"
+                      class="absolute top-2 right-2 z-10 w-7 h-7 rounded-full bg-black/60 hover:bg-black text-white text-xs flex items-center justify-center transition-colors"
+                    >
+                      ✕
+                    </button>
+                    <a [routerLink]="['/stay', r.slug]" class="block aspect-[16/10] rounded-2xl overflow-hidden mb-4 bg-stone-100">
+                      <img
+                        [src]="r.imageUrl"
+                        [alt]="r.imageAlt"
+                        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                    </a>
+                    <h2 class="font-serif text-xl sm:text-2xl text-ink font-normal">
+                      <a [routerLink]="['/stay', r.slug]" class="hover:underline">
+                        {{ r.title }}
+                      </a>
+                    </h2>
+                  </div>
+                </th>
+              }
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-border/60 text-xs sm:text-sm font-sans">
+            <!-- Row: Nightly Rate -->
+            <tr [class.bg-stone-50]="ratesDiffer()">
+              <th scope="row" class="p-5 sm:p-6 text-muted font-normal whitespace-nowrap">
+                Nightly rate
+              </th>
+              @for (r of rooms(); track r.id) {
+                <td class="p-5 sm:p-6 font-medium text-ink">
+                  KES {{ r.pricePerNight | number }}
+                </td>
+              }
+            </tr>
+
+            <!-- Row: Room Size -->
+            <tr [class.bg-stone-50]="sizesDiffer()">
+              <th scope="row" class="p-5 sm:p-6 text-muted font-normal whitespace-nowrap">
+                Room size
+              </th>
+              @for (r of rooms(); track r.id) {
+                <td class="p-5 sm:p-6 text-ink">
+                  {{ r.area }} m²
+                </td>
+              }
+            </tr>
+
+            <!-- Row: Bed -->
+            <tr [class.bg-stone-50]="bedsDiffer()">
+              <th scope="row" class="p-5 sm:p-6 text-muted font-normal whitespace-nowrap">
+                Bed
+              </th>
+              @for (r of rooms(); track r.id) {
+                <td class="p-5 sm:p-6 text-ink">
+                  {{ r.bed }}
+                </td>
+              }
+            </tr>
+
+            <!-- Row: View -->
+            <tr [class.bg-stone-50]="viewsDiffer()">
+              <th scope="row" class="p-5 sm:p-6 text-muted font-normal whitespace-nowrap">
+                View
+              </th>
+              @for (r of rooms(); track r.id) {
+                <td class="p-5 sm:p-6 text-ink">
+                  {{ r.view }}
+                </td>
+              }
+            </tr>
+
+            <!-- Row: Amenities -->
+            <tr>
+              <th scope="row" class="p-5 sm:p-6 text-muted font-normal whitespace-nowrap">
+                Amenities
+              </th>
+              @for (r of rooms(); track r.id) {
+                <td class="p-5 sm:p-6 text-ink leading-relaxed">
+                  {{ r.amenities.slice(0, 3).join(' · ') }}
+                </td>
+              }
+            </tr>
+
+            <!-- Row: Cancellation -->
+            <tr>
+              <th scope="row" class="p-5 sm:p-6 text-muted font-normal whitespace-nowrap">
+                Cancellation
+              </th>
+              @for (r of rooms(); track r.id) {
+                <td class="p-5 sm:p-6 text-ink">
+                  {{ r.policies.cancellation }}
+                </td>
+              }
+            </tr>
+
+            <!-- Action Buttons Row -->
+            <tr class="bg-surface">
+              <th scope="row" class="p-5 sm:p-6 text-muted font-normal"></th>
+              @for (r of rooms(); track r.id) {
+                <td class="p-5 sm:p-8">
+                  <button
+                    type="button"
+                    (click)="bookRoom(r)"
+                    class="w-full py-3.5 px-6 rounded-full bg-ink text-surface text-sm font-medium hover:bg-ink/90 transition-colors shadow-sm text-center"
+                  >
+                    Book this →
+                  </button>
+                </td>
+              }
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

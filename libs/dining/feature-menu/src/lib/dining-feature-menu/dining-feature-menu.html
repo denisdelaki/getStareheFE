@@ -1,1 +1,183 @@
-<p>DiningFeatureMenu works!</p>
+<div class="w-full bg-page min-h-screen text-ink pb-24 sm:pb-32">
+  <div class="max-w-content mx-auto px-4 sm:px-8 lg:px-16 pt-8 sm:pt-14">
+    <!-- Header -->
+    <div class="mb-10 sm:mb-14">
+      <span class="block font-sans text-xs uppercase tracking-[0.2em] text-muted font-medium mb-3">
+        DINE / FROM OUR KITCHEN
+      </span>
+      <h1 class="font-serif text-3xl sm:text-4xl lg:text-5xl text-ink font-normal leading-tight mb-3">
+        A taste of here.
+      </h1>
+      <p class="font-sans text-sm sm:text-base text-muted max-w-2xl leading-relaxed">
+        Fresh from the ocean. Grown in our garden. Made to be savored.
+      </p>
+
+      <!-- Category Filter Tabs & Cart Status Bar -->
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-6 border-b border-border/60 pb-4">
+        <!-- Tabs -->
+        <div class="flex items-center gap-2 overflow-x-auto w-full sm:w-auto scrollbar-none">
+          @for (cat of categories; track cat) {
+            <button
+              type="button"
+              (click)="loadCategory(cat)"
+              class="px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium transition-all whitespace-nowrap"
+              [ngClass]="{
+                'bg-ink text-surface shadow-sm': selectedCategory() === cat,
+                'bg-surface text-ink border border-border hover:bg-black/[0.03]': selectedCategory() !== cat
+              }"
+            >
+              {{ cat }}
+            </button>
+          }
+        </div>
+
+        <!-- Top Right Cart Button -->
+        <a
+          routerLink="/order"
+          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-ink text-surface text-xs sm:text-sm font-medium hover:bg-ink/90 transition-colors shadow-sm flex-shrink-0"
+        >
+          <span>Your order · {{ cartStore.itemCount() }}</span>
+          <span>→</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Dishes Grid (6 cards matching Figma 2x3 layout) -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+      @for (dish of menuItems(); track dish.id) {
+        <div class="bg-surface rounded-3xl overflow-hidden border border-border flex flex-col justify-between hover:shadow-card transition-all duration-300">
+          <div>
+            <!-- Dish Photo -->
+            <div class="aspect-[16/10] overflow-hidden bg-stone-100">
+              <img
+                [src]="dish.imageUrl"
+                [alt]="dish.imageAlt"
+                class="w-full h-full object-cover"
+              />
+            </div>
+
+            <!-- Dish Body -->
+            <div class="p-6">
+              <!-- Tags e.g. HALAL · GLUTEN-FREE -->
+              <span class="block text-[11px] uppercase tracking-wider text-muted font-medium mb-1.5">
+                {{ dish.tags.join(' · ') }}
+              </span>
+
+              <h2 class="font-serif text-xl sm:text-2xl text-ink font-normal leading-snug mb-1.5">
+                {{ dish.title }}
+              </h2>
+
+              <p class="text-xs sm:text-sm text-ink/75 leading-relaxed">
+                {{ dish.description }}
+              </p>
+            </div>
+          </div>
+
+          <!-- Dish Actions Footer -->
+          <div class="p-6 pt-0 space-y-4">
+            <!-- Price & Stepper Row -->
+            <div class="flex items-center justify-between pt-3 border-t border-border/60">
+              <span class="font-sans text-base font-semibold text-ink">
+                KES {{ dish.price | number }}
+              </span>
+
+              <!-- Quantity Stepper -->
+              <div class="flex items-center gap-2.5 bg-page/80 px-2.5 py-1 rounded-full border border-border">
+                <button
+                  type="button"
+                  (click)="decrementItemQty(dish.id)"
+                  [disabled]="getItemQty(dish.id) <= 1"
+                  aria-label="Decrease quantity"
+                  class="w-5 h-5 flex items-center justify-center text-ink disabled:opacity-30 disabled:cursor-not-allowed text-xs font-semibold"
+                >
+                  -
+                </button>
+                <span class="w-4 text-center text-xs font-medium text-ink">
+                  {{ getItemQty(dish.id) }}
+                </span>
+                <button
+                  type="button"
+                  (click)="incrementItemQty(dish.id)"
+                  aria-label="Increase quantity"
+                  class="w-5 h-5 flex items-center justify-center text-ink text-xs font-semibold"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <!-- Compare Checkbox & Add to order CTA -->
+            <div class="flex items-center justify-between gap-3 pt-1">
+              <button
+                type="button"
+                (click)="toggleCompare(dish.id)"
+                class="inline-flex items-center gap-2 text-xs font-medium text-ink hover:text-ink/80 transition-colors"
+              >
+                <input
+                  type="checkbox"
+                  [checked]="cartStore.isMealCompared(dish.id)"
+                  (change)="toggleCompare(dish.id)"
+                  class="h-3.5 w-3.5 rounded border-border text-ink focus:ring-ink"
+                />
+                <span>Compare</span>
+              </button>
+
+              <button
+                type="button"
+                (click)="addToOrder(dish)"
+                class="px-5 py-2.5 rounded-full bg-ink text-surface text-xs font-medium hover:bg-ink/90 transition-colors shadow-sm"
+              >
+                Add to order +
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>
+
+<!-- Meal Comparison Drawer / Modal (Matching media_1795340930714_dd8dfa01.jpg) -->
+@if (showMealCompare() && cartStore.comparedMealIds().length >= 2) {
+  <div
+    role="dialog"
+    aria-modal="true"
+    aria-label="Compare meals side by side"
+    class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 backdrop-blur-sm"
+  >
+    <div class="bg-surface rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-border space-y-6">
+      <div class="flex items-center justify-between border-b border-border pb-4">
+        <div>
+          <span class="block text-xs uppercase tracking-wider text-muted font-medium">MEAL COMPARISON</span>
+          <h3 class="font-serif text-2xl text-ink font-normal">Side by side flavors</h3>
+        </div>
+        <button
+          type="button"
+          (click)="closeMealCompare()"
+          class="text-muted hover:text-ink text-xl font-mono"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4">
+        @for (dishId of cartStore.comparedMealIds(); track dishId) {
+          <div class="p-4 rounded-2xl bg-page/60 border border-border space-y-2">
+            <span class="text-xs font-medium text-muted">Selected</span>
+            <h4 class="font-serif text-lg text-ink font-normal">{{ dishId }}</h4>
+          </div>
+        }
+      </div>
+
+      <div class="flex justify-end pt-2">
+        <button
+          type="button"
+          (click)="closeMealCompare()"
+          class="px-6 py-2.5 rounded-full bg-ink text-surface text-xs font-medium hover:bg-ink/90"
+        >
+          Close comparison
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -31,6 +31,7 @@
       "@org/shared-auth": ["./libs/shared/auth/src/index.ts"],
       "@org/shared-tenant": ["./libs/shared/tenant/src/index.ts"],
       "@org/shared-types": ["./libs/shared/types/src/index.ts"],
+      "@org/shared-util": ["./libs/shared/util/src/index.ts"],
       "@org/chatbot-models": ["./libs/chatbot/models/src/index.ts"],
       "@org/catalog-feature-browse": [
         "./libs/catalog/feature-browse/src/index.ts"
@@ -58,7 +59,11 @@
       ],
       "@org/booking-data-access": ["./libs/booking/data-access/src/index.ts"],
       "@org/booking-ui": ["./libs/booking/ui/src/index.ts"],
+      "@org/booking-util": ["./libs/booking/util/src/index.ts"],
       "@org/dining-feature-menu": ["./libs/dining/feature-menu/src/index.ts"],
+      "@org/experiences-data-access": ["./libs/experiences/data-access/src/index.ts"],
+      "@org/experiences-feature-list": ["./libs/experiences/feature-list/src/index.ts"],
+      "@org/experiences-feature-details": ["./libs/experiences/feature-details/src/index.ts"],
       "@org/dining-feature-cart": ["./libs/dining/feature-cart/src/index.ts"],
       "@org/dining-feature-orders": [
         "./libs/dining/feature-orders/src/index.ts"
