@@ -1,8 +1,180 @@
-<main class="min-h-screen bg-surface text-foreground">
-  <header class="border-b border-border px-6 py-4">
-    <h1 class="text-xl font-semibold">GetStarehe</h1>
+<div class="min-h-screen flex flex-col bg-page text-ink selection:bg-ink selection:text-surface">
+  <!-- Semantic Header -->
+  <header class="w-full bg-page transition-colors duration-200">
+    <div class="max-w-content mx-auto px-6 sm:px-10 lg:px-16 py-6 flex items-center justify-between">
+      <!-- Left: Wordmark & Sub-label -->
+      <a routerLink="/" class="group flex flex-col items-start select-none outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-4 rounded-sm">
+        <span class="font-serif text-2xl sm:text-3xl text-ink tracking-tight font-normal leading-none group-hover:opacity-80 transition-opacity">
+          starehe
+        </span>
+        <span class="font-sans text-[9px] sm:text-[10px] tracking-[0.25em] uppercase text-muted font-medium mt-1 leading-none">
+          HOUSE · DIANI
+        </span>
+      </a>
+
+      <!-- Center Nav -->
+      <nav aria-label="Primary" class="hidden lg:flex items-center gap-8">
+        @for (item of navItems; track item.path) {
+          <a
+            [routerLink]="item.path"
+            routerLinkActive="text-ink font-semibold"
+            [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+            class="text-sm font-sans text-ink/80 hover:text-ink transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 rounded-full px-2 py-1"
+          >
+            {{ item.label }}
+          </a>
+        }
+      </nav>
+
+      <!-- Right CTAs -->
+      <div class="hidden sm:flex items-center gap-3">
+        <a
+          lib-button
+          variant="secondary"
+          size="md"
+          href="/member"
+          aria-label="Member access"
+        >
+          Member access
+        </a>
+        <a
+          lib-button
+          variant="primary"
+          size="md"
+          routerLink="/booking"
+          aria-label="Reserve a stay"
+        >
+          Reserve a stay
+        </a>
+      </div>
+
+      <!-- Mobile Menu Button -->
+      <div class="flex items-center gap-2 sm:hidden">
+        <button
+          type="button"
+          (click)="toggleMobileMenu()"
+          class="p-2 text-ink hover:text-muted rounded-full focus:outline-none focus:ring-2 focus:ring-ink"
+          aria-label="Toggle navigation menu"
+          [attr.aria-expanded]="mobileMenuOpen()"
+        >
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            @if (!mobileMenuOpen()) {
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 6h16M4 12h16M4 18h16" />
+            } @else {
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M6 18L18 6M6 6l12 12" />
+            }
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Dropdown Menu -->
+    @if (mobileMenuOpen()) {
+      <div class="lg:hidden bg-surface border-b border-border px-6 py-6 space-y-4 shadow-lg animate-in fade-in duration-200">
+        <nav aria-label="Mobile Navigation" class="flex flex-col space-y-3">
+          @for (item of navItems; track item.path) {
+            <a
+              [routerLink]="item.path"
+              (click)="closeMobileMenu()"
+              class="text-base font-sans text-ink py-2 border-b border-border/40"
+            >
+              {{ item.label }}
+            </a>
+          }
+        </nav>
+        <div class="flex flex-col gap-3 pt-3">
+          <a
+            lib-button
+            variant="secondary"
+            size="md"
+            href="/member"
+            (click)="closeMobileMenu()"
+            class="w-full text-center"
+          >
+            Member access
+          </a>
+          <a
+            lib-button
+            variant="primary"
+            size="md"
+            routerLink="/booking"
+            (click)="closeMobileMenu()"
+            class="w-full text-center"
+          >
+            Reserve a stay
+          </a>
+        </div>
+      </div>
+    }
   </header>
-  <section class="mx-auto max-w-7xl px-6 py-8">
-    <router-outlet />
-  </section>
-</main>
+
+  <!-- Page Content -->
+  <main class="flex-1 w-full">
+    <router-outlet></router-outlet>
+  </main>
+
+  <!-- Semantic Footer -->
+  <footer class="w-full bg-[#1C1C1E] text-[#FAF7F2] mt-auto">
+    <div class="max-w-content mx-auto px-6 sm:px-10 lg:px-16 pt-16 pb-12">
+      <!-- 3 Columns -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-12 lg:gap-16 pb-16 border-b border-white/10">
+        <!-- Col 1: Wordmark & Tagline -->
+        <div class="space-y-3">
+          <span class="font-serif text-3xl tracking-tight font-normal text-white">
+            starehe
+          </span>
+          <p class="font-sans text-sm text-[#A0A0A5] font-normal leading-relaxed">
+            Stay a little longer.
+          </p>
+        </div>
+
+        <!-- Col 2: Reservations -->
+        <div class="space-y-3">
+          <h3 class="font-sans text-xs uppercase tracking-[0.15em] text-[#8E8E93] font-medium">
+            Reservations
+          </h3>
+          <div class="flex flex-col space-y-2 text-sm text-[#E5E5EA]">
+            <a
+              href="mailto:hello@starehehouse.com"
+              class="hover:text-white transition-colors outline-none focus-visible:underline"
+            >
+              hello&#64;starehehouse.com
+            </a>
+            <a
+              href="tel:+254700123456"
+              class="hover:text-white transition-colors outline-none focus-visible:underline"
+            >
+              +254 700 123 456
+            </a>
+          </div>
+        </div>
+
+        <!-- Col 3: Explore Links -->
+        <div class="space-y-3">
+          <h3 class="font-sans text-xs uppercase tracking-[0.15em] text-[#8E8E93] font-medium">
+            Explore
+          </h3>
+          <div class="flex flex-col space-y-2 text-sm text-[#E5E5EA]">
+            <p class="leading-normal">
+              <a routerLink="/story" class="hover:text-white transition-colors">Our story</a>
+              <span aria-hidden="true" class="mx-2 text-[#636366]">·</span>
+              <a routerLink="/careers" class="hover:text-white transition-colors">Careers</a>
+            </p>
+            <p class="leading-normal">
+              <a routerLink="/privacy" class="hover:text-white transition-colors">Privacy</a>
+              <span aria-hidden="true" class="mx-2 text-[#636366]">·</span>
+              <a routerLink="/terms" class="hover:text-white transition-colors">Terms</a>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Copyright Row -->
+      <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-[#8E8E93] gap-4">
+        <p>
+          © {{ currentYear }} Starehe House <span class="mx-1">/</span> Thoughtfully hosted with GetStarehe
+        </p>
+      </div>
+    </div>
+  </footer>
+</div>

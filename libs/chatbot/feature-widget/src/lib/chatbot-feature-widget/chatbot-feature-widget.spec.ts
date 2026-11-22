@@ -15,7 +15,26 @@ describe('ChatbotFeatureWidget', () => {
     await fixture.whenStable();
   });
 
-  it('should create', () => {
+  it('should create with closed state', () => {
     expect(component).toBeTruthy();
+    expect(component.isOpen()).toBe(false);
+  });
+
+  it('should toggle open/close on launcher click', () => {
+    component.toggle();
+    expect(component.isOpen()).toBe(true);
+
+    component.close();
+    expect(component.isOpen()).toBe(false);
+  });
+
+  it('should append user and concierge messages', () => {
+    const initialCount = component.messages().length;
+    component.sendMessage('What time is breakfast?');
+
+    expect(component.messages().length).toBe(initialCount + 2);
+    expect(component.messages()[initialCount].sender).toBe('user');
+    expect(component.messages()[initialCount].text).toBe('What time is breakfast?');
+    expect(component.messages()[initialCount + 1].sender).toBe('concierge');
   });
 });

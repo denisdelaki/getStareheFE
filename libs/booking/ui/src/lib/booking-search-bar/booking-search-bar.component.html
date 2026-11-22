@@ -1,0 +1,266 @@
+<div class="relative w-full max-w-[1180px] mx-auto bg-surface rounded-[20px] shadow-booking border border-border/60 p-2 sm:p-3">
+  <!-- Search Bar Grid -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2 items-center">
+    <!-- Field 1: CHECK IN -->
+    <div
+      class="lg:col-span-2 relative"
+      cdkOverlayOrigin
+      #datesOrigin="cdkOverlayOrigin"
+    >
+      <button
+        type="button"
+        (click)="togglePopover('dates')"
+        class="w-full text-left px-4 py-2 sm:py-2.5 rounded-[14px] hover:bg-black/[0.02] focus:bg-black/[0.03] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ink"
+        [attr.aria-expanded]="activePopover() === 'dates'"
+        aria-haspopup="dialog"
+      >
+        <span class="block text-[10px] sm:text-[11px] uppercase tracking-[0.15em] text-muted font-medium mb-1">
+          CHECK IN
+        </span>
+        <span class="block text-sm sm:text-[15px] font-medium text-ink truncate">
+          {{ checkInDate() | date: 'd MMM y' }}
+        </span>
+      </button>
+
+      <!-- Thin Vertical Divider for Large screens -->
+      <div class="hidden lg:block absolute right-0 top-2 bottom-2 w-[1px] bg-border"></div>
+    </div>
+
+    <!-- Field 2: CHECK OUT -->
+    <div class="lg:col-span-2 relative">
+      <button
+        type="button"
+        (click)="togglePopover('dates')"
+        class="w-full text-left px-4 py-2 sm:py-2.5 rounded-[14px] hover:bg-black/[0.02] focus:bg-black/[0.03] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ink"
+        [attr.aria-expanded]="activePopover() === 'dates'"
+        aria-haspopup="dialog"
+      >
+        <span class="block text-[10px] sm:text-[11px] uppercase tracking-[0.15em] text-muted font-medium mb-1">
+          CHECK OUT
+        </span>
+        <span class="block text-sm sm:text-[15px] font-medium text-ink truncate">
+          {{ checkOutDate() | date: 'd MMM y' }}
+        </span>
+      </button>
+
+      <!-- Thin Vertical Divider -->
+      <div class="hidden lg:block absolute right-0 top-2 bottom-2 w-[1px] bg-border"></div>
+    </div>
+
+    <!-- Field 3: GUESTS -->
+    <div
+      class="lg:col-span-3 relative"
+      cdkOverlayOrigin
+      #guestsOrigin="cdkOverlayOrigin"
+    >
+      <button
+        type="button"
+        (click)="togglePopover('guests')"
+        class="w-full text-left px-4 py-2 sm:py-2.5 rounded-[14px] hover:bg-black/[0.02] focus:bg-black/[0.03] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ink"
+        [attr.aria-expanded]="activePopover() === 'guests'"
+        aria-haspopup="dialog"
+      >
+        <span class="block text-[10px] sm:text-[11px] uppercase tracking-[0.15em] text-muted font-medium mb-1">
+          GUESTS
+        </span>
+        <span class="block text-sm sm:text-[15px] font-medium text-ink truncate">
+          {{ formattedGuests() }}
+        </span>
+      </button>
+
+      <!-- Thin Vertical Divider -->
+      <div class="hidden lg:block absolute right-0 top-2 bottom-2 w-[1px] bg-border"></div>
+    </div>
+
+    <!-- Field 4: I'M LOOKING FOR -->
+    <div
+      class="lg:col-span-3 relative"
+      cdkOverlayOrigin
+      #categoryOrigin="cdkOverlayOrigin"
+    >
+      <button
+        type="button"
+        (click)="togglePopover('category')"
+        class="w-full text-left px-4 py-2 sm:py-2.5 rounded-[14px] hover:bg-black/[0.02] focus:bg-black/[0.03] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ink"
+        [attr.aria-expanded]="activePopover() === 'category'"
+        aria-haspopup="dialog"
+      >
+        <span class="block text-[10px] sm:text-[11px] uppercase tracking-[0.15em] text-muted font-medium mb-1">
+          I’M LOOKING FOR
+        </span>
+        <span class="block text-sm sm:text-[15px] font-medium text-ink truncate">
+          {{ selectedCategory() }}
+        </span>
+      </button>
+    </div>
+
+    <!-- Search Button -->
+    <div class="lg:col-span-2 flex justify-end px-2">
+      <button
+        lib-button
+        variant="primary"
+        size="lg"
+        trailingIcon="arrow-right"
+        (click)="emitSearch()"
+        class="w-full sm:w-auto min-w-[160px] py-3 text-sm font-medium tracking-normal"
+        ariaLabel="Find your stay"
+      >
+        Find your stay
+      </button>
+    </div>
+  </div>
+
+  <!-- CDK Popover 1: Dates Overlay -->
+  <ng-template
+    cdkConnectedOverlay
+    [cdkConnectedOverlayOrigin]="datesOrigin"
+    [cdkConnectedOverlayOpen]="activePopover() === 'dates'"
+    (overlayOutsideClick)="closePopover()"
+  >
+    <div class="bg-surface rounded-2xl shadow-popover border border-border p-5 w-80 mt-2 z-50 animate-in fade-in zoom-in-95 duration-150">
+      <div class="flex items-center justify-between pb-3 border-b border-border mb-4">
+        <h4 class="font-serif text-base text-ink font-normal">Select length of stay</h4>
+        <button
+          type="button"
+          (click)="closePopover()"
+          class="text-xs text-muted hover:text-ink"
+        >
+          Done
+        </button>
+      </div>
+
+      <p class="text-xs text-muted mb-3">Popular getaway durations:</p>
+      <div class="grid grid-cols-3 gap-2 mb-4">
+        <button
+          type="button"
+          (click)="setPresetDates(3)"
+          class="py-2 text-xs font-medium border border-border rounded-lg hover:bg-page transition-colors text-ink text-center"
+        >
+          3 nights
+        </button>
+        <button
+          type="button"
+          (click)="setPresetDates(5)"
+          class="py-2 text-xs font-medium border border-border rounded-lg hover:bg-page transition-colors text-ink text-center"
+        >
+          5 nights
+        </button>
+        <button
+          type="button"
+          (click)="setPresetDates(7)"
+          class="py-2 text-xs font-medium border border-border rounded-lg hover:bg-page transition-colors text-ink text-center"
+        >
+          7 nights
+        </button>
+      </div>
+
+      <div class="bg-page/60 rounded-xl p-3 text-xs text-muted">
+        <p>Check in: <strong class="text-ink">{{ checkInDate() | date: 'mediumDate' }}</strong></p>
+        <p class="mt-1">Check out: <strong class="text-ink">{{ checkOutDate() | date: 'mediumDate' }}</strong></p>
+      </div>
+    </div>
+  </ng-template>
+
+  <!-- CDK Popover 2: Guests Overlay -->
+  <ng-template
+    cdkConnectedOverlay
+    [cdkConnectedOverlayOrigin]="guestsOrigin"
+    [cdkConnectedOverlayOpen]="activePopover() === 'guests'"
+    (overlayOutsideClick)="closePopover()"
+  >
+    <div class="bg-surface rounded-2xl shadow-popover border border-border p-5 w-72 mt-2 z-50 animate-in fade-in zoom-in-95 duration-150">
+      <div class="flex items-center justify-between pb-3 border-b border-border mb-4">
+        <h4 class="font-serif text-base text-ink font-normal">Guests & Rooms</h4>
+        <button
+          type="button"
+          (click)="closePopover()"
+          class="text-xs text-muted hover:text-ink"
+        >
+          Done
+        </button>
+      </div>
+
+      <!-- Adults Row -->
+      <div class="flex items-center justify-between py-2">
+        <div>
+          <span class="block text-sm font-medium text-ink">Adults</span>
+          <span class="block text-[11px] text-muted">Ages 13 or above</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <button
+            type="button"
+            (click)="decrementAdults()"
+            [disabled]="adultsCount() <= 1"
+            class="w-7 h-7 rounded-full border border-border flex items-center justify-center text-ink hover:bg-page disabled:opacity-30 disabled:cursor-not-allowed text-sm"
+          >
+            -
+          </button>
+          <span class="w-4 text-center text-sm font-medium text-ink">{{ adultsCount() }}</span>
+          <button
+            type="button"
+            (click)="incrementAdults()"
+            [disabled]="adultsCount() >= 10"
+            class="w-7 h-7 rounded-full border border-border flex items-center justify-center text-ink hover:bg-page disabled:opacity-30 disabled:cursor-not-allowed text-sm"
+          >
+            +
+          </button>
+        </div>
+      </div>
+
+      <!-- Rooms Row -->
+      <div class="flex items-center justify-between py-2 border-t border-border/50 mt-2">
+        <div>
+          <span class="block text-sm font-medium text-ink">Rooms</span>
+          <span class="block text-[11px] text-muted">Private suites/villas</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <button
+            type="button"
+            (click)="decrementRooms()"
+            [disabled]="roomsCount() <= 1"
+            class="w-7 h-7 rounded-full border border-border flex items-center justify-center text-ink hover:bg-page disabled:opacity-30 disabled:cursor-not-allowed text-sm"
+          >
+            -
+          </button>
+          <span class="w-4 text-center text-sm font-medium text-ink">{{ roomsCount() }}</span>
+          <button
+            type="button"
+            (click)="incrementRooms()"
+            [disabled]="roomsCount() >= 5"
+            class="w-7 h-7 rounded-full border border-border flex items-center justify-center text-ink hover:bg-page disabled:opacity-30 disabled:cursor-not-allowed text-sm"
+          >
+            +
+          </button>
+        </div>
+      </div>
+    </div>
+  </ng-template>
+
+  <!-- CDK Popover 3: Category Overlay -->
+  <ng-template
+    cdkConnectedOverlay
+    [cdkConnectedOverlayOrigin]="categoryOrigin"
+    [cdkConnectedOverlayOpen]="activePopover() === 'category'"
+    (overlayOutsideClick)="closePopover()"
+  >
+    <div class="bg-surface rounded-2xl shadow-popover border border-border p-3 w-64 mt-2 z-50 animate-in fade-in zoom-in-95 duration-150">
+      <div class="flex flex-col space-y-1">
+        @for (category of categories; track category) {
+          <button
+            type="button"
+            (click)="selectCategory(category)"
+            class="w-full text-left px-3 py-2 text-sm rounded-lg hover:bg-page transition-colors flex items-center justify-between"
+            [class.font-semibold]="selectedCategory() === category"
+            [class.text-ink]="selectedCategory() === category"
+            [class.text-muted]="selectedCategory() !== category"
+          >
+            <span>{{ category }}</span>
+            @if (selectedCategory() === category) {
+              <lib-shared-ui-icon name="check" size="xs" customClass="text-ink" />
+            }
+          </button>
+        }
+      </div>
+    </div>
+  </ng-template>
+</div>

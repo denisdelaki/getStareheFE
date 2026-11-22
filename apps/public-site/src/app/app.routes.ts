@@ -9,53 +9,62 @@ export const appRoutes: Route[] = [
     children: [
       {
         path: '',
+        title: 'Starehe House · Diani | Boutique Coastal Sanctuary, Kenya',
+        loadComponent: () =>
+          import('./pages/home/home-page.component').then(
+            (m) => m.HomePageComponent
+          ),
+      },
+      {
+        path: 'stay',
         loadComponent: () =>
           import('@org/catalog-feature-browse').then(
-            (m) => m.CatalogFeatureBrowse,
+            (m) => m.CatalogFeatureBrowse
           ),
       },
       {
         path: 'search',
         loadComponent: () =>
           import('@org/catalog-feature-search').then(
-            (m) => m.CatalogFeatureSearch,
+            (m) => m.CatalogFeatureSearch
+          ),
+      },
+      {
+        path: 'stay/:slug',
+        loadComponent: () =>
+          import('@org/catalog-feature-details').then(
+            (m) => m.CatalogFeatureDetails
           ),
       },
       {
         path: 'hotels/:hotelId',
         loadComponent: () =>
           import('@org/catalog-feature-details').then(
-            (m) => m.CatalogFeatureDetails,
+            (m) => m.CatalogFeatureDetails
           ),
       },
       {
         path: 'compare',
         loadComponent: () =>
           import('@org/catalog-feature-compare').then(
-            (m) => m.CatalogFeatureCompare,
+            (m) => m.CatalogFeatureCompare
           ),
       },
       {
         path: 'booking',
         loadComponent: () =>
           import('@org/booking-feature-wizard').then(
-            (m) => m.BookingFeatureWizard,
+            (m) => m.BookingFeatureWizard
           ),
       },
       {
         path: 'checkout',
         loadComponent: () =>
           import('@org/payments-feature-checkout').then(
-            (m) => m.PaymentsFeatureCheckout,
+            (m) => m.PaymentsFeatureCheckout
           ),
       },
-      {
-        path: 'chat',
-        loadComponent: () =>
-          import('@org/chatbot-feature-widget').then(
-            (m) => m.ChatbotFeatureWidget,
-          ),
-      },
+
     ],
   },
   {
@@ -66,7 +75,7 @@ export const appRoutes: Route[] = [
         path: 'booking-confirmation',
         loadComponent: () =>
           import('@org/booking-feature-confirmation').then(
-            (m) => m.BookingFeatureConfirmation,
+            (m) => m.BookingFeatureConfirmation
           ),
       },
     ],

@@ -14,6 +14,21 @@
   ],
   "references": [
     {
+      "path": "../../libs/catalog/ui"
+    },
+    {
+      "path": "../../libs/booking/ui"
+    },
+    {
+      "path": "../../libs/catalog/data-access"
+    },
+    {
+      "path": "../../libs/shared/ui/icon"
+    },
+    {
+      "path": "../../libs/shared/ui/button"
+    },
+    {
       "path": "../../libs/booking/feature-confirmation"
     },
     {

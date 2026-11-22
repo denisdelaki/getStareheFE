@@ -1,0 +1,43 @@
+<a
+  [routerLink]="['/stay', room().slug]"
+  [attr.aria-label]="accessibleName()"
+  class="group block bg-surface rounded-[24px] overflow-hidden border border-border/50 shadow-sm hover:shadow-card transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-4"
+>
+  <!-- Card Image Top -->
+  <div class="relative aspect-[16/11] w-full overflow-hidden bg-neutral-100">
+    <img
+      [src]="room().imageUrl"
+      [alt]="room().imageAlt"
+      loading="lazy"
+      class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+    />
+  </div>
+
+  <!-- Card Body -->
+  <div class="p-6 sm:p-7 flex flex-col">
+    <!-- Eyebrow Price -->
+    <span class="font-sans text-[11px] sm:text-xs uppercase tracking-[0.15em] text-muted font-medium">
+      FROM KES {{ room().pricePerNight | number }} / NIGHT
+    </span>
+
+    <!-- Title (serif) -->
+    <h3 class="font-serif text-2xl sm:text-[26px] text-ink font-normal mt-2 leading-tight">
+      {{ room().title }}
+    </h3>
+
+    <!-- Meta Line with Middots -->
+    <p class="font-sans text-xs sm:text-sm text-muted mt-2.5 flex items-center flex-wrap leading-normal">
+      <span>{{ room().area }} m²</span>
+      <span aria-hidden="true" class="mx-2 text-border">·</span>
+      <span>{{ room().bed }}</span>
+      <span aria-hidden="true" class="mx-2 text-border">·</span>
+      <span>{{ room().feature }}</span>
+    </p>
+
+    <!-- Discover link -->
+    <div class="mt-6 pt-2 inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-ink group-hover:opacity-80 transition-opacity">
+      <span>Discover your stay</span>
+      <lib-shared-ui-icon name="arrow-up-right" size="xs" customClass="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+    </div>
+  </div>
+</a>

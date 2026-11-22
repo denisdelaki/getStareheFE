@@ -1,0 +1,49 @@
+<div class="relative w-full">
+  <!-- Hero Section with Overlapping Booking Search Bar (Above the fold, LCP priority) -->
+  <app-hero-section
+    [content]="content.hero"
+    (search)="handleSearch($event)"
+  />
+
+  <!-- Welcome Intro Section -->
+  <app-welcome-section
+    [content]="content.welcome"
+  />
+
+  <!-- Rooms Section ("Room to unwind") -->
+  <app-rooms-section
+    [content]="content.rooms"
+    [rooms]="rooms()"
+  />
+
+  <!-- Experiences Section (Deferred on Viewport) -->
+  @defer (on viewport) {
+    <app-experiences-section
+      [content]="content.experiences"
+    />
+  } @placeholder {
+    <div class="w-full min-h-[460px] bg-page" aria-hidden="true"></div>
+  }
+
+  <!-- Testimonial Section ("Words we treasure") (Deferred on Viewport) -->
+  @defer (on viewport) {
+    <app-testimonial-section
+      [eyebrow]="content.testimonial.eyebrow"
+      [testimonials]="content.testimonial.items"
+    />
+  } @placeholder {
+    <div class="w-full min-h-[280px] bg-page" aria-hidden="true"></div>
+  }
+
+  <!-- Location CTA Section ("A little closer to paradise") (Deferred on Viewport) -->
+  @defer (on viewport) {
+    <app-location-cta-section
+      [content]="content.location"
+    />
+  } @placeholder {
+    <div class="w-full min-h-[420px] bg-page" aria-hidden="true"></div>
+  }
+
+  <!-- Floating Concierge Chatbot Launcher -->
+  <lib-chatbot-feature-widget />
+</div>

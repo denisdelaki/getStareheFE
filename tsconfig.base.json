@@ -43,6 +43,7 @@
         "./libs/catalog/feature-compare/src/index.ts"
       ],
       "@org/catalog-data-access": ["./libs/catalog/data-access/src/index.ts"],
+      "@org/catalog-util": ["./libs/catalog/util/src/index.ts"],
       "@org/catalog-ui": ["./libs/catalog/ui/src/index.ts"],
       "@org/booking-feature-wizard": [
         "./libs/booking/feature-wizard/src/index.ts"

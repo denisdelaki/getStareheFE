@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
-    "nx": "nx",
+    "ng": "nx",
     "start:public-site": "pnpm nx serve public-site",
     "start:member-portal": "pnpm nx serve member-portal",
     "start:admin-dashboard": "pnpm nx serve admin-dashboard",
@@ -67,6 +67,7 @@
   "packageManager": "pnpm@11.23.0",
   "dependencies": {
     "@angular-devkit/build-angular": "~22.2.0",
+    "@angular/cdk": "~22.2.7",
     "@angular/common": "~22.2.0",
     "@angular/compiler": "~22.2.0",
     "@angular/core": "~22.2.0",
