@@ -2,10 +2,10 @@
   <!-- Header -->
   <header>
     <h1 class="font-serif text-4xl sm:text-5xl font-normal tracking-tight text-[#1C1C1E]">
-      The ones that caught your eye.
+      A few things you love.
     </h1>
     <p class="mt-2 text-sm sm:text-base text-[#6B6B6B]">
-      Rooms, experiences, and notes for later.
+      Your saved places, tastes, and comparisons.
     </p>
   </header>
 
@@ -18,10 +18,10 @@
     />
   </div>
 
-  <!-- Cards Grid -->
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-    @for (item of filteredItems(); track item.id) {
-      <div class="bg-white rounded-2xl p-5 border border-[#E8E5DF]/60 shadow-sm flex flex-col justify-between group">
+  <!-- Cards Grid (2 Columns exactly like Figma) -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    @for (item of displayItems(); track item.id) {
+      <div class="bg-white rounded-2xl p-6 border border-[#E8E5DF]/60 shadow-sm flex flex-col justify-between group">
         <div>
           <!-- Thumbnail -->
           <div class="aspect-16/10 w-full overflow-hidden rounded-xl bg-stone-100">
@@ -32,39 +32,22 @@
             />
           </div>
 
-          <!-- Title & Subtitle -->
-          <h2 class="font-serif text-xl text-[#1C1C1E] mt-4">
+          <!-- Title -->
+          <h2 class="font-serif text-2xl text-[#1C1C1E] mt-4">
             {{ item.title }}
           </h2>
-          <p class="text-xs text-[#78716C] mt-1 leading-relaxed">
-            {{ item.subtitle }}
-          </p>
-
-          @if (item.rate) {
-            <p class="text-xs font-medium text-[#1C1C1E] mt-2">
-              {{ item.rate }}
-            </p>
-          }
         </div>
 
-        <!-- Action row -->
-        <div class="mt-6 flex items-center justify-between pt-4 border-t border-[#E8E5DF]/40">
+        <!-- Full-width Discover Button -->
+        <div class="mt-4">
           <a
             [href]="tenant().urls.publicSite + item.link"
             target="_blank"
             rel="noopener noreferrer"
-            class="text-xs font-medium text-[#1C1C1E] hover:text-[#78716C] transition"
+            class="block w-full rounded-lg bg-[#1C1C1E] py-2.5 text-center text-xs font-medium text-white hover:bg-black/80 transition shadow-xs"
           >
             Discover →
           </a>
-          <button
-            type="button"
-            (click)="removeFavorite(item.id)"
-            class="text-xs text-[#78716C] hover:text-red-600 transition"
-            title="Remove from saved"
-          >
-            Remove
-          </button>
         </div>
       </div>
     } @empty {
@@ -73,4 +56,18 @@
       </div>
     }
   </div>
+
+  <!-- Saved Comparison Link (as seen in Figma Frame 7) -->
+  @if (savedComparison(); as comp) {
+    <div class="pt-2">
+      <a
+        [href]="tenant().urls.publicSite + comp.link"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-xs text-[#1C1C1E] hover:text-[#78716C] transition"
+      >
+        Saved comparison · {{ comp.title }}
+      </a>
+    </div>
+  }
 </div>

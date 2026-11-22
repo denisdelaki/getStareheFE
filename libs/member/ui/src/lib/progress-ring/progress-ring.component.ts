@@ -10,7 +10,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
           [attr.cx]="center()"
           [attr.cy]="center()"
           [attr.r]="radius()"
-          stroke="rgba(255, 255, 255, 0.12)"
+          stroke="rgba(255, 255, 255, 0.06)"
           [attr.stroke-width]="strokeWidth()"
           fill="transparent"
         />

@@ -1,69 +1,20 @@
-<div class="space-y-10">
+<div class="space-y-8">
   <!-- Header -->
   <header>
     <h1 class="font-serif text-4xl sm:text-5xl font-normal tracking-tight text-[#1C1C1E]">
-      We are here, whenever you need.
+      Here whenever you need us.
     </h1>
     <p class="mt-2 text-sm sm:text-base text-[#6B6B6B]">
-      Support, concierge requests, and recent updates.
+      Your notifications and conversations, in one place.
     </p>
   </header>
 
-  <!-- Active Requests / Concierge Tickets -->
+  <!-- Top Card: Your notifications (exactly as Figma Frame 8) -->
   <section class="space-y-4">
-    <div class="flex items-center justify-between">
-      <h2 class="font-serif text-2xl text-[#1C1C1E]">
-        Active requests
-      </h2>
-      <button
-        type="button"
-        (click)="openNewRequest()"
-        class="rounded-full bg-[#1C1C1E] px-5 py-2 text-xs font-medium text-white hover:bg-black/80 transition shadow-xs"
-      >
-        New request
-      </button>
-    </div>
-
-    <div class="space-y-4">
-      @for (ticket of supportTickets(); track ticket.id) {
-        <div class="bg-white rounded-2xl p-6 border border-[#E8E5DF]/60 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="space-y-1">
-            <div class="flex items-center gap-3">
-              <span class="text-xs font-mono font-medium text-[#78716C]">{{ ticket.id }}</span>
-              <span class="rounded-full bg-[#F4F1EA] px-2.5 py-0.5 text-[10px] font-medium text-[#3F5F3A]">
-                {{ ticket.status === 'in_progress' ? 'In progress' : ticket.status }}
-              </span>
-              <span class="text-xs text-[#78716C]">{{ ticket.lastUpdated }}</span>
-            </div>
-            <h3 class="font-medium text-sm text-[#1C1C1E] pt-1">
-              {{ ticket.subject }}
-            </h3>
-            <p class="text-xs text-[#78716C]">
-              {{ ticket.snippet }}
-            </p>
-          </div>
-
-          <div>
-            <button
-              type="button"
-              (click)="openConversation(ticket.id)"
-              class="rounded-full border border-[#E8E5DF] bg-white px-5 py-2 text-xs font-medium text-[#1C1C1E] hover:border-black/30 transition shadow-xs whitespace-nowrap flex items-center gap-1.5"
-            >
-              <span>Open conversation</span>
-              <span class="text-[#78716C]">({{ ticket.messages.length }})</span>
-            </button>
-          </div>
-        </div>
-      }
-    </div>
-  </section>
-
-  <!-- Notifications List Card -->
-  <section class="space-y-4 pt-2">
     <div class="bg-white rounded-2xl p-6 sm:p-8 border border-[#E8E5DF]/60 shadow-sm space-y-6">
       <div class="flex items-center justify-between">
         <h2 class="font-serif text-2xl text-[#1C1C1E]">
-          Recent notifications
+          Your notifications
         </h2>
         <button
           type="button"
@@ -76,13 +27,13 @@
 
       <div class="divide-y divide-[#E8E5DF]/40">
         @for (notif of notifications(); track notif.id) {
-          <div class="py-4 flex items-start justify-between gap-4">
-            <div class="space-y-1">
+          <div class="py-4 flex items-start justify-between gap-4 first:pt-0 last:pb-0">
+            <div class="space-y-0.5">
               <div class="flex items-center gap-2">
                 @if (!notif.read) {
-                  <span class="h-2 w-2 rounded-full bg-[#C5A880]"></span>
+                  <span class="h-1.5 w-1.5 rounded-full bg-[#C5A880]"></span>
                 }
-                <span class="text-xs font-semibold text-[#1C1C1E]">{{ notif.title }}</span>
+                <span class="text-sm font-medium text-[#1C1C1E]">{{ notif.title }}</span>
               </div>
               <p class="text-xs text-[#78716C]">
                 {{ notif.message }}
@@ -94,6 +45,51 @@
           </div>
         }
       </div>
+    </div>
+  </section>
+
+  <!-- Bottom Card: A little help, from a real person. (exactly as Figma Frame 8) -->
+  <section class="space-y-4">
+    <div class="bg-white rounded-2xl p-6 sm:p-8 border border-[#E8E5DF]/60 shadow-sm space-y-3">
+      <h2 class="font-serif text-2xl text-[#1C1C1E]">
+        A little help, from a real person.
+      </h2>
+
+      @if (activeTicket(); as ticket) {
+        <p class="text-xs text-[#78716C]">
+          {{ ticket.id }} · {{ ticket.subject }} · {{ ticket.lastUpdated }}
+        </p>
+
+        <div class="pt-4 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            (click)="openConversation(ticket.id)"
+            class="rounded-lg border border-[#E8E5DF] bg-white px-5 py-2.5 text-xs font-medium text-[#1C1C1E] hover:border-black/30 transition shadow-xs flex items-center gap-1.5"
+          >
+            <span>Open conversation</span>
+          </button>
+          <button
+            type="button"
+            (click)="openNewRequest()"
+            class="rounded-lg bg-[#1C1C1E] px-6 py-2.5 text-xs font-medium text-white hover:bg-black/80 transition shadow-xs"
+          >
+            New request
+          </button>
+        </div>
+      } @else {
+        <p class="text-xs text-[#78716C]">
+          No open conversations. Our team is always here for you.
+        </p>
+        <div class="pt-4">
+          <button
+            type="button"
+            (click)="openNewRequest()"
+            class="rounded-lg bg-[#1C1C1E] px-6 py-2.5 text-xs font-medium text-white hover:bg-black/80 transition shadow-xs"
+          >
+            New request
+          </button>
+        </div>
+      }
     </div>
   </section>
 
@@ -266,7 +262,7 @@
           <button
             type="button"
             (click)="closeNewRequest()"
-            class="rounded-full border border-[#E8E5DF] px-5 py-2 text-xs font-medium text-[#1C1C1E] hover:border-black/30 transition"
+            class="rounded-lg border border-[#E8E5DF] px-5 py-2 text-xs font-medium text-[#1C1C1E] hover:border-black/30 transition"
           >
             Cancel
           </button>
@@ -274,7 +270,7 @@
             type="button"
             (click)="submitNewRequest()"
             [disabled]="!newSubject().trim() || !newInitialMessage().trim()"
-            class="rounded-full bg-[#1C1C1E] px-6 py-2 text-xs font-medium text-white hover:bg-black/80 transition disabled:opacity-40 disabled:cursor-not-allowed shadow-xs"
+            class="rounded-lg bg-[#1C1C1E] px-6 py-2 text-xs font-medium text-white hover:bg-black/80 transition disabled:opacity-40 disabled:cursor-not-allowed shadow-xs"
           >
             Open conversation
           </button>

@@ -20,15 +20,20 @@ export class MemberFeatureFavorites {
   readonly favorites = this.memberStore.favorites;
   readonly activeTab = signal<'Saved stays' | 'Saved experiences' | 'Saved comparisons'>('Saved stays');
 
-  readonly filteredItems = computed(() => {
+  readonly displayItems = computed(() => {
     const tab = this.activeTab();
     if (tab === 'Saved stays') {
-      return this.favorites().filter((f) => f.category === 'stays');
+      // In Figma frame 7, both The Ocean Suite and Sunset Dhow Sailing are shown under the curated favorites overview
+      return this.favorites().filter((f) => f.category === 'stays' || f.id === 'fav_dhow');
     }
     if (tab === 'Saved experiences') {
       return this.favorites().filter((f) => f.category === 'experiences');
     }
     return this.favorites().filter((f) => f.category === 'comparisons');
+  });
+
+  readonly savedComparison = computed(() => {
+    return this.favorites().find((f) => f.category === 'comparisons') ?? null;
   });
 
   onTabChange(tab: string): void {

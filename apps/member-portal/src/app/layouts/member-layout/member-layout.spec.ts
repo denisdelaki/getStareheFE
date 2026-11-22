@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { MemberLayout } from './member-layout';
 
 describe('MemberLayout', () => {
@@ -8,6 +9,7 @@ describe('MemberLayout', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [MemberLayout],
+      providers: [provideRouter([])],
     }).compileComponents();
 
     fixture = TestBed.createComponent(MemberLayout);

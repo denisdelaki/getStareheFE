@@ -53,20 +53,20 @@
             <button
               type="button"
               (click)="modifyBooking(booking.id)"
-              class="rounded-full border border-[#E8E5DF] bg-white px-5 py-2 text-xs font-medium text-[#1C1C1E] hover:border-black/30 transition shadow-xs"
+              class="rounded-lg border border-[#E8E5DF] bg-white px-5 py-2 text-xs font-medium text-[#1C1C1E] hover:border-black/30 transition shadow-xs"
             >
               Modify booking
             </button>
             <button
               type="button"
               (click)="promptCancel(booking.id)"
-              class="rounded-full border border-[#E8E5DF] bg-white px-5 py-2 text-xs font-medium text-[#1C1C1E] hover:border-black/30 transition shadow-xs"
+              class="rounded-lg border border-[#E8E5DF] bg-white px-5 py-2 text-xs font-medium text-[#1C1C1E] hover:border-black/30 transition shadow-xs"
             >
               Cancel booking
             </button>
             <a
               routerLink="/payments"
-              class="rounded-full border border-[#E8E5DF] bg-white px-5 py-2 text-xs font-medium text-[#1C1C1E] hover:border-black/30 transition shadow-xs"
+              class="rounded-lg border border-[#E8E5DF] bg-white px-5 py-2 text-xs font-medium text-[#1C1C1E] hover:border-black/30 transition shadow-xs"
             >
               Invoice ↓
             </a>
@@ -94,7 +94,7 @@
           [href]="tenant().urls.publicSite + '/stay'"
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex items-center rounded-full bg-[#1C1C1E] px-6 py-2.5 text-xs font-medium text-white hover:bg-black/80 transition shadow-xs"
+          class="inline-flex items-center rounded-lg bg-[#1C1C1E] px-6 py-2.5 text-xs font-medium text-white hover:bg-black/80 transition shadow-xs"
         >
           Book again →
         </a>

@@ -30,7 +30,10 @@ export class MemberFeatureSupport {
 
   readonly activeTicket = computed<SupportTicketItem | null>(() => {
     const id = this.activeTicketId();
-    if (!id) return null;
+    if (!id) {
+      // Default to the active ticket (Ticket #208) as shown in Figma Frame 8
+      return this.supportTickets()[0] ?? null;
+    }
     return this.supportTickets().find((t) => t.id === id) ?? null;
   });
 
