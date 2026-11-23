@@ -12,6 +12,7 @@ import type {
   BookingRecord,
   ComboOffer,
   EndOfDayReport,
+  GuestCrmProfile,
   HappyHourOffer,
   InventoryDepletionRecord,
   KitchenOrderRecord,
@@ -124,6 +125,15 @@ export class MockApiService {
     return room;
   }
 
+  createRoom(tenantId: TenantId, room: RoomInventoryItem): RoomInventoryItem {
+    const store = this.getStore(tenantId);
+    if (store.rooms.length === 0 && tenantId.includes('grill')) {
+      throw new Error(`403 CAPABILITY_DISABLED: Lodging capability is not enabled for tenant ${tenantId}`);
+    }
+    store.rooms.unshift(room);
+    return room;
+  }
+
   // Bookings
   getBookings(tenantId: TenantId): BookingRecord[] {
     const store = this.getStore(tenantId);
@@ -166,6 +176,20 @@ export class MockApiService {
     return booking;
   }
 
+  createBooking(tenantId: TenantId, booking: Omit<BookingRecord, 'id' | 'tenantId'>): BookingRecord {
+    const store = this.getStore(tenantId);
+    if (store.bookings.length === 0 && tenantId.includes('grill')) {
+      throw new Error(`403 CAPABILITY_DISABLED: Lodging capability is not enabled for tenant ${tenantId}`);
+    }
+    const newBooking: BookingRecord = {
+      ...booking,
+      id: `bkg_${Date.now()}`,
+      tenantId,
+    };
+    store.bookings.unshift(newBooking);
+    return newBooking;
+  }
+
   // Kitchen Orders
   getKitchenOrders(tenantId: TenantId): KitchenOrderRecord[] {
     return this.getStore(tenantId).kitchenOrders;
@@ -183,6 +207,17 @@ export class MockApiService {
   // Menu
   getMenuItems(tenantId: TenantId): MenuItemRecord[] {
     return this.getStore(tenantId).menuItems;
+  }
+
+  createMenuItem(tenantId: TenantId, item: Omit<MenuItemRecord, 'id' | 'tenantId'>): MenuItemRecord {
+    const store = this.getStore(tenantId);
+    const newItem: MenuItemRecord = {
+      ...item,
+      id: `menu_${Date.now()}`,
+      tenantId,
+    };
+    store.menuItems.unshift(newItem);
+    return newItem;
   }
 
   getIngredients(tenantId: TenantId) {
@@ -208,9 +243,34 @@ export class MockApiService {
     return this.getStore(tenantId).guests;
   }
 
+  createGuest(tenantId: TenantId, guest: Omit<GuestCrmProfile, 'id' | 'tenantId'>): GuestCrmProfile {
+    const store = this.getStore(tenantId);
+    const newGuest: GuestCrmProfile = {
+      ...guest,
+      id: `gst_${Date.now()}`,
+      tenantId,
+    };
+    store.guests.unshift(newGuest);
+    return newGuest;
+  }
+
   // Suppliers & Inventory
   getSuppliers(tenantId: TenantId) {
     return this.getStore(tenantId).suppliers;
+  }
+
+  createPurchaseOrder(
+    tenantId: TenantId,
+    po: { supplierId: string; description?: string; category?: string; amount?: number; expectedDelivery?: string }
+  ) {
+    const store = this.getStore(tenantId);
+    const supplier = (store.suppliers || []).find((s) => s.id === po.supplierId);
+    const poId = `PO-2026-${Math.floor(100 + Math.random() * 900)}`;
+    if (supplier) {
+      supplier.openPoId = poId;
+      supplier.openPoStatus = 'Pending';
+    }
+    return { id: poId, ...po, status: 'Pending', createdAt: new Date().toISOString() };
   }
 
   getInventory(tenantId: TenantId) {

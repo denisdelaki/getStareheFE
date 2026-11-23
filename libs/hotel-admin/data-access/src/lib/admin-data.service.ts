@@ -160,6 +160,37 @@ export class AdminDataService {
     return res;
   }
 
+  createRoom(item: RoomInventoryItem): RoomInventoryItem {
+    const res = mockBackend.createRoom(this.tenantId(), item);
+    this._rooms.set(this.safeGetRooms());
+    return res;
+  }
+
+  createManualBooking(booking: Omit<BookingRecord, 'id' | 'tenantId'>): BookingRecord {
+    const res = mockBackend.createBooking(this.tenantId(), booking);
+    this._bookings.set(this.safeGetBookings());
+    this._timeline.set(this.safeGetTimeline());
+    return res;
+  }
+
+  createMenuItem(item: Omit<MenuItemRecord, 'id' | 'tenantId'>): MenuItemRecord {
+    const res = mockBackend.createMenuItem(this.tenantId(), item);
+    this._menuItems.set(mockBackend.getMenuItems(this.tenantId()));
+    return res;
+  }
+
+  createPurchaseOrder(po: { supplierId: string; description?: string; category?: string; amount?: number; expectedDelivery?: string }) {
+    const res = mockBackend.createPurchaseOrder(this.tenantId(), po);
+    this._suppliers.set(mockBackend.getSuppliers(this.tenantId()));
+    return res;
+  }
+
+  createGuest(guest: Omit<GuestCrmProfile, 'id' | 'tenantId'>): GuestCrmProfile {
+    const res = mockBackend.createGuest(this.tenantId(), guest);
+    this._guests.set(mockBackend.getGuests(this.tenantId()));
+    return res;
+  }
+
   checkInBooking(id: string): BookingRecord {
     const res = mockBackend.checkInBooking(this.tenantId(), id);
     this._bookings.set(this.safeGetBookings());

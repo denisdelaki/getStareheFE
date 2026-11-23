@@ -35,6 +35,52 @@ export class HotelAdminFeatureMenu {
   readonly newOfferStart = signal('16:00');
   readonly newOfferEnd = signal('19:00');
 
+  // Add Dish state
+  readonly addDishModalOpen = signal(false);
+  readonly newDishName = signal('');
+  readonly newDishCategory = signal<'Breakfast' | 'Lunch' | 'Dinner' | 'Combos' | 'Drinks'>('Dinner');
+  readonly newDishPrice = signal<number>(2400);
+  readonly newDishDescription = signal('');
+  readonly newDishStation = signal<'kitchen' | 'bar' | 'grill'>('kitchen');
+  readonly newDishDietary = signal('Fresh catch, Local');
+  readonly newDishStockStatus = signal<'Available' | 'Low stock' | 'Out of stock'>('Available');
+
+  openAddDishModal(): void {
+    this.newDishName.set('');
+    this.newDishCategory.set('Dinner');
+    this.newDishPrice.set(2400);
+    this.newDishDescription.set('');
+    this.newDishStation.set('kitchen');
+    this.newDishDietary.set('Fresh catch, Local');
+    this.newDishStockStatus.set('Available');
+    this.addDishModalOpen.set(true);
+  }
+
+  closeAddDishModal(): void {
+    this.addDishModalOpen.set(false);
+  }
+
+  submitAddDish(): void {
+    const name = this.newDishName().trim();
+    if (!name) return;
+
+    const dietaryTags = this.newDishDietary()
+      ? this.newDishDietary().split(',').map((t) => t.trim()).filter(Boolean)
+      : ['Fresh'];
+
+    this.adminData.createMenuItem({
+      name,
+      category: this.newDishCategory(),
+      price: Number(this.newDishPrice()) || 0,
+      description: this.newDishDescription().trim() || undefined,
+      dietaryTags,
+      stockStatus: this.newDishStockStatus(),
+      station: this.newDishStation(),
+    });
+
+    this.closeAddDishModal();
+  }
+
   readonly filteredMenuItems = computed(() => {
     const cat = this.selectedCategory().toLowerCase();
     if (cat === 'all') {

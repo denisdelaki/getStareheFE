@@ -100,4 +100,49 @@ export class HotelAdminFeatureGuests {
   selectGuest(email: string): void {
     this.selectedGuestEmail.set(email);
   }
+
+  // Add Guest Form state
+  readonly addGuestModalOpen = signal<boolean>(false);
+  readonly newGuestName = signal<string>('');
+  readonly newGuestEmail = signal<string>('');
+  readonly newGuestCountry = signal<string>('Kenya');
+  readonly newGuestTier = signal<'Member' | 'Gold member' | 'Returning' | 'Corporate'>('Member');
+  readonly newGuestPreferences = signal<string>('');
+  readonly newGuestNotes = signal<string>('');
+
+  openAddGuestModal(): void {
+    this.newGuestName.set('');
+    this.newGuestEmail.set('');
+    this.newGuestCountry.set('Kenya');
+    this.newGuestTier.set('Member');
+    this.newGuestPreferences.set('');
+    this.newGuestNotes.set('');
+    this.addGuestModalOpen.set(true);
+  }
+
+  closeAddGuestModal(): void {
+    this.addGuestModalOpen.set(false);
+  }
+
+  submitAddGuest(): void {
+    const name = this.newGuestName().trim();
+    if (!name) return;
+
+    const email = this.newGuestEmail().trim() || `${name.toLowerCase().replace(/\s+/g, '.')}@example.com`;
+    const created = this.adminData.createGuest({
+      name,
+      country: this.newGuestCountry(),
+      lifetimeValue: 0,
+      stays: '1 stay',
+      nextVisit: 'Upcoming',
+      nextVisitDetails: 'Registration completed',
+      preferences: this.newGuestPreferences().trim() || 'No specific preferences',
+      segment: this.newGuestTier(),
+      email,
+      marketingConsent: true,
+    });
+
+    this.selectedGuestEmail.set(created.email || email);
+    this.closeAddGuestModal();
+  }
 }

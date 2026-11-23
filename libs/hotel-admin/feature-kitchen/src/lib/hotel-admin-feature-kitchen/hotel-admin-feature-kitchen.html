@@ -216,7 +216,7 @@
                 (click)="advanceOrderStatus(order.id, 'delivered')"
                 class="flex-1 py-2 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black transition-colors cursor-pointer text-center"
               >
-                {{ order.fulfillmentType === 'dine_in' ? 'Serve to Table' : (order.fulfillmentType === 'takeaway' ? 'Hand to Diner' : 'Dispatch') }}
+                Dispatch
               </button>
               <button
                 type="button"
@@ -369,7 +369,7 @@
               (click)="sendToPrinters()"
               class="px-4 py-2 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black cursor-pointer shadow-sm"
             >
-              Print to Selected Printers
+              Print to selected printer
             </button>
             <button
               type="button"
@@ -624,7 +624,7 @@
                 (click)="firePosOrder()"
                 class="w-full py-3 bg-[#1C1C1E] text-white text-xs font-semibold rounded-2xl hover:bg-black transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-md text-center"
               >
-                Fire Order & Print Receipt (KES {{ cartTotal().toLocaleString() }})
+                Fire order & print receipt (KES {{ cartTotal().toLocaleString() }})
               </button>
             </div>
           </div>

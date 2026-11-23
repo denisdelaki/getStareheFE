@@ -6,6 +6,7 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { AdminDataService } from '@org/hotel-admin-data-access';
 import { SegmentedTabsComponent, StatusBadgeComponent, type TabItem } from '@org/hotel-admin-ui';
 import type { RoomInventoryItem, RoomStatus } from '@org/shared-types';
@@ -13,7 +14,7 @@ import type { RoomInventoryItem, RoomStatus } from '@org/shared-types';
 @Component({
   selector: 'lib-hotel-admin-feature-rooms',
   standalone: true,
-  imports: [CommonModule, SegmentedTabsComponent, StatusBadgeComponent],
+  imports: [CommonModule, FormsModule, SegmentedTabsComponent, StatusBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hotel-admin-feature-rooms.html',
   styleUrl: './hotel-admin-feature-rooms.css',
@@ -23,6 +24,15 @@ export class HotelAdminFeatureRooms {
 
   readonly activeTab = signal<string>('inventory');
   readonly selectedRoom = signal<RoomInventoryItem | null>(null);
+  readonly showAddRoomModal = signal<boolean>(false);
+
+  // New Room Form state
+  readonly newRoomNumber = signal<string>('');
+  readonly newRoomType = signal<string>('The Ocean Suite');
+  readonly newNightlyRate = signal<number>(45000);
+  readonly newFloor = signal<number>(2);
+  readonly newWing = signal<string>('Ocean Wing');
+  readonly newStatus = signal<RoomStatus>('Available');
 
   readonly tabs: TabItem[] = [
     { id: 'inventory', label: 'Room inventory' },
@@ -55,5 +65,36 @@ export class HotelAdminFeatureRooms {
       this.adminData.updateRoomStatus(current.roomNumber, status);
       this.selectedRoom.set({ ...current, status });
     }
+  }
+
+  openAddRoomModal(): void {
+    this.newRoomNumber.set('');
+    this.newRoomType.set('The Ocean Suite');
+    this.newNightlyRate.set(45000);
+    this.newFloor.set(2);
+    this.newWing.set('Ocean Wing');
+    this.newStatus.set('Available');
+    this.showAddRoomModal.set(true);
+  }
+
+  closeAddRoomModal(): void {
+    this.showAddRoomModal.set(false);
+  }
+
+  submitAddRoom(): void {
+    const roomNum = this.newRoomNumber().trim();
+    if (!roomNum) return;
+
+    this.adminData.createRoom({
+      roomNumber: roomNum,
+      type: this.newRoomType(),
+      nightlyRate: Number(this.newNightlyRate()) || 45000,
+      status: this.newStatus(),
+      nextArrival: 'Available',
+      floor: Number(this.newFloor()) || 1,
+      wing: this.newWing(),
+    });
+
+    this.closeAddRoomModal();
   }
 }
