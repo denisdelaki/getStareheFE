@@ -1,0 +1,9 @@
+{
+  "name": "platform-admin-feature-support",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/platform-admin/feature-support/src",
+  "prefix": "lib",
+  "tags": ["scope:platform-admin", "type:feature"],
+  "projectType": "library",
+  "targets": {}
+}

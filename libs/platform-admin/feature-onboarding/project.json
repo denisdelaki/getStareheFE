@@ -1,0 +1,9 @@
+{
+  "name": "platform-admin-feature-onboarding",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/platform-admin/feature-onboarding/src",
+  "prefix": "lib",
+  "tags": ["scope:platform-admin", "type:feature"],
+  "projectType": "library",
+  "targets": {}
+}

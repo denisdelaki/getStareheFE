@@ -1,0 +1,155 @@
+<div class="space-y-6 max-w-6xl mx-auto h-[calc(100vh-140px)] flex flex-col">
+  <!-- Header -->
+  <header class="flex items-center justify-between shrink-0">
+    <div>
+      <h1 class="font-serif text-3xl text-[#1C1C1E] tracking-tight">
+        Support inbox & conversations.
+      </h1>
+      <p class="text-xs text-[#737373] mt-1">
+        Cross-tenant assistance desk · Real-time tickets · Staff direct messaging
+      </p>
+    </div>
+
+    <!-- Filter -->
+    <div class="flex items-center gap-2">
+      <select
+        [(ngModel)]="statusFilter"
+        class="text-xs px-3 py-1.5 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] text-[#1C1C1E]"
+      >
+        <option value="all">All statuses</option>
+        <option value="open">Open</option>
+        <option value="pending">Pending</option>
+        <option value="resolved">Resolved</option>
+      </select>
+    </div>
+  </header>
+
+  <!-- 2-Column Layout: Conversation List (Left) + Messages Stream (Right) -->
+  <div class="flex-1 min-h-0 bg-white rounded-2xl border border-[#E8E5DF] shadow-[0_1px_3px_rgba(0,0,0,0.02)] grid grid-cols-1 md:grid-cols-12 overflow-hidden">
+    <!-- Left Column: Conversations List -->
+    <div class="md:col-span-5 border-r border-[#E8E5DF] flex flex-col overflow-y-auto divide-y divide-[#F0EFEB]">
+      @for (conv of filteredConversations(); track conv.id) {
+        <button
+          type="button"
+          (click)="selectConversation(conv.id)"
+          class="p-4 text-left transition-colors relative hover:bg-[#FAF8F5]/80 w-full"
+          [class.bg-[#FAF8F5]]="selectedConversationId() === conv.id"
+        >
+          @if (selectedConversationId() === conv.id) {
+            <span class="absolute left-0 top-0 bottom-0 w-1 bg-[#1C1C1E]"></span>
+          }
+          <div class="flex items-center justify-between text-[11px] mb-1">
+            <span class="font-semibold text-[#737373] uppercase tracking-wider truncate mr-2">{{ conv.tenantName }}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium shrink-0"
+              [class.bg-amber-100]="conv.status.toLowerCase() === 'open'"
+              [class.text-amber-800]="conv.status.toLowerCase() === 'open'"
+              [class.bg-blue-100]="conv.status.toLowerCase() === 'pending'"
+              [class.text-blue-800]="conv.status.toLowerCase() === 'pending'"
+              [class.bg-emerald-100]="conv.status.toLowerCase() === 'resolved'"
+              [class.text-emerald-800]="conv.status.toLowerCase() === 'resolved'"
+            >
+              {{ conv.status }}
+            </span>
+          </div>
+
+          <h4 class="text-xs font-medium text-[#1C1C1E] truncate">
+            {{ conv.subject }}
+          </h4>
+
+          <p class="text-[11px] text-[#737373] mt-1.5 line-clamp-2 leading-relaxed">
+            {{ conv.lastMessage || 'Conversation opened' }}
+          </p>
+
+          <div class="mt-2 text-[10px] text-[#A3A3A3] flex items-center justify-between">
+            <span>{{ conv.lastActivity || conv.updatedAt }}</span>
+            @if (conv.priority) {
+              <span class="text-rose-600 font-medium">{{ conv.priority }} Priority</span>
+            }
+          </div>
+        </button>
+      }
+    </div>
+
+    <!-- Right Column: Active Conversation Messages Stream -->
+    <div class="md:col-span-7 flex flex-col h-full bg-[#FAF8F5]/30">
+      @if (activeConversation(); as active) {
+        <!-- Conversation Thread Header -->
+        <div class="p-4 border-b border-[#E8E5DF] bg-white flex items-center justify-between shrink-0">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-[#737373]">{{ active.tenantName }}</span>
+              <span class="text-xs text-[#E8E5DF]">|</span>
+              <span class="text-xs text-[#737373]">Ticket #{{ active.id }}</span>
+            </div>
+            <h3 class="text-sm font-serif font-normal text-[#1C1C1E] mt-0.5">
+              {{ active.subject }}
+            </h3>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-[#FAF8F5] border border-[#E8E5DF] text-[#1C1C1E]">
+              {{ active.status }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Messages Feed -->
+        <div class="flex-1 p-5 overflow-y-auto space-y-4">
+          @for (msg of active.messages || []; track msg.id) {
+            <div
+              class="flex flex-col max-w-[80%]"
+              [class.ml-auto]="msg.senderRole === 'platform_operator'"
+              [class.items-end]="msg.senderRole === 'platform_operator'"
+              [class.mr-auto]="msg.senderRole !== 'platform_operator'"
+              [class.items-start]="msg.senderRole !== 'platform_operator'"
+            >
+              <div class="flex items-center gap-2 text-[10px] text-[#737373] mb-1">
+                <span class="font-medium">{{ msg.senderName }}</span>
+                <span>·</span>
+                <span>{{ msg.timestamp }}</span>
+              </div>
+              <div
+                class="p-3.5 rounded-2xl text-xs leading-relaxed"
+                [class.bg-[#1C1C1E]]="msg.senderRole === 'platform_operator'"
+                [class.text-white]="msg.senderRole === 'platform_operator'"
+                [class.rounded-tr-sm]="msg.senderRole === 'platform_operator'"
+                [class.bg-white]="msg.senderRole !== 'platform_operator'"
+                [class.text-[#1C1C1E]]="msg.senderRole !== 'platform_operator'"
+                [class.border]="msg.senderRole !== 'platform_operator'"
+                [class.border-[#E8E5DF]]="msg.senderRole !== 'platform_operator'"
+                [class.rounded-tl-sm]="msg.senderRole !== 'platform_operator'"
+                [class.shadow-sm]="true"
+              >
+                {{ msg.message }}
+              </div>
+            </div>
+          } @empty {
+            <div class="text-center py-12 text-xs text-[#737373]">
+              No messages in this conversation yet.
+            </div>
+          }
+        </div>
+
+        <!-- Reply Composer -->
+        <div class="p-3.5 border-t border-[#E8E5DF] bg-white shrink-0">
+          <form (ngSubmit)="sendReply()" class="flex items-center gap-2">
+            <input
+              type="text"
+              [(ngModel)]="replyText"
+              name="replyInput"
+              placeholder="Type your response to {{ active.tenantName }}..."
+              class="flex-1 text-xs px-3.5 py-2.5 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] text-[#1C1C1E] focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
+            />
+            <button
+              type="submit"
+              [disabled]="!replyText().trim()"
+              class="px-4 py-2.5 text-xs font-medium rounded-xl bg-[#1C1C1E] text-white hover:bg-black transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+            >
+              Send Reply
+            </button>
+          </form>
+        </div>
+      }
+    </div>
+  </div>
+</div>

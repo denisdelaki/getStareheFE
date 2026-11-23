@@ -52,6 +52,9 @@
       },
       "executor": "@angular/build:dev-server",
       "defaultConfiguration": "development",
+      "options": {
+        "port": 4203
+      },
       "configurations": {
         "production": {
           "buildTarget": "platform-admin:build:production"
@@ -70,7 +73,7 @@
       "executor": "@nx/web:file-server",
       "options": {
         "buildTarget": "platform-admin:build",
-        "port": 4200,
+        "port": 4203,
         "staticFilePath": "dist/apps/platform-admin/browser",
         "spa": true
       }

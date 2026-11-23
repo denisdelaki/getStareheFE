@@ -7,3 +7,7 @@ export * from './lib/guards/auth.guards';
 export * from './lib/directives/has-permission.directive';
 export * from './lib/interceptors/auth-token.interceptor';
 export * from './lib/components/auth-login.component';
+export * from './lib/models/platform-auth.models';
+export * from './lib/services/platform-auth.service';
+export * from './lib/guards/platform-auth.guards';
+export * from './lib/directives/has-platform-permission.directive';

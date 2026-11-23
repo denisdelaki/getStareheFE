@@ -227,6 +227,12 @@
       "@org/platform-admin-feature-tenants": [
         "./libs/platform-admin/feature-tenants/src/index.ts"
       ],
+      "@org/platform-admin-feature-onboarding": [
+        "./libs/platform-admin/feature-onboarding/src/index.ts"
+      ],
+      "@org/platform-admin-feature-support": [
+        "./libs/platform-admin/feature-support/src/index.ts"
+      ],
       "@org/platform-admin-feature-subscriptions": [
         "./libs/platform-admin/feature-subscriptions/src/index.ts"
       ],

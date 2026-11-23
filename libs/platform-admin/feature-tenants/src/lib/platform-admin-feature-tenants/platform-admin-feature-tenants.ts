@@ -1,9 +1,213 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { PlatformAdminDataService } from '@org/platform-admin-data-access';
+import {
+  AuditActionRequest,
+  PlatformAuditModalComponent,
+  PlatformKpiCardComponent,
+  PlatformStatusBadgeComponent,
+} from '@org/platform-admin-ui';
+import { PlatformAuthService } from '@org/shared-auth';
+import type { PlatformTenantRecord } from '@org/shared-types';
 
 @Component({
   selector: 'lib-platform-admin-feature-tenants',
-  imports: [],
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterLink,
+    PlatformKpiCardComponent,
+    PlatformStatusBadgeComponent,
+    PlatformAuditModalComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './platform-admin-feature-tenants.html',
   styleUrl: './platform-admin-feature-tenants.css',
 })
-export class PlatformAdminFeatureTenants {}
+export class PlatformAdminFeatureTenants {
+  readonly dataService = inject(PlatformAdminDataService);
+  readonly authService = inject(PlatformAuthService);
+
+  readonly overview = this.dataService.overview;
+  readonly filteredTenants = this.dataService.filteredTenants;
+  readonly supportConversations = this.dataService.supportConversations;
+  readonly plans = this.dataService.plans;
+
+  // Search & Filter state proxies
+  get searchQuery(): string {
+    return this.dataService.searchQuery();
+  }
+  set searchQuery(val: string) {
+    this.dataService.searchQuery.set(val);
+  }
+
+  get selectedStatus(): string {
+    return this.dataService.selectedStatus();
+  }
+  set selectedStatus(val: string) {
+    this.dataService.selectedStatus.set(val);
+  }
+
+  get selectedPlan(): string {
+    return this.dataService.selectedPlan();
+  }
+  set selectedPlan(val: string) {
+    this.dataService.selectedPlan.set(val);
+  }
+
+  get selectedCountry(): string {
+    return this.dataService.selectedCountry();
+  }
+  set selectedCountry(val: string) {
+    this.dataService.selectedCountry.set(val);
+  }
+
+  get selectedType(): string {
+    return this.dataService.selectedType();
+  }
+  set selectedType(val: string) {
+    this.dataService.selectedType.set(val);
+  }
+
+  // Active modal state
+  readonly auditModalOpen = signal<boolean>(false);
+  readonly auditModalTitle = signal<string>('');
+  readonly auditModalDescription = signal<string>('');
+  readonly auditModalAction = signal<string>('');
+  readonly auditModalIsDangerous = signal<boolean>(false);
+  readonly auditModalRequiresStepUp = signal<boolean>(false);
+  readonly selectedTenantForAction = signal<PlatformTenantRecord | null>(null);
+
+  // Plan modal state
+  readonly planModalOpen = signal<boolean>(false);
+  readonly targetPlan = signal<'Starter' | 'Growth' | 'Luxury'>('Growth');
+  readonly planReason = signal<string>('');
+
+  selectTargetPlan(name: string) {
+    this.targetPlan.set(name as 'Starter' | 'Growth' | 'Luxury');
+  }
+
+  // Features modal state
+  readonly featuresModalOpen = signal<boolean>(false);
+  readonly selectedFeatures = signal<string[]>([]);
+  readonly featureReason = signal<string>('');
+
+  readonly openMenuTenantId = signal<string | null>(null);
+
+  toggleRowMenu(tenantId: string, event: MouseEvent) {
+    event.stopPropagation();
+    if (this.openMenuTenantId() === tenantId) {
+      this.openMenuTenantId.set(null);
+    } else {
+      this.openMenuTenantId.set(tenantId);
+    }
+  }
+
+  closeMenus() {
+    this.openMenuTenantId.set(null);
+  }
+
+  formatFeatures(features: string[]): string {
+    if (!features || features.length === 0) return '—';
+    return features.join(' · ');
+  }
+
+  // Audit action triggers
+  promptSuspend(tenant: PlatformTenantRecord) {
+    this.closeMenus();
+    this.selectedTenantForAction.set(tenant);
+    this.auditModalTitle.set(`Suspend Tenant: ${tenant.name}`);
+    this.auditModalDescription.set(
+      `Suspending will immediately disable ${tenant.name}'s public website, member portal, and staff access. Staff will be greeted with a platform suspension notice.`
+    );
+    this.auditModalAction.set('suspend');
+    this.auditModalIsDangerous.set(true);
+    this.auditModalRequiresStepUp.set(true);
+    this.auditModalOpen.set(true);
+  }
+
+  promptReactivate(tenant: PlatformTenantRecord) {
+    this.closeMenus();
+    this.selectedTenantForAction.set(tenant);
+    this.auditModalTitle.set(`Reactivate Tenant: ${tenant.name}`);
+    this.auditModalDescription.set(
+      `Reactivating will immediately restore ${tenant.name}'s public website, customer booking/dining ordering, and staff dashboard.`
+    );
+    this.auditModalAction.set('reactivate');
+    this.auditModalIsDangerous.set(false);
+    this.auditModalRequiresStepUp.set(false);
+    this.auditModalOpen.set(true);
+  }
+
+  handleAuditSubmit(req: AuditActionRequest) {
+    const tenant = this.selectedTenantForAction();
+    if (!tenant) return;
+
+    if (this.auditModalAction() === 'suspend') {
+      if (req.stepUpPassword) {
+        const ok = this.authService.verifyStepUp(req.stepUpPassword);
+        if (!ok) {
+          alert('Invalid operator password for step-up authentication.');
+          return;
+        }
+      }
+      this.dataService.updateTenantStatus(tenant.id, 'suspended', req.reason);
+    } else if (this.auditModalAction() === 'reactivate') {
+      this.dataService.updateTenantStatus(tenant.id, 'active', req.reason);
+    }
+
+    this.auditModalOpen.set(false);
+    this.selectedTenantForAction.set(null);
+  }
+
+  openChangePlan(tenant: PlatformTenantRecord) {
+    this.closeMenus();
+    this.selectedTenantForAction.set(tenant);
+    this.targetPlan.set(tenant.plan);
+    this.planReason.set('');
+    this.planModalOpen.set(true);
+  }
+
+  savePlanChange() {
+    const tenant = this.selectedTenantForAction();
+    if (!tenant || !this.planReason().trim()) return;
+
+    this.dataService.updateTenantPlan(tenant.id, this.targetPlan(), this.planReason().trim());
+    this.planModalOpen.set(false);
+    this.selectedTenantForAction.set(null);
+  }
+
+  openFeaturesModal(tenant: PlatformTenantRecord) {
+    this.closeMenus();
+    this.selectedTenantForAction.set(tenant);
+    this.selectedFeatures.set([...tenant.features]);
+    this.featureReason.set('');
+    this.featuresModalOpen.set(true);
+  }
+
+  toggleFeatureItem(feature: string) {
+    const current = this.selectedFeatures();
+    if (current.includes(feature)) {
+      this.selectedFeatures.set(current.filter((f) => f !== feature));
+    } else {
+      this.selectedFeatures.set([...current, feature]);
+    }
+  }
+
+  saveFeaturesChange() {
+    const tenant = this.selectedTenantForAction();
+    if (!tenant || !this.featureReason().trim()) return;
+
+    this.dataService.updateTenantFeatures(tenant.id, this.selectedFeatures(), this.featureReason().trim());
+    this.featuresModalOpen.set(false);
+    this.selectedTenantForAction.set(null);
+  }
+
+  viewTenantWebsite(tenant: PlatformTenantRecord) {
+    this.closeMenus();
+    window.open(`https://${tenant.subdomain}`, '_blank');
+  }
+}

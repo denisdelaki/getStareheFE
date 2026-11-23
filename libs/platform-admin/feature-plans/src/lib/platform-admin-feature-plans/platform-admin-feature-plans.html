@@ -1,1 +1,167 @@
-<p>PlatformAdminFeaturePlans works!</p>
+<div class="space-y-8 max-w-6xl mx-auto">
+  <!-- Header -->
+  <header class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div>
+      <h1 class="font-serif text-3xl md:text-4xl text-[#1C1C1E] tracking-tight">
+        Plans & billing administration.
+      </h1>
+      <p class="text-xs text-[#737373] mt-2">
+        Platform billing engine · Recurring subscriptions · Multi-currency rate schedules
+      </p>
+    </div>
+  </header>
+
+  <!-- 4 KPI Cards -->
+  <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Subscription KPIs">
+    <lib-platform-kpi-card
+      label="MONTHLY RECURRING"
+      [value]="overview().mrrDisplay"
+      [delta]="overview().mrrDelta"
+      [deltaPositive]="true"
+    />
+    <lib-platform-kpi-card
+      label="ACTIVE SUBSCRIPTIONS"
+      [value]="'' + tenants().length"
+      sublabel="100% collection rate"
+    />
+    <lib-platform-kpi-card
+      label="AVERAGE REVENUE / TENANT"
+      value="KES 52,500"
+      sublabel="Across 3 tiers"
+    />
+    <lib-platform-kpi-card
+      label="ACCOUNTS IN ARREARS"
+      value="0"
+      sublabel="Zero past-due invoices"
+    />
+  </section>
+
+  <!-- Plan Tiers Breakdown -->
+  <section class="space-y-4">
+    <h3 class="text-sm font-semibold text-[#1C1C1E] uppercase tracking-wider">
+      Active Subscription Tiers
+    </h3>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      @for (p of plans(); track p.id) {
+        <div class="bg-white rounded-2xl border border-[#E8E5DF] p-6 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col justify-between space-y-5">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-[#737373] uppercase tracking-wider">{{ p.name }}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#FAF8F5] border border-[#E8E5DF] text-[#1C1C1E]">
+                {{ getTenantCountForPlan(p.name) }} tenants
+              </span>
+            </div>
+
+            <div class="mt-3 text-2xl font-normal text-[#1C1C1E]">
+              {{ p.priceMonthlyFormatted }}
+              <span class="text-xs text-[#737373]">/mo</span>
+            </div>
+
+            <p class="text-xs text-[#737373] mt-2 leading-relaxed">
+              {{ p.description }}
+            </p>
+
+            <div class="mt-4 pt-3 border-t border-[#F0EFEB] space-y-2">
+              <span class="text-[11px] font-semibold text-[#737373] uppercase tracking-wider block">Included Modules</span>
+              @for (f of p.includedFeatures; track f) {
+                <div class="flex items-center gap-2 text-xs text-[#1C1C1E]">
+                  <span class="text-emerald-600 font-bold">✓</span>
+                  <span>{{ f }}</span>
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-[#F0EFEB] text-[11px] text-[#737373]">
+            Accommodates both full-service hotels and dining-only establishments.
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- Tenant Subscriptions Table -->
+  <section class="bg-white rounded-2xl border border-[#E8E5DF] shadow-[0_1px_3px_rgba(0,0,0,0.02)] overflow-hidden space-y-4 p-6">
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <div>
+        <h3 class="text-sm font-semibold text-[#1C1C1E] uppercase tracking-wider">
+          Tenant Subscription Ledger
+        </h3>
+        <p class="text-xs text-[#737373] mt-0.5">
+          Audit tier assignments and billing cycles per property.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <input
+          type="text"
+          [(ngModel)]="planSearch"
+          placeholder="Filter by property or email..."
+          class="text-xs px-3 py-1.5 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] text-[#1C1C1E] focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
+        />
+        <select
+          [(ngModel)]="selectedPlanFilter"
+          class="text-xs px-3 py-1.5 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] text-[#1C1C1E] focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
+        >
+          <option value="all">All plans</option>
+          <option value="starter">Starter</option>
+          <option value="growth">Growth</option>
+          <option value="luxury">Luxury</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="border-b border-[#E8E5DF] text-[11px] font-semibold tracking-[0.1em] text-[#737373] uppercase bg-[#FAF8F5]/60">
+            <th class="py-3 px-4 font-semibold">PROPERTY</th>
+            <th class="py-3 px-4 font-semibold">TIER & AMOUNT</th>
+            <th class="py-3 px-4 font-semibold">BILLING CONTACT</th>
+            <th class="py-3 px-4 font-semibold">STATUS</th>
+            <th class="py-3 px-4 text-right font-semibold">ACTION</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#F0EFEB] text-xs text-[#1C1C1E]">
+          @for (tenant of filteredSubscriptions(); track tenant.id) {
+            <tr class="hover:bg-[#FAF8F5]/50 transition-colors">
+              <td class="py-3.5 px-4">
+                <div class="font-medium text-[#1C1C1E]">{{ tenant.name }}</div>
+                <div class="text-[11px] text-[#737373]">{{ tenant.subdomain }}</div>
+              </td>
+              <td class="py-3.5 px-4 font-mono">
+                <span class="font-medium">{{ tenant.planPriceDisplay }}</span>
+              </td>
+              <td class="py-3.5 px-4 text-[#525252]">
+                {{ tenant.ownerEmail }}
+              </td>
+              <td class="py-3.5 px-4">
+                <lib-platform-status-badge [status]="tenant.status" />
+              </td>
+              <td class="py-3.5 px-4 text-right">
+                <button
+                  type="button"
+                  (click)="openChangePlan(tenant)"
+                  class="px-3 py-1 text-xs rounded-lg border border-[#E8E5DF] hover:bg-[#FAF8F5] transition-colors"
+                >
+                  Modify Tier
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<!-- Plan Change Modal -->
+<lib-platform-audit-modal
+  [isOpen]="auditModalOpen()"
+  [title]="'Change Plan Tier: ' + selectedTenant()?.name"
+  [description]="'Adjusting the plan tier recalculates features and recurring billing invoices immediately.'"
+  confirmLabel="Confirm Plan Upgrade/Downgrade"
+  (cancel)="auditModalOpen.set(false)"
+  (submitAction)="handleAuditSubmit($event)"
+/>

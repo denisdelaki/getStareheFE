@@ -1,0 +1,676 @@
+<div class="space-y-8 max-w-4xl mx-auto pb-16">
+  <!-- Top Header Matching Figma Frame 2 -->
+  <header>
+    <h1 class="font-serif text-3xl md:text-4xl text-[#1C1C1E] tracking-tight">
+      Welcome a new kind of escape.
+    </h1>
+    <p class="text-xs text-[#737373] mt-2">
+      @if (isDiningEstablishment()) {
+        Restaurant onboarding · Step {{ currentStep() }} of 4:
+        @if (currentStep() === 1) { Property details }
+        @else if (currentStep() === 2) { Brand & styling }
+        @else if (currentStep() === 3) { Plan & capabilities }
+        @else { Review & Launch }
+      } @else {
+        Hotel onboarding · Step {{ currentStep() }} of 4:
+        @if (currentStep() === 1) { Property details }
+        @else if (currentStep() === 2) { Brand & styling }
+        @else if (currentStep() === 3) { Plan & features }
+        @else { Review & Launch }
+      }
+    </p>
+  </header>
+
+  <!-- 4-Step Stepper -->
+  <lib-platform-stepper
+    [currentStep]="currentStep()"
+    [maxReachableStep]="maxReachableStep()"
+    (stepChange)="goToStep($event)"
+  />
+
+  <!-- STEP 1: PROPERTY DETAILS (Matches Figma Frame 2 Exactly) -->
+  @if (currentStep() === 1) {
+    <section class="bg-white rounded-2xl border border-[#E8E5DF] p-6 md:p-8 shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Hotel name -->
+        <div class="space-y-2">
+          <label class="block text-xs font-medium text-[#1C1C1E]">
+            @if (isDiningEstablishment()) { Establishment name } @else { Hotel name }
+          </label>
+          <input
+            type="text"
+            [ngModel]="hotelName()"
+            (ngModelChange)="hotelName.set($event)"
+            placeholder="e.g. Acacia House"
+            class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] text-[#1C1C1E] focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
+          />
+        </div>
+
+        <!-- Property type -->
+        <div class="space-y-2">
+          <label class="block text-xs font-medium text-[#1C1C1E]">
+            Property type
+          </label>
+          <select
+            [ngModel]="propertyType()"
+            (ngModelChange)="onPropertyTypeChange($event)"
+            class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] text-[#1C1C1E] focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
+          >
+            <optgroup label="Lodging & Hotels">
+              <option value="Boutique hotel">Boutique hotel</option>
+              <option value="Safari lodge">Safari lodge</option>
+              <option value="Luxury resort">Luxury resort</option>
+            </optgroup>
+            <optgroup label="Food & Beverage Only (No rooms)">
+              <option value="Restaurant & Bar">Restaurant & Bar</option>
+              <option value="Cafe / Bistro">Cafe / Bistro</option>
+              <option value="Fine dining">Fine dining</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <!-- Country -->
+        <div class="space-y-2">
+          <label class="block text-xs font-medium text-[#1C1C1E]">
+            Country
+          </label>
+          <select
+            [ngModel]="country()"
+            (ngModelChange)="country.set($event)"
+            class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] text-[#1C1C1E] focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
+          >
+            <option value="Kenya">Kenya</option>
+            <option value="Tanzania">Tanzania</option>
+            <option value="Uganda">Uganda</option>
+            <option value="Rwanda">Rwanda</option>
+          </select>
+        </div>
+
+        <!-- Number of rooms -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-medium text-[#1C1C1E]">
+              Number of rooms
+            </label>
+            @if (isDiningEstablishment()) {
+              <span class="text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                Dining only · 0 rooms
+              </span>
+            }
+          </div>
+          <input
+            type="number"
+            [disabled]="isDiningEstablishment()"
+            [ngModel]="numberOfRooms()"
+            (ngModelChange)="numberOfRooms.set(+$event)"
+            [placeholder]="isDiningEstablishment() ? '0 (No rooms)' : '12'"
+            class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] text-[#1C1C1E] focus:outline-none focus:ring-1 focus:ring-[#1C1C1E] disabled:opacity-60 disabled:cursor-not-allowed"
+          />
+        </div>
+
+        <!-- Owner email (full width) -->
+        <div class="space-y-2 md:col-span-2">
+          <label class="block text-xs font-medium text-[#1C1C1E]">
+            Owner email
+          </label>
+          <input
+            type="email"
+            [ngModel]="ownerEmail()"
+            (ngModelChange)="ownerEmail.set($event)"
+            placeholder="hello@acaciahouse.com"
+            class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] text-[#1C1C1E] focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
+          />
+        </div>
+
+        <!-- Subdomain (full width) -->
+        <div class="space-y-2 md:col-span-2">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-medium text-[#1C1C1E]">
+              Subdomain
+            </label>
+            @if (subdomainChecking()) {
+              <span class="text-[11px] text-[#737373]">Checking availability...</span>
+            } @else if (subdomainAvailable() && subdomain().length >= 3) {
+              <span class="text-[11px] text-emerald-600 font-medium">✓ Subdomain available</span>
+            } @else if (subdomainError()) {
+              <span class="text-[11px] text-rose-600 font-medium">{{ subdomainError() }}</span>
+            }
+          </div>
+
+          <div class="relative flex items-center">
+            <input
+              type="text"
+              [ngModel]="subdomain()"
+              (ngModelChange)="onSubdomainChange($event)"
+              placeholder="acacia"
+              class="w-full text-xs pl-3.5 pr-36 py-2.5 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] text-[#1C1C1E] focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
+            />
+            <span class="absolute right-3.5 text-xs text-[#737373] pointer-events-none select-none font-mono">
+              .getstarehe.com
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Food & Drink Only Accommodation Helper Box -->
+      <div class="p-4 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5]/80 flex items-start justify-between gap-4">
+        <div>
+          <span class="text-xs font-medium text-[#1C1C1E] block">
+            Is this property a restaurant or food & drink establishment only?
+          </span>
+          <p class="text-[11px] text-[#737373] mt-0.5">
+            Restaurants, bistros, and bars without overnight guest rooms do not need room management. Selecting this configures kitchen orders, POS menu items, and dining tables.
+          </p>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+          <input
+            type="checkbox"
+            [checked]="isDiningOnly()"
+            (change)="toggleDiningOnly($any($event.target).checked)"
+            class="sr-only peer"
+          />
+          <div class="w-9 h-5 bg-[#E8E5DF] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-[#E8E5DF] after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#1C1C1E]"></div>
+        </label>
+      </div>
+
+      <!-- Pricing footer matching Figma Frame 2 -->
+      <div class="pt-2 text-xs text-[#737373]">
+        Starter KES 18,000/mo · Growth KES 38,000/mo · Luxury KES 65,000/mo
+      </div>
+
+      <!-- Action buttons -->
+      <div class="flex items-center justify-between pt-4 border-t border-[#F0EFEB]">
+        <button
+          type="button"
+          (click)="saveDraft()"
+          class="px-4 py-2.5 text-xs font-medium rounded-xl border border-[#E8E5DF] bg-white text-[#1C1C1E] hover:bg-[#FAF8F5] transition-colors shadow-sm"
+        >
+          Save onboarding
+        </button>
+        <button
+          type="button"
+          (click)="goToStep(2)"
+          [disabled]="!hotelName().trim() || !subdomainAvailable() || subdomain().length < 3"
+          class="px-5 py-2.5 text-xs font-medium rounded-xl bg-[#1C1C1E] text-white hover:bg-black transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          Continue to brand →
+        </button>
+      </div>
+    </section>
+  }
+
+  <!-- STEP 2: BRAND & STYLING -->
+  @if (currentStep() === 2) {
+    <section class="bg-white rounded-2xl border border-[#E8E5DF] p-6 md:p-8 shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <!-- Controls Left -->
+        <div class="space-y-5">
+          <div>
+            <h3 class="text-sm font-semibold text-[#1C1C1E] uppercase tracking-wider">
+              Brand Studio Tokens
+            </h3>
+            <p class="text-xs text-[#737373] mt-1">
+              Configure the visual identity for {{ hotelName() }}'s public website, menus, and booking/ordering portals.
+            </p>
+          </div>
+
+          <!-- Primary color -->
+          <div class="space-y-1.5">
+            <label class="block text-xs font-medium text-[#1C1C1E]">Primary Color</label>
+            <div class="flex items-center gap-3">
+              <input
+                type="color"
+                [ngModel]="primaryColor()"
+                (ngModelChange)="primaryColor.set($event)"
+                class="w-10 h-10 rounded-lg border border-[#E8E5DF] p-1 cursor-pointer bg-transparent"
+              />
+              <input
+                type="text"
+                [ngModel]="primaryColor()"
+                (ngModelChange)="primaryColor.set($event)"
+                class="text-xs px-3 py-2 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] font-mono text-[#1C1C1E] w-32"
+              />
+            </div>
+          </div>
+
+          <!-- Accent color -->
+          <div class="space-y-1.5">
+            <label class="block text-xs font-medium text-[#1C1C1E]">Accent Gold / Secondary</label>
+            <div class="flex items-center gap-3">
+              <input
+                type="color"
+                [ngModel]="accentColor()"
+                (ngModelChange)="accentColor.set($event)"
+                class="w-10 h-10 rounded-lg border border-[#E8E5DF] p-1 cursor-pointer bg-transparent"
+              />
+              <input
+                type="text"
+                [ngModel]="accentColor()"
+                (ngModelChange)="accentColor.set($event)"
+                class="text-xs px-3 py-2 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] font-mono text-[#1C1C1E] w-32"
+              />
+            </div>
+          </div>
+
+          <!-- Headline font -->
+          <div class="space-y-1.5">
+            <label class="block text-xs font-medium text-[#1C1C1E]">Headline Font</label>
+            <select
+              [ngModel]="headlineFont()"
+              (ngModelChange)="headlineFont.set($event)"
+              class="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] text-[#1C1C1E]"
+            >
+              <option value="Playfair Display">Playfair Display (Serif)</option>
+              <option value="Cormorant Garamond">Cormorant Garamond (Editorial Serif)</option>
+              <option value="Cinzel">Cinzel (Classical Luxury)</option>
+              <option value="Inter">Inter (Clean Modern Sans)</option>
+            </select>
+          </div>
+
+          <!-- Body font -->
+          <div class="space-y-1.5">
+            <label class="block text-xs font-medium text-[#1C1C1E]">Body Font</label>
+            <select
+              [ngModel]="bodyFont()"
+              (ngModelChange)="bodyFont.set($event)"
+              class="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] text-[#1C1C1E]"
+            >
+              <option value="Inter">Inter</option>
+              <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
+              <option value="Outfit">Outfit</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Live Preview Card Right -->
+        <div class="bg-[#FAF8F5] rounded-2xl border border-[#E8E5DF] p-6 flex flex-col justify-between">
+          <div class="space-y-4">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-[#737373] block">
+              Website Card Preview
+            </span>
+            <div class="bg-white rounded-xl border border-[#E8E5DF] overflow-hidden shadow-sm">
+              <div class="h-32 bg-[#E8E5DF] relative flex items-center justify-center text-[#737373] text-xs">
+                <span>[ Hero Image Cover ]</span>
+                <span class="absolute top-2 right-2 px-2 py-0.5 rounded text-[10px] font-medium text-white" [style.backgroundColor]="primaryColor()">
+                  {{ propertyType() }}
+                </span>
+              </div>
+              <div class="p-4 space-y-2">
+                <h4 class="text-base text-[#1C1C1E]" [style.fontFamily]="headlineFont()">
+                  {{ hotelName() }}
+                </h4>
+                <p class="text-xs text-[#737373]" [style.fontFamily]="bodyFont()">
+                  @if (isDiningEstablishment()) {
+                    Authentic dining and hospitality in {{ country() }}.
+                  } @else {
+                    Coastal luxury sanctuary in {{ country() }} with {{ numberOfRooms() }} private suites.
+                  }
+                </p>
+                <div class="pt-2 flex items-center justify-between text-xs border-t border-[#F0EFEB]">
+                  <span class="text-[#737373]">{{ fullDomain() }}</span>
+                  <button
+                    type="button"
+                    class="px-3 py-1 rounded-lg text-white text-xs font-medium"
+                    [style.backgroundColor]="primaryColor()"
+                  >
+                    @if (isDiningEstablishment()) { Order table } @else { Reserve a stay }
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-[#737373] mt-4">
+            Custom brand tokens will be exported to tenant configuration and enforced across public-site and member-portal.
+          </p>
+        </div>
+      </div>
+
+      <!-- Action buttons -->
+      <div class="flex items-center justify-between pt-4 border-t border-[#F0EFEB]">
+        <button
+          type="button"
+          (click)="goToStep(1)"
+          class="px-4 py-2.5 text-xs font-medium rounded-xl border border-[#E8E5DF] bg-white text-[#1C1C1E] hover:bg-[#FAF8F5]"
+        >
+          ← Back to property
+        </button>
+        <button
+          type="button"
+          (click)="goToStep(3)"
+          class="px-5 py-2.5 text-xs font-medium rounded-xl bg-[#1C1C1E] text-white hover:bg-black"
+        >
+          Continue to plan & features →
+        </button>
+      </div>
+    </section>
+  }
+
+  <!-- STEP 3: PLAN & FEATURES -->
+  @if (currentStep() === 3) {
+    <section class="bg-white rounded-2xl border border-[#E8E5DF] p-6 md:p-8 shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-8">
+      <div>
+        <h3 class="text-sm font-semibold text-[#1C1C1E] uppercase tracking-wider">
+          Select Subscription Plan
+        </h3>
+        <p class="text-xs text-[#737373] mt-1">
+          Choose the billing tier for {{ hotelName() }}.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+          <!-- Starter Plan -->
+          <div
+            (click)="selectedPlan.set('Starter')"
+            class="p-5 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between"
+            [class.border-[#1C1C1E]]="selectedPlan() === 'Starter'"
+            [class.bg-[#FAF8F5]]="selectedPlan() === 'Starter'"
+            [class.shadow-md]="selectedPlan() === 'Starter'"
+            [class.border-[#E8E5DF]]="selectedPlan() !== 'Starter'"
+          >
+            <div>
+              <span class="text-xs font-semibold text-[#737373] uppercase tracking-wider block">Starter</span>
+              <div class="mt-2 text-xl font-normal text-[#1C1C1E]">KES 18,000<span class="text-xs text-[#737373]">/mo</span></div>
+              <p class="text-xs text-[#737373] mt-2 leading-relaxed">
+                Essential operations for boutique spaces and cafes.
+              </p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-[#E8E5DF] text-[11px] text-[#525252]">
+              Up to 15 rooms or 50 dining tables
+            </div>
+          </div>
+
+          <!-- Growth Plan -->
+          <div
+            (click)="selectedPlan.set('Growth')"
+            class="p-5 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between"
+            [class.border-[#1C1C1E]]="selectedPlan() === 'Growth'"
+            [class.bg-[#FAF8F5]]="selectedPlan() === 'Growth'"
+            [class.shadow-md]="selectedPlan() === 'Growth'"
+            [class.border-[#E8E5DF]]="selectedPlan() !== 'Growth'"
+          >
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-[#737373] uppercase tracking-wider block">Growth</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#1C1C1E] text-white">Popular</span>
+              </div>
+              <div class="mt-2 text-xl font-normal text-[#1C1C1E]">KES 38,000<span class="text-xs text-[#737373]">/mo</span></div>
+              <p class="text-xs text-[#737373] mt-2 leading-relaxed">
+                Full dining kitchen orders, CRM, and guest management.
+              </p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-[#E8E5DF] text-[11px] text-[#525252]">
+              Up to 40 rooms or multi-outlet dining
+            </div>
+          </div>
+
+          <!-- Luxury Plan -->
+          <div
+            (click)="selectedPlan.set('Luxury')"
+            class="p-5 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between"
+            [class.border-[#1C1C1E]]="selectedPlan() === 'Luxury'"
+            [class.bg-[#FAF8F5]]="selectedPlan() === 'Luxury'"
+            [class.shadow-md]="selectedPlan() === 'Luxury'"
+            [class.border-[#E8E5DF]]="selectedPlan() !== 'Luxury'"
+          >
+            <div>
+              <span class="text-xs font-semibold text-[#737373] uppercase tracking-wider block">Luxury</span>
+              <div class="mt-2 text-xl font-normal text-[#1C1C1E]">KES 65,000<span class="text-xs text-[#737373]">/mo</span></div>
+              <p class="text-xs text-[#737373] mt-2 leading-relaxed">
+                Dedicated AI Concierge, VIP guest CRM, and custom domains.
+              </p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-[#E8E5DF] text-[11px] text-[#525252]">
+              Unlimited scale & 24/7 dedicated support
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feature Capabilities Matrix -->
+      <div class="space-y-4 pt-4 border-t border-[#F0EFEB]">
+        <h3 class="text-sm font-semibold text-[#1C1C1E] uppercase tracking-wider">
+          Enabled Capabilities & Modules
+        </h3>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- Room Bookings -->
+          <label
+            class="flex items-start gap-3 p-3.5 rounded-xl border border-[#E8E5DF] transition-colors"
+            [class.opacity-50]="isDiningEstablishment()"
+            [class.cursor-not-allowed]="isDiningEstablishment()"
+            [class.cursor-pointer]="!isDiningEstablishment()"
+          >
+            <input
+              type="checkbox"
+              [disabled]="isDiningEstablishment()"
+              [checked]="!isDiningEstablishment() && featureBookings()"
+              (change)="featureBookings.set($any($event.target).checked)"
+              class="mt-0.5 rounded border-[#E8E5DF] text-[#1C1C1E] focus:ring-[#1C1C1E]"
+            />
+            <div>
+              <span class="text-xs font-medium text-[#1C1C1E] block">Room Bookings & Stay Calendar</span>
+              <span class="text-[11px] text-[#737373] block mt-0.5">
+                @if (isDiningEstablishment()) {
+                  <span class="text-amber-800 font-medium">Disabled for dining-only properties</span>
+                } @else {
+                  Nightly rates, room inventory, arrivals & departures
+                }
+              </span>
+            </div>
+          </label>
+
+          <!-- Dining / Kitchen Orders -->
+          <label class="flex items-start gap-3 p-3.5 rounded-xl border border-[#E8E5DF] cursor-pointer hover:bg-[#FAF8F5]">
+            <input
+              type="checkbox"
+              [checked]="featureDining()"
+              (change)="featureDining.set($any($event.target).checked)"
+              class="mt-0.5 rounded border-[#E8E5DF] text-[#1C1C1E] focus:ring-[#1C1C1E]"
+            />
+            <div>
+              <span class="text-xs font-medium text-[#1C1C1E] block">Dining & Kitchen Workspace</span>
+              <span class="text-[11px] text-[#737373] block mt-0.5">
+                Order fulfillment kanban, digital menu catalog, and table orders
+              </span>
+            </div>
+          </label>
+
+          <!-- Guest CRM -->
+          <label class="flex items-start gap-3 p-3.5 rounded-xl border border-[#E8E5DF] cursor-pointer hover:bg-[#FAF8F5]">
+            <input
+              type="checkbox"
+              [checked]="featureCrm()"
+              (change)="featureCrm.set($any($event.target).checked)"
+              class="mt-0.5 rounded border-[#E8E5DF] text-[#1C1C1E] focus:ring-[#1C1C1E]"
+            />
+            <div>
+              <span class="text-xs font-medium text-[#1C1C1E] block">Guest Profiles & CRM</span>
+              <span class="text-[11px] text-[#737373] block mt-0.5">
+                Dining preferences, allergen history, and loyalty tracking
+              </span>
+            </div>
+          </label>
+
+          <!-- AI Concierge -->
+          <label class="flex items-start gap-3 p-3.5 rounded-xl border border-[#E8E5DF] cursor-pointer hover:bg-[#FAF8F5]">
+            <input
+              type="checkbox"
+              [checked]="featureAi()"
+              (change)="featureAi.set($any($event.target).checked)"
+              class="mt-0.5 rounded border-[#E8E5DF] text-[#1C1C1E] focus:ring-[#1C1C1E]"
+            />
+            <div>
+              <span class="text-xs font-medium text-[#1C1C1E] block">AI Guest Concierge</span>
+              <span class="text-[11px] text-[#737373] block mt-0.5">
+                Automated guest inquiry responses and interactive recommendations
+              </span>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Action buttons -->
+      <div class="flex items-center justify-between pt-4 border-t border-[#F0EFEB]">
+        <button
+          type="button"
+          (click)="goToStep(2)"
+          class="px-4 py-2.5 text-xs font-medium rounded-xl border border-[#E8E5DF] bg-white text-[#1C1C1E] hover:bg-[#FAF8F5]"
+        >
+          ← Back to brand
+        </button>
+        <button
+          type="button"
+          (click)="goToStep(4)"
+          class="px-5 py-2.5 text-xs font-medium rounded-xl bg-[#1C1C1E] text-white hover:bg-black"
+        >
+          Review & Go live →
+        </button>
+      </div>
+    </section>
+  }
+
+  <!-- STEP 4: GO LIVE & PROVISIONING SAGA -->
+  @if (currentStep() === 4) {
+    <section class="bg-white rounded-2xl border border-[#E8E5DF] p-6 md:p-8 shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-6">
+      @if (!isProvisioned()) {
+        <div>
+          <h3 class="text-sm font-semibold text-[#1C1C1E] uppercase tracking-wider">
+            Review Configuration & Launch Tenant
+          </h3>
+          <p class="text-xs text-[#737373] mt-1">
+            Confirm setup details before executing the cross-tenant provisioning saga.
+          </p>
+        </div>
+
+        <!-- Summary Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 p-5 rounded-2xl border border-[#E8E5DF] bg-[#FAF8F5]">
+          <div>
+            <span class="text-[11px] font-semibold text-[#737373] uppercase tracking-wider block">Property Name</span>
+            <span class="text-sm font-medium text-[#1C1C1E] block mt-1">{{ hotelName() }}</span>
+          </div>
+
+          <div>
+            <span class="text-[11px] font-semibold text-[#737373] uppercase tracking-wider block">Property Category</span>
+            <span class="text-sm font-medium text-[#1C1C1E] block mt-1">
+              {{ propertyType() }}
+              @if (isDiningEstablishment()) {
+                <span class="ml-1 text-xs text-amber-800">(Dining only)</span>
+              }
+            </span>
+          </div>
+
+          <div>
+            <span class="text-[11px] font-semibold text-[#737373] uppercase tracking-wider block">Domain / Routing</span>
+            <span class="text-xs font-mono text-[#1C1C1E] block mt-1">{{ fullDomain() }}</span>
+          </div>
+
+          <div>
+            <span class="text-[11px] font-semibold text-[#737373] uppercase tracking-wider block">Selected Plan</span>
+            <span class="text-sm font-medium text-[#1C1C1E] block mt-1">{{ selectedPlan() }} Tier</span>
+          </div>
+
+          <div>
+            <span class="text-[11px] font-semibold text-[#737373] uppercase tracking-wider block">Capacity / Inventory</span>
+            <span class="text-sm text-[#1C1C1E] block mt-1">
+              @if (isDiningEstablishment()) {
+                Dining only · No guest rooms
+              } @else {
+                {{ numberOfRooms() }} guest rooms
+              }
+            </span>
+          </div>
+
+          <div>
+            <span class="text-[11px] font-semibold text-[#737373] uppercase tracking-wider block">Enabled Modules</span>
+            <span class="text-xs text-[#1C1C1E] block mt-1">
+              {{ buildFeaturesList().join(' · ') }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Provisioning Saga Stepper / Progress when running -->
+        @if (isProvisioning()) {
+          <div class="space-y-3 p-5 rounded-2xl border border-[#E8E5DF] bg-[#FAF8F5]/80">
+            <span class="text-xs font-medium text-[#1C1C1E] block mb-2">
+              Executing Tenant Provisioning Saga...
+            </span>
+            @for (step of sagaSteps(); track step.label) {
+              <div class="flex items-center gap-3 text-xs">
+                @if (step.done) {
+                  <span class="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px]">✓</span>
+                  <span class="text-emerald-700 font-medium">{{ step.label }}</span>
+                } @else if (step.active) {
+                  <span class="w-4 h-4 rounded-full border-2 border-[#1C1C1E] border-t-transparent animate-spin"></span>
+                  <span class="text-[#1C1C1E] font-medium">{{ step.label }}</span>
+                } @else {
+                  <span class="w-4 h-4 rounded-full bg-[#E8E5DF] text-[#737373] flex items-center justify-center text-[10px]">○</span>
+                  <span class="text-[#737373]">{{ step.label }}</span>
+                }
+              </div>
+            }
+          </div>
+        }
+
+        <!-- Action buttons -->
+        <div class="flex items-center justify-between pt-4 border-t border-[#F0EFEB]">
+          <button
+            type="button"
+            (click)="goToStep(3)"
+            [disabled]="isProvisioning()"
+            class="px-4 py-2.5 text-xs font-medium rounded-xl border border-[#E8E5DF] bg-white text-[#1C1C1E] hover:bg-[#FAF8F5] disabled:opacity-50"
+          >
+            ← Back to plan
+          </button>
+          <button
+            type="button"
+            (click)="runProvisioningSaga()"
+            [disabled]="isProvisioning()"
+            class="px-6 py-2.5 text-xs font-medium rounded-xl bg-emerald-700 text-white hover:bg-emerald-800 transition-colors shadow-sm disabled:opacity-50 flex items-center gap-2"
+          >
+            @if (isProvisioning()) {
+              <span>Provisioning tenant...</span>
+            } @else {
+              <span>Provision & Launch Tenant →</span>
+            }
+          </button>
+        </div>
+      } @else {
+        <!-- Provisioning Success Screen -->
+        <div class="text-center py-8 space-y-4">
+          <div class="w-14 h-14 bg-emerald-100 text-emerald-800 rounded-full flex items-center justify-center mx-auto text-2xl">
+            🎉
+          </div>
+          <h2 class="font-serif text-2xl text-[#1C1C1E] tracking-tight">
+            {{ hotelName() }} is Live on Starehe!
+          </h2>
+          <p class="text-xs text-[#737373] max-w-md mx-auto leading-relaxed">
+            Tenant provisioning saga has completed successfully. Data isolation, tenant branding, subdomain routing, and administrator credentials have been provisioned.
+          </p>
+
+          <div class="pt-4 flex flex-wrap items-center justify-center gap-3">
+            <a
+              routerLink="/"
+              class="px-4 py-2.5 text-xs font-medium rounded-xl bg-[#1C1C1E] text-white hover:bg-black transition-colors"
+            >
+              View in Tenants Table
+            </a>
+            <a
+              href="http://localhost:4202"
+              target="_blank"
+              class="px-4 py-2.5 text-xs font-medium rounded-xl border border-[#E8E5DF] bg-white text-[#1C1C1E] hover:bg-[#FAF8F5] transition-colors"
+            >
+              Open Hotel Admin (Port 4202) ↗
+            </a>
+            <a
+              href="http://localhost:4200"
+              target="_blank"
+              class="px-4 py-2.5 text-xs font-medium rounded-xl border border-[#E8E5DF] bg-white text-[#1C1C1E] hover:bg-[#FAF8F5] transition-colors"
+            >
+              Open Public Site (Port 4200) ↗
+            </a>
+          </div>
+        </div>
+      }
+    </section>
+  }
+</div>
