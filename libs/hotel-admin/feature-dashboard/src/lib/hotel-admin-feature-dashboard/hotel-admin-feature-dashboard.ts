@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AdminDataService } from '@org/hotel-admin-data-access';
+import { TerminologyService } from '@org/shared-tenant';
 import {
   ActivityFeedComponent,
   BarChartComponent,
@@ -24,6 +25,12 @@ import {
 })
 export class HotelAdminFeatureDashboard {
   private readonly adminData = inject(AdminDataService);
+  private readonly terminology = inject(TerminologyService);
 
   readonly overview = this.adminData.overview;
+
+  readonly overviewSubtitle = computed(() => `Friday, 13 November 2026 · ${this.terminology.overviewSubtitle()}`);
+  readonly arrivalsTitle = this.terminology.arrivalsSectionTitle;
+  readonly unitHeader = this.terminology.unitNounCapitalized;
+  readonly customerHeader = this.terminology.customerNounCapitalized;
 }

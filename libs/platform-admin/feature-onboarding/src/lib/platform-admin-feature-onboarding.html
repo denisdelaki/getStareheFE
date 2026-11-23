@@ -86,27 +86,54 @@
           </select>
         </div>
 
-        <!-- Number of rooms -->
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
+        <!-- Number of rooms or Tables/Capacity -->
+        @if (isDiningEstablishment()) {
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="block text-xs font-medium text-[#1C1C1E]">
+                Number of dining tables
+              </label>
+              <span class="text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                Dining venue
+              </span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <input
+                  type="number"
+                  [ngModel]="numberOfTables()"
+                  (ngModelChange)="numberOfTables.set(+$event)"
+                  placeholder="24 tables"
+                  class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] text-[#1C1C1E] focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
+                />
+                <span class="text-[10px] text-[#737373] mt-1 block">Tables</span>
+              </div>
+              <div>
+                <input
+                  type="number"
+                  [ngModel]="seatingCapacity()"
+                  (ngModelChange)="seatingCapacity.set(+$event)"
+                  placeholder="90 seats"
+                  class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] text-[#1C1C1E] focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
+                />
+                <span class="text-[10px] text-[#737373] mt-1 block">Total seating capacity</span>
+              </div>
+            </div>
+          </div>
+        } @else {
+          <div class="space-y-2">
             <label class="block text-xs font-medium text-[#1C1C1E]">
               Number of rooms
             </label>
-            @if (isDiningEstablishment()) {
-              <span class="text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
-                Dining only · 0 rooms
-              </span>
-            }
+            <input
+              type="number"
+              [ngModel]="numberOfRooms()"
+              (ngModelChange)="numberOfRooms.set(+$event)"
+              placeholder="12"
+              class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] text-[#1C1C1E] focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
+            />
           </div>
-          <input
-            type="number"
-            [disabled]="isDiningEstablishment()"
-            [ngModel]="numberOfRooms()"
-            (ngModelChange)="numberOfRooms.set(+$event)"
-            [placeholder]="isDiningEstablishment() ? '0 (No rooms)' : '12'"
-            class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] text-[#1C1C1E] focus:outline-none focus:ring-1 focus:ring-[#1C1C1E] disabled:opacity-60 disabled:cursor-not-allowed"
-          />
-        </div>
+        }
 
         <!-- Owner email (full width) -->
         <div class="space-y-2 md:col-span-2">
@@ -433,47 +460,135 @@
         </h3>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <!-- Room Bookings -->
-          <label
-            class="flex items-start gap-3 p-3.5 rounded-xl border border-[#E8E5DF] transition-colors"
-            [class.opacity-50]="isDiningEstablishment()"
-            [class.cursor-not-allowed]="isDiningEstablishment()"
-            [class.cursor-pointer]="!isDiningEstablishment()"
-          >
-            <input
-              type="checkbox"
-              [disabled]="isDiningEstablishment()"
-              [checked]="!isDiningEstablishment() && featureBookings()"
-              (change)="featureBookings.set($any($event.target).checked)"
-              class="mt-0.5 rounded border-[#E8E5DF] text-[#1C1C1E] focus:ring-[#1C1C1E]"
-            />
-            <div>
-              <span class="text-xs font-medium text-[#1C1C1E] block">Room Bookings & Stay Calendar</span>
-              <span class="text-[11px] text-[#737373] block mt-0.5">
-                @if (isDiningEstablishment()) {
-                  <span class="text-amber-800 font-medium">Disabled for dining-only properties</span>
-                } @else {
-                  Nightly rates, room inventory, arrivals & departures
-                }
-              </span>
-            </div>
-          </label>
+          @if (isDiningEstablishment()) {
+            <!-- Table Reservations -->
+            <label class="flex items-start gap-3 p-3.5 rounded-xl border border-[#E8E5DF] cursor-pointer hover:bg-[#FAF8F5]">
+              <input
+                type="checkbox"
+                [checked]="featureTableReservations()"
+                (change)="featureTableReservations.set($any($event.target).checked)"
+                class="mt-0.5 rounded border-[#E8E5DF] text-[#1C1C1E] focus:ring-[#1C1C1E]"
+              />
+              <div>
+                <span class="text-xs font-medium text-[#1C1C1E] block">Table Reservations & Floor Plan</span>
+                <span class="text-[11px] text-[#737373] block mt-0.5">
+                  Real-time seating sections, cover pacing, and deposit prepayments
+                </span>
+              </div>
+            </label>
 
-          <!-- Dining / Kitchen Orders -->
-          <label class="flex items-start gap-3 p-3.5 rounded-xl border border-[#E8E5DF] cursor-pointer hover:bg-[#FAF8F5]">
-            <input
-              type="checkbox"
-              [checked]="featureDining()"
-              (change)="featureDining.set($any($event.target).checked)"
-              class="mt-0.5 rounded border-[#E8E5DF] text-[#1C1C1E] focus:ring-[#1C1C1E]"
-            />
-            <div>
-              <span class="text-xs font-medium text-[#1C1C1E] block">Dining & Kitchen Workspace</span>
-              <span class="text-[11px] text-[#737373] block mt-0.5">
-                Order fulfillment kanban, digital menu catalog, and table orders
-              </span>
-            </div>
-          </label>
+            <!-- POS Quick Billing & Multi-Printer -->
+            <label class="flex items-start gap-3 p-3.5 rounded-xl border border-[#E8E5DF] cursor-pointer hover:bg-[#FAF8F5]">
+              <input
+                type="checkbox"
+                [checked]="featurePosBilling()"
+                (change)="featurePosBilling.set($any($event.target).checked)"
+                class="mt-0.5 rounded border-[#E8E5DF] text-[#1C1C1E] focus:ring-[#1C1C1E]"
+              />
+              <div>
+                <span class="text-xs font-medium text-[#1C1C1E] block">POS Quick Billing & Multi-Printer</span>
+                <span class="text-[11px] text-[#737373] block mt-0.5">
+                  Touch POS, bill splitting (2–4 ways), M-Pesa/Cash/Card & thermal tickets
+                </span>
+              </div>
+            </label>
+
+            <!-- Happy Hour & Combos -->
+            <label class="flex items-start gap-3 p-3.5 rounded-xl border border-[#E8E5DF] cursor-pointer hover:bg-[#FAF8F5]">
+              <input
+                type="checkbox"
+                [checked]="featureHappyHour()"
+                (change)="featureHappyHour.set($any($event.target).checked)"
+                class="mt-0.5 rounded border-[#E8E5DF] text-[#1C1C1E] focus:ring-[#1C1C1E]"
+              />
+              <div>
+                <span class="text-xs font-medium text-[#1C1C1E] block">Happy Hour Offers & Combos</span>
+                <span class="text-[11px] text-[#737373] block mt-0.5">
+                  Time-gated discounts, beverage specials, and curated combo platters
+                </span>
+              </div>
+            </label>
+
+            <!-- Dine-in QR Ordering -->
+            <label class="flex items-start gap-3 p-3.5 rounded-xl border border-[#E8E5DF] cursor-pointer hover:bg-[#FAF8F5]">
+              <input
+                type="checkbox"
+                [checked]="featureQrOrdering()"
+                (change)="featureQrOrdering.set($any($event.target).checked)"
+                class="mt-0.5 rounded border-[#E8E5DF] text-[#1C1C1E] focus:ring-[#1C1C1E]"
+              />
+              <div>
+                <span class="text-xs font-medium text-[#1C1C1E] block">Contactless Table QR Ordering</span>
+                <span class="text-[11px] text-[#737373] block mt-0.5">
+                  Scan QR code at table to view live digital menu and order directly
+                </span>
+              </div>
+            </label>
+
+            <!-- Kitchen Orders Kanban -->
+            <label class="flex items-start gap-3 p-3.5 rounded-xl border border-[#E8E5DF] cursor-pointer hover:bg-[#FAF8F5]">
+              <input
+                type="checkbox"
+                [checked]="featureDining()"
+                (change)="featureDining.set($any($event.target).checked)"
+                class="mt-0.5 rounded border-[#E8E5DF] text-[#1C1C1E] focus:ring-[#1C1C1E]"
+              />
+              <div>
+                <span class="text-xs font-medium text-[#1C1C1E] block">Kitchen & Bar Kanban Workspace</span>
+                <span class="text-[11px] text-[#737373] block mt-0.5">
+                  Live order routing by station (Kitchen, Bar, Grill)
+                </span>
+              </div>
+            </label>
+
+            <!-- Inventory & Stock Depletion -->
+            <label class="flex items-start gap-3 p-3.5 rounded-xl border border-[#E8E5DF] cursor-pointer hover:bg-[#FAF8F5]">
+              <input
+                type="checkbox"
+                [checked]="featureInventory()"
+                (change)="featureInventory.set($any($event.target).checked)"
+                class="mt-0.5 rounded border-[#E8E5DF] text-[#1C1C1E] focus:ring-[#1C1C1E]"
+              />
+              <div>
+                <span class="text-xs font-medium text-[#1C1C1E] block">Stock & Inventory Depletion</span>
+                <span class="text-[11px] text-[#737373] block mt-0.5">
+                  Recipe ingredient deduction, reorder threshold alerts, and waste tracking
+                </span>
+              </div>
+            </label>
+          } @else {
+            <!-- Room Bookings -->
+            <label class="flex items-start gap-3 p-3.5 rounded-xl border border-[#E8E5DF] cursor-pointer hover:bg-[#FAF8F5]">
+              <input
+                type="checkbox"
+                [checked]="featureBookings()"
+                (change)="featureBookings.set($any($event.target).checked)"
+                class="mt-0.5 rounded border-[#E8E5DF] text-[#1C1C1E] focus:ring-[#1C1C1E]"
+              />
+              <div>
+                <span class="text-xs font-medium text-[#1C1C1E] block">Room Bookings & Stay Calendar</span>
+                <span class="text-[11px] text-[#737373] block mt-0.5">
+                  Nightly rates, room inventory, arrivals & departures
+                </span>
+              </div>
+            </label>
+
+            <!-- Dining / Kitchen Orders -->
+            <label class="flex items-start gap-3 p-3.5 rounded-xl border border-[#E8E5DF] cursor-pointer hover:bg-[#FAF8F5]">
+              <input
+                type="checkbox"
+                [checked]="featureDining()"
+                (change)="featureDining.set($any($event.target).checked)"
+                class="mt-0.5 rounded border-[#E8E5DF] text-[#1C1C1E] focus:ring-[#1C1C1E]"
+              />
+              <div>
+                <span class="text-xs font-medium text-[#1C1C1E] block">Dining & Kitchen Workspace</span>
+                <span class="text-[11px] text-[#737373] block mt-0.5">
+                  Order fulfillment kanban, digital menu catalog, and room service
+                </span>
+              </div>
+            </label>
+          }
 
           <!-- Guest CRM -->
           <label class="flex items-start gap-3 p-3.5 rounded-xl border border-[#E8E5DF] cursor-pointer hover:bg-[#FAF8F5]">
@@ -573,7 +688,7 @@
             <span class="text-[11px] font-semibold text-[#737373] uppercase tracking-wider block">Capacity / Inventory</span>
             <span class="text-sm text-[#1C1C1E] block mt-1">
               @if (isDiningEstablishment()) {
-                Dining only · No guest rooms
+                {{ numberOfTables() }} dining tables · {{ seatingCapacity() }} seating capacity
               } @else {
                 {{ numberOfRooms() }} guest rooms
               }

@@ -10,11 +10,31 @@
     [content]="content.welcome"
   />
 
-  <!-- Rooms Section ("Room to unwind") -->
-  <app-rooms-section
-    [content]="content.rooms"
-    [rooms]="rooms()"
-  />
+  <!-- Rooms Section ("Room to unwind") or Dining Showcase for Dining Tenants -->
+  @if (capability.has('lodging')) {
+    <app-rooms-section
+      [content]="content.rooms"
+      [rooms]="rooms()"
+    />
+  } @else {
+    <section class="py-20 bg-surface border-y border-border">
+      <div class="max-w-content mx-auto px-6 sm:px-10 lg:px-16 text-center space-y-6">
+        <span class="text-xs font-sans uppercase tracking-[0.2em] text-muted">From Our Kitchen</span>
+        <h2 class="font-serif text-3xl sm:text-4xl text-ink">Coastal Flavors & Fresh Catch</h2>
+        <p class="max-w-xl mx-auto text-sm text-ink/70 leading-relaxed font-normal">
+          Explore our woodfired grills, fresh seafood from local fishermen, and signature cocktails crafted daily in {{ terminology.propertyNoun() }}.
+        </p>
+        <div class="pt-4 flex items-center justify-center gap-4">
+          <a routerLink="/dine" class="px-6 py-3 rounded-full bg-ink text-surface text-xs font-medium tracking-wide uppercase hover:opacity-90 transition">
+            View Digital Menu
+          </a>
+          <a routerLink="/dine" class="px-6 py-3 rounded-full border border-border text-ink text-xs font-medium tracking-wide uppercase hover:bg-page transition">
+            Reserve a Table
+          </a>
+        </div>
+      </div>
+    </section>
+  }
 
   <!-- Experiences Section (Deferred on Viewport) -->
   @defer (on viewport) {

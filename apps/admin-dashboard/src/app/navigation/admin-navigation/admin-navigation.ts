@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '@org/shared-auth';
-import { REGISTERED_TENANTS, TenantConfigService, TenantId } from '@org/shared-tenant';
+import { CapabilityService, REGISTERED_TENANTS, TenantConfigService, TenantId } from '@org/shared-tenant';
 
 interface NavItem {
   label: string;
@@ -23,6 +23,7 @@ interface NavItem {
 export class AdminNavigation {
   private readonly authService = inject(AuthService);
   private readonly tenantConfigService = inject(TenantConfigService);
+  private readonly capabilityService = inject(CapabilityService);
   private readonly router = inject(Router);
 
   readonly tenant = this.tenantConfigService.tenant;
@@ -44,6 +45,7 @@ export class AdminNavigation {
     const id = this.tenant().tenantId;
     if (id === 'tenant-starehe') return 'Diani, Kenya';
     if (id === 'tenant-mara') return 'Maasai Mara, Kenya';
+    if (id === 'tenant-swahili-grill') return 'Diani Beach, Kenya';
     return 'Kenya';
   });
 
@@ -63,12 +65,28 @@ export class AdminNavigation {
   ];
 
   readonly visibleNavItems = computed(() => {
-    return this.navItems.filter((item) => {
-      if (item.permission && !this.authService.hasPermission(item.permission)) {
-        return false;
-      }
-      return true;
-    });
+    const hasLodging = this.capabilityService.has('lodging');
+    const hasTableRes = this.capabilityService.has('tableReservations');
+
+    return this.navItems
+      .filter((item) => {
+        if (item.permission && !this.authService.hasPermission(item.permission)) {
+          return false;
+        }
+        if (item.route === '/rooms' && !hasLodging) {
+          return false;
+        }
+        if (item.route === '/bookings' && !hasLodging && !hasTableRes) {
+          return false;
+        }
+        return true;
+      })
+      .map((item) => {
+        if (item.route === '/bookings' && !hasLodging && hasTableRes) {
+          return { ...item, label: 'Reservations' };
+        }
+        return item;
+      });
   });
 
   toggleTenantSwitcher(): void {

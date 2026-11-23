@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MemberStoreService } from '@org/member-data-access';
-import { TenantConfigService } from '@org/shared-tenant';
+import { CapabilityService, TerminologyService, TenantConfigService } from '@org/shared-tenant';
 import { ProgressRingComponent } from '@org/member-ui';
 
 @Component({
@@ -16,6 +16,8 @@ import { ProgressRingComponent } from '@org/member-ui';
 export class MemberFeatureDashboard {
   private readonly memberStore = inject(MemberStoreService);
   private readonly tenantConfigService = inject(TenantConfigService);
+  readonly capability = inject(CapabilityService);
+  readonly terminology = inject(TerminologyService);
 
   readonly tenant = this.tenantConfigService.tenant;
   readonly profile = this.memberStore.profile;

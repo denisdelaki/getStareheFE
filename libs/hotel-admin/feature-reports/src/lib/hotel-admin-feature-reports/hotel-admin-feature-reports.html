@@ -1,13 +1,62 @@
 <div class="space-y-8 max-w-7xl">
   <!-- Page Header -->
-  <div>
-    <h1 class="text-3xl sm:text-4xl font-serif font-normal text-[#1C1C1E] tracking-tight">
-      The bigger picture, beautifully clear.
-    </h1>
-    <p class="text-sm text-[#737373] mt-2">
-      Performance metrics, occupancy trends, and financial reports · November 2026
-    </p>
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-3xl sm:text-4xl font-serif font-normal text-[#1C1C1E] tracking-tight">
+        The bigger picture, beautifully clear.
+      </h1>
+      <p class="text-sm text-[#737373] mt-2">
+        Performance metrics, sales analysis, and operations reports · November 2026
+      </p>
+    </div>
+
+    <div>
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 px-5 py-2.5 bg-white border border-[#E8E5DF] text-[#1C1C1E] text-xs font-medium rounded-xl hover:bg-[#FAF8F5] transition cursor-pointer shadow-xs"
+      >
+        <span>Download report ↓</span>
+      </button>
+    </div>
   </div>
+
+  @if (isDiningOnly()) {
+    <!-- Dining Tabs -->
+    <div class="flex items-center gap-4 border-b border-[#E8E5DF] text-xs font-medium">
+      <button
+        type="button"
+        (click)="activeTab.set('performance')"
+        class="pb-3 border-b-2 transition cursor-pointer"
+        [ngClass]="activeTab() === 'performance' ? 'border-[#1C1C1E] text-[#1C1C1E]' : 'border-transparent text-[#737373] hover:text-[#1C1C1E]'"
+      >
+        Performance & Trends
+      </button>
+      <button
+        type="button"
+        (click)="activeTab.set('eod')"
+        class="pb-3 border-b-2 transition cursor-pointer"
+        [ngClass]="activeTab() === 'eod' ? 'border-[#1C1C1E] text-[#1C1C1E]' : 'border-transparent text-[#737373] hover:text-[#1C1C1E]'"
+      >
+        End of Day (Z-Report)
+      </button>
+      <button
+        type="button"
+        (click)="activeTab.set('servers')"
+        class="pb-3 border-b-2 transition cursor-pointer"
+        [ngClass]="activeTab() === 'servers' ? 'border-[#1C1C1E] text-[#1C1C1E]' : 'border-transparent text-[#737373] hover:text-[#1C1C1E]'"
+      >
+        Sales by Server / Waiter
+      </button>
+      <button
+        type="button"
+        (click)="activeTab.set('inventory')"
+        class="pb-3 border-b-2 transition cursor-pointer"
+        [ngClass]="activeTab() === 'inventory' ? 'border-[#1C1C1E] text-[#1C1C1E]' : 'border-transparent text-[#737373] hover:text-[#1C1C1E]'"
+      >
+        Inventory & Depletion
+      </button>
+    </div>
+  }
 
   <!-- 4 KPIs Grid -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -21,63 +70,187 @@
     }
   </div>
 
-  <!-- Visual Reports Grid: Revenue by Week (2 cols) + Booking Sources (1 col) -->
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-    <!-- Weekly Revenue Chart -->
-    <div class="lg:col-span-2">
-      <lib-bar-chart
-        title="Revenue by week"
-        subtitle="NOVEMBER 2026 / KES 6.84M"
-        [data]="weeklyBars()"
-        [yTicks]="['3.0M', '2.0M', '1.0M']"
-        [maxValue]="3000000"
-      />
-    </div>
+  @if (!isDiningOnly() || activeTab() === 'performance') {
+    <!-- Visual Reports Grid: Revenue by Week (2 cols) + Booking Sources (1 col) -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+      <!-- Weekly Revenue Chart -->
+      <div class="lg:col-span-2">
+        <lib-bar-chart
+          title="Revenue by week"
+          subtitle="NOVEMBER 2026 / KES 6.84M"
+          [data]="weeklyBars()"
+          [yTicks]="['3.0M', '2.0M', '1.0M']"
+          [maxValue]="3000000"
+        />
+      </div>
 
-    <!-- Booking Sources Card -->
-    <div class="lg:col-span-1 bg-white rounded-2xl p-6 border border-[#E8E5DF] shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col justify-between">
-      <div>
-        <div class="text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
-          CHANNELS
+      <!-- Booking / Dining Sources Card -->
+      <div class="lg:col-span-1 bg-white rounded-2xl p-6 border border-[#E8E5DF] shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col justify-between">
+        <div>
+          <div class="text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+            CHANNELS
+          </div>
+          <h3 class="text-xl font-serif font-normal text-[#1C1C1E] mt-1 mb-6">
+            {{ isDiningOnly() ? 'Dining channels' : 'Booking sources' }}
+          </h3>
+
+          <div class="space-y-5">
+            @for (source of reports().bookingSources; track source.source) {
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-xs">
+                  <span class="text-[#1C1C1E] font-medium">{{ source.source }}</span>
+                  <span class="text-[#737373] font-mono">{{ source.percent }}%</span>
+                </div>
+                <div class="h-2 w-full bg-[#FAF8F5] rounded-full overflow-hidden border border-[#E8E5DF]">
+                  <div
+                    class="h-full rounded-full"
+                    [ngClass]="source.source.includes('Direct') ? 'bg-[#1C1C1E]' : (source.source.includes('Online') ? 'bg-[#C5A869]' : 'bg-[#737373]')"
+                    [style.width.%]="source.percent"
+                  ></div>
+                </div>
+              </div>
+            }
+          </div>
         </div>
-        <h3 class="text-xl font-serif font-normal text-[#1C1C1E] mt-1 mb-6">
-          Booking sources
-        </h3>
 
-        <div class="space-y-5">
-          @for (source of reports().bookingSources; track source.source) {
-            <div class="space-y-1.5">
-              <div class="flex justify-between text-xs">
-                <span class="text-[#1C1C1E] font-medium">{{ source.source }}</span>
-                <span class="text-[#737373] font-mono">{{ source.percent }}%</span>
-              </div>
-              <div class="h-2 w-full bg-[#FAF8F5] rounded-full overflow-hidden border border-[#E8E5DF]">
-                <div
-                  class="h-full rounded-full"
-                  [ngClass]="source.source === 'Direct' ? 'bg-[#1C1C1E]' : (source.source.includes('Online') ? 'bg-[#C5A869]' : 'bg-[#737373]')"
-                  [style.width.%]="source.percent"
-                ></div>
-              </div>
+        <!-- Department breakdown summary -->
+        <div class="pt-6 border-t border-[#F0EFEB] mt-6 text-xs text-[#737373] space-y-1">
+          @if (!isDiningOnly()) {
+            <div class="flex justify-between">
+              <span>Rooms</span>
+              <span class="font-medium text-[#1C1C1E]">KES 6,840,000</span>
+            </div>
+          }
+          <div class="flex justify-between">
+            <span>Food & Beverage</span>
+            <span class="font-medium text-[#1C1C1E]">KES 1,280,000</span>
+          </div>
+          <div class="flex justify-between">
+            <span>Experiences & Events</span>
+            <span class="font-medium text-[#1C1C1E]">KES 500,000</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  } @else if (activeTab() === 'eod') {
+    <!-- End of Day (Z-Report) Detailed Card -->
+    <div class="bg-white rounded-3xl p-8 border border-[#E8E5DF] shadow-xs space-y-6">
+      <div class="flex items-center justify-between pb-4 border-b border-[#E8E5DF]">
+        <div>
+          <div class="text-[11px] font-mono text-[#737373] uppercase">Official Register Closeout</div>
+          <h2 class="font-serif text-2xl text-[#1C1C1E] mt-0.5">End of Day Statement (Z-Report)</h2>
+        </div>
+        <div class="text-right text-xs text-[#737373]">
+          <div>Date: <strong class="text-[#1C1C1E]">{{ endOfDayReport().reportDate }}</strong></div>
+          <div>Closed at: <strong class="text-[#1C1C1E]">{{ endOfDayReport().generatedAt }}</strong></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Sales & Tax Summary -->
+        <div class="bg-[#FAF8F5] p-5 rounded-2xl border border-[#E8E5DF] space-y-2 text-xs">
+          <div class="text-[11px] font-semibold uppercase text-[#737373] tracking-wider mb-2">Revenue Reconciliation</div>
+          <div class="flex justify-between"><span>Gross Revenue:</span><strong class="font-mono">KES {{ endOfDayReport().totalRevenue.toLocaleString() }}</strong></div>
+          <div class="flex justify-between"><span>Net Sales:</span><strong class="font-mono">KES {{ endOfDayReport().netSales.toLocaleString() }}</strong></div>
+          <div class="flex justify-between"><span>VAT (16%):</span><strong class="font-mono">KES {{ endOfDayReport().totalTaxes.toLocaleString() }}</strong></div>
+          <div class="flex justify-between"><span>Service Tips:</span><strong class="font-mono">KES {{ endOfDayReport().totalTips.toLocaleString() }}</strong></div>
+          <div class="flex justify-between"><span>Discounts:</span><strong class="font-mono text-rose-600">- KES {{ endOfDayReport().totalDiscounts.toLocaleString() }}</strong></div>
+        </div>
+
+        <!-- Cash Drawer Reconciliation -->
+        <div class="bg-[#FAF8F5] p-5 rounded-2xl border border-[#E8E5DF] space-y-2 text-xs">
+          <div class="text-[11px] font-semibold uppercase text-[#737373] tracking-wider mb-2">Cash Drawer Float</div>
+          <div class="flex justify-between"><span>Opening Float:</span><strong class="font-mono">KES {{ endOfDayReport().cashDrawer.openingFloat.toLocaleString() }}</strong></div>
+          <div class="flex justify-between"><span>Cash Collected:</span><strong class="font-mono">KES {{ endOfDayReport().cashDrawer.cashSales.toLocaleString() }}</strong></div>
+          <div class="flex justify-between"><span>Cash Paid Out:</span><strong class="font-mono text-rose-600">- KES {{ endOfDayReport().cashDrawer.cashPaidOut.toLocaleString() }}</strong></div>
+          <div class="flex justify-between pt-2 border-t border-[#E8E5DF] font-semibold">
+            <span>Expected in Drawer:</span><strong class="font-mono text-emerald-800">KES {{ endOfDayReport().cashDrawer.expectedInDrawer.toLocaleString() }}</strong>
+          </div>
+        </div>
+
+        <!-- Payment Methods Breakdown -->
+        <div class="bg-[#FAF8F5] p-5 rounded-2xl border border-[#E8E5DF] space-y-2 text-xs">
+          <div class="text-[11px] font-semibold uppercase text-[#737373] tracking-wider mb-2">Tenders Accepted</div>
+          @for (pm of endOfDayReport().paymentMethodBreakdown; track pm.method) {
+            <div class="flex justify-between">
+              <span>{{ pm.method }} ({{ pm.count }} tx):</span>
+              <strong class="font-mono">KES {{ pm.amount.toLocaleString() }}</strong>
             </div>
           }
         </div>
       </div>
-
-      <!-- Department breakdown summary -->
-      <div class="pt-6 border-t border-[#F0EFEB] mt-6 text-xs text-[#737373] space-y-1">
-        <div class="flex justify-between">
-          <span>Rooms</span>
-          <span class="font-medium text-[#1C1C1E]">KES 6,840,000</span>
-        </div>
-        <div class="flex justify-between">
-          <span>Food & Beverage</span>
-          <span class="font-medium text-[#1C1C1E]">KES 1,280,000</span>
-        </div>
-        <div class="flex justify-between">
-          <span>Experiences & Spa</span>
-          <span class="font-medium text-[#1C1C1E]">KES 500,000</span>
-        </div>
+    </div>
+  } @else if (activeTab() === 'servers') {
+    <!-- Server / Waiter Sales Table -->
+    <div class="bg-white rounded-3xl border border-[#E8E5DF] overflow-hidden shadow-xs">
+      <div class="p-6 border-b border-[#E8E5DF]">
+        <h2 class="font-serif text-2xl text-[#1C1C1E]">Server Sales & Gratuity Report</h2>
+        <p class="text-xs text-[#737373] mt-1">Item sales, covers served, and tip distributions by floor staff</p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-[#FAF8F5] border-b border-[#E8E5DF] text-[#737373] uppercase text-[10px] tracking-wider">
+              <th class="py-3 px-6">Server Name</th>
+              <th class="py-3 px-6">Covers</th>
+              <th class="py-3 px-6">Orders</th>
+              <th class="py-3 px-6">Total Sales</th>
+              <th class="py-3 px-6">Avg Order</th>
+              <th class="py-3 px-6">Tips Collected</th>
+              <th class="py-3 px-6">Top Dish</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#F0EFEB]">
+            @for (srv of serverSales(); track srv.serverId) {
+              <tr class="hover:bg-[#FAF8F5]/40 transition">
+                <td class="py-4 px-6 font-semibold text-[#1C1C1E]">{{ srv.serverName }}</td>
+                <td class="py-4 px-6">{{ srv.coversServed }}</td>
+                <td class="py-4 px-6">{{ srv.ordersCount }}</td>
+                <td class="py-4 px-6 font-mono font-medium text-[#1C1C1E]">KES {{ srv.totalSales.toLocaleString() }}</td>
+                <td class="py-4 px-6 font-mono">KES {{ srv.averageOrderValue.toLocaleString() }}</td>
+                <td class="py-4 px-6 font-mono font-medium text-emerald-800">KES {{ srv.tipsCollected.toLocaleString() }}</td>
+                <td class="py-4 px-6 text-[#737373]">{{ srv.topSellingItem }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
     </div>
-  </div>
+  } @else if (activeTab() === 'inventory') {
+    <!-- Inventory & Depletion Table -->
+    <div class="bg-white rounded-3xl border border-[#E8E5DF] overflow-hidden shadow-xs">
+      <div class="p-6 border-b border-[#E8E5DF]">
+        <h2 class="font-serif text-2xl text-[#1C1C1E]">Daily Ingredient Depletion & Consumption</h2>
+        <p class="text-xs text-[#737373] mt-1">Automatic deduction based on POS food orders and recipes</p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-[#FAF8F5] border-b border-[#E8E5DF] text-[#737373] uppercase text-[10px] tracking-wider">
+              <th class="py-3 px-6">Ingredient</th>
+              <th class="py-3 px-6">Opening Stock</th>
+              <th class="py-3 px-6">Consumed Today</th>
+              <th class="py-3 px-6">Current Stock</th>
+              <th class="py-3 px-6">Threshold</th>
+              <th class="py-3 px-6">Stock Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#F0EFEB]">
+            @for (inv of inventoryDepletions(); track inv.ingredientId) {
+              <tr class="hover:bg-[#FAF8F5]/40 transition">
+                <td class="py-4 px-6 font-medium text-[#1C1C1E]">{{ inv.ingredientName }}</td>
+                <td class="py-4 px-6">{{ inv.openingStock }} {{ inv.unit }}</td>
+                <td class="py-4 px-6 text-rose-600 font-medium">-{{ inv.consumedToday }} {{ inv.unit }}</td>
+                <td class="py-4 px-6 font-mono font-semibold text-[#1C1C1E]">{{ inv.currentStock }} {{ inv.unit }}</td>
+                <td class="py-4 px-6 text-[#737373]">{{ inv.reorderThreshold }} {{ inv.unit }}</td>
+                <td class="py-4 px-6">
+                  <lib-status-badge [status]="inv.status === 'Low' ? 'Low stock' : 'Available'" />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
 </div>

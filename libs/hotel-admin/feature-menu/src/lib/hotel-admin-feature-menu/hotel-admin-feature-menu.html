@@ -6,108 +6,298 @@
         From your kitchen, with care.
       </h1>
       <p class="text-sm text-[#737373] mt-2">
-        24 dishes · 5 categories · 4 curated combos
+        {{ menuItems().length }} dishes · 5 categories · {{ comboOffers().length }} curated combos · {{ happyHourOffers().length }} active promotions
       </p>
     </div>
 
-    <div>
-      <button
-        type="button"
-        class="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black transition-colors cursor-pointer shadow-sm"
-      >
-        <span>+ Add dish</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- Category filter dropdown -->
-  <div class="flex items-center justify-between">
-    <div class="relative inline-block text-left">
-      <select
-        [ngModel]="selectedCategory()"
-        (ngModelChange)="selectedCategory.set($event)"
-        class="appearance-none bg-white border border-[#E8E5DF] text-[#1C1C1E] text-xs rounded-xl px-4 py-2.5 pr-8 focus:outline-none cursor-pointer"
-      >
-        <option value="all">Categories ▾</option>
-        <option value="lunch">Lunch</option>
-        <option value="dinner">Dinner</option>
-        <option value="breakfast">Breakfast</option>
-        <option value="combos">Combos</option>
-        <option value="drinks">Drinks</option>
-      </select>
-      <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-[#737373]">
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-        </svg>
-      </div>
-    </div>
-  </div>
-
-  <!-- Menu Table Container -->
-  <div class="bg-white rounded-2xl border border-[#E8E5DF] overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
-    <div class="overflow-x-auto">
-      <table class="w-full text-left border-collapse">
-        <thead>
-          <tr class="border-b border-[#E8E5DF] bg-[#FAF8F5]/50">
-            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
-              DISH
-            </th>
-            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
-              CATEGORY
-            </th>
-            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
-              DIETARY TAGS
-            </th>
-            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
-              PRICE
-            </th>
-            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
-              STOCK
-            </th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-[#F0EFEB] text-sm">
-          @for (dish of filteredMenuItems(); track dish.id) {
-            <tr class="hover:bg-[#FAF8F5]/40 transition-colors">
-              <td class="py-4 px-6 font-medium text-[#1C1C1E]">
-                {{ dish.name }}
-              </td>
-              <td class="py-4 px-6 text-[#737373] text-xs">
-                {{ dish.category }}
-              </td>
-              <td class="py-4 px-6 text-[#525252] text-xs">
-                {{ dish.dietaryTags.join(' · ') }}
-              </td>
-              <td class="py-4 px-6 text-[#1C1C1E] font-medium text-xs">
-                KES {{ dish.price.toLocaleString() }}
-              </td>
-              <td class="py-4 px-6">
-                <div class="flex items-center justify-between">
-                  <lib-status-badge [status]="dish.stockStatus" />
-                  <button type="button" class="text-[#A3A3A3] hover:text-[#1C1C1E] p-1 cursor-pointer">
-                    •••
-                  </button>
-                </div>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-  <!-- Ingredients & availability Section -->
-  <div class="space-y-3 pt-2">
-    <h2 class="text-xl font-serif font-normal text-[#1C1C1E]">
-      Ingredients & availability
-    </h2>
-    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#737373]">
-      @for (ing of ingredients(); track ing.name; let isLast = $last) {
-        <span>{{ ing.name }} · {{ ing.quantityRemaining }}</span>
-        @if (!isLast) {
-          <span class="text-[#D1CEC7]">/</span>
-        }
+    <div class="flex items-center gap-3">
+      @if (activeTab() === 'promotions') {
+        <button
+          type="button"
+          (click)="newOfferModalOpen.set(true)"
+          class="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black transition-colors cursor-pointer shadow-sm"
+        >
+          <span>+ Create Happy Hour offer</span>
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black transition-colors cursor-pointer shadow-sm"
+        >
+          <span>+ Add dish</span>
+        </button>
       }
     </div>
   </div>
+
+  <!-- Navigation Tabs -->
+  <div class="flex items-center gap-4 border-b border-[#E8E5DF] text-xs font-medium">
+    <button
+      type="button"
+      (click)="activeTab.set('menu')"
+      class="pb-3 border-b-2 transition cursor-pointer"
+      [ngClass]="activeTab() === 'menu' ? 'border-[#1C1C1E] text-[#1C1C1E]' : 'border-transparent text-[#737373] hover:text-[#1C1C1E]'"
+    >
+      Menu catalog ({{ menuItems().length }})
+    </button>
+    <button
+      type="button"
+      (click)="activeTab.set('promotions')"
+      class="pb-3 border-b-2 transition cursor-pointer"
+      [ngClass]="activeTab() === 'promotions' ? 'border-[#1C1C1E] text-[#1C1C1E]' : 'border-transparent text-[#737373] hover:text-[#1C1C1E]'"
+    >
+      Happy Hour & Offers ({{ happyHourOffers().length + comboOffers().length }})
+    </button>
+  </div>
+
+  @if (activeTab() === 'menu') {
+    <!-- Category filter dropdown -->
+    <div class="flex items-center justify-between">
+      <div class="relative inline-block text-left">
+        <select
+          [ngModel]="selectedCategory()"
+          (ngModelChange)="selectedCategory.set($event)"
+          class="appearance-none bg-white border border-[#E8E5DF] text-[#1C1C1E] text-xs rounded-xl px-4 py-2.5 pr-8 focus:outline-none cursor-pointer"
+        >
+          <option value="all">Categories ▾</option>
+          <option value="lunch">Lunch</option>
+          <option value="dinner">Dinner</option>
+          <option value="breakfast">Breakfast</option>
+          <option value="combos">Combos</option>
+          <option value="drinks">Drinks</option>
+        </select>
+        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-[#737373]">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Menu Table Container -->
+    <div class="bg-white rounded-2xl border border-[#E8E5DF] overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-[#E8E5DF] bg-[#FAF8F5]/50">
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                DISH
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                CATEGORY
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                DIETARY TAGS
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                PRICE
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                STOCK
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#F0EFEB] text-sm">
+            @for (dish of filteredMenuItems(); track dish.id) {
+              <tr class="hover:bg-[#FAF8F5]/40 transition-colors">
+                <td class="py-4 px-6 font-medium text-[#1C1C1E]">
+                  <div class="flex items-center gap-3">
+                    @if (dish.imageUrl) {
+                      <img [src]="dish.imageUrl" [alt]="dish.name" class="w-10 h-10 rounded-lg object-cover border border-[#E8E5DF]" />
+                    }
+                    <div>
+                      <div>{{ dish.name }}</div>
+                      @if (dish.station) {
+                        <span class="text-[10px] text-[#737373] uppercase font-mono tracking-wider">Station: {{ dish.station }}</span>
+                      }
+                    </div>
+                  </div>
+                </td>
+                <td class="py-4 px-6 text-[#737373] text-xs">
+                  {{ dish.category }}
+                </td>
+                <td class="py-4 px-6 text-[#525252] text-xs">
+                  {{ dish.dietaryTags.join(' · ') }}
+                </td>
+                <td class="py-4 px-6 text-[#1C1C1E] font-medium text-xs">
+                  <div>KES {{ dish.price.toLocaleString() }}</div>
+                  @if (dish.isHappyHourEligible && dish.happyHourPrice) {
+                    <div class="text-[10px] text-amber-700 font-semibold">Happy Hour: KES {{ dish.happyHourPrice.toLocaleString() }}</div>
+                  }
+                </td>
+                <td class="py-4 px-6">
+                  <div class="flex items-center justify-between">
+                    <lib-status-badge [status]="dish.stockStatus" />
+                    <button type="button" class="text-[#A3A3A3] hover:text-[#1C1C1E] p-1 cursor-pointer">
+                      •••
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Ingredients & availability Section -->
+    <div class="space-y-3 pt-2">
+      <h2 class="text-xl font-serif font-normal text-[#1C1C1E]">
+        Ingredients & availability
+      </h2>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#737373]">
+        @for (ing of ingredients(); track ing.name; let isLast = $last) {
+          <span>{{ ing.name }} · {{ ing.quantityRemaining }}</span>
+          @if (!isLast) {
+            <span class="text-[#D1CEC7]">/</span>
+          }
+        }
+      </div>
+    </div>
+  } @else {
+    <!-- Happy Hour & Promotions View -->
+    <div class="space-y-6">
+      <!-- Section 1: Happy Hour Time Window Offers -->
+      <div class="space-y-3">
+        <h2 class="text-xl font-serif font-normal text-[#1C1C1E]">
+          Happy Hour time-slots & category discounts
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          @for (hh of happyHourOffers(); track hh.id) {
+            <div class="bg-white rounded-2xl p-5 border border-[#E8E5DF] shadow-xs space-y-3">
+              <div class="flex items-start justify-between">
+                <div>
+                  <h3 class="font-serif text-lg text-[#1C1C1E]">{{ hh.name }}</h3>
+                  <p class="text-xs text-[#737373] mt-0.5">{{ hh.description }}</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-900 border border-amber-200">
+                  {{ hh.discountPercent }}% OFF
+                </span>
+              </div>
+              <div class="flex items-center gap-4 text-xs text-[#737373] pt-2 border-t border-[#F0EFEB]">
+                <span>Days: <strong class="text-[#1C1C1E]">{{ hh.daysOfWeek.join(', ') }}</strong></span>
+                <span>Time: <strong class="text-[#1C1C1E]">{{ hh.startTime }} – {{ hh.endTime }}</strong></span>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Section 2: Curated Combos -->
+      <div class="space-y-3 pt-4">
+        <h2 class="text-xl font-serif font-normal text-[#1C1C1E]">
+          Curated Combos & Feast Pairings
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          @for (combo of comboOffers(); track combo.id) {
+            <div class="bg-white rounded-2xl p-5 border border-[#E8E5DF] shadow-xs space-y-3">
+              <div class="flex items-start justify-between">
+                <div>
+                  <h3 class="font-serif text-lg text-[#1C1C1E]">{{ combo.title }}</h3>
+                  <p class="text-xs text-[#737373] mt-0.5">{{ combo.description }}</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-900 border border-emerald-200">
+                  {{ combo.savingsDisplay }}
+                </span>
+              </div>
+              <div class="flex items-center justify-between text-xs pt-2 border-t border-[#F0EFEB]">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-sm font-bold text-[#1C1C1E]">KES {{ combo.comboPrice.toLocaleString() }}</span>
+                  <span class="text-[11px] text-[#737373] line-through">KES {{ combo.originalPrice.toLocaleString() }}</span>
+                </div>
+                <span class="text-[11px] text-emerald-700 font-semibold">Active in Online & POS Menu</span>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal for Creating Happy Hour Offer -->
+  @if (newOfferModalOpen()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div class="bg-white rounded-2xl p-6 max-w-md w-full border border-[#E8E5DF] shadow-xl space-y-5">
+        <div class="flex items-center justify-between pb-2 border-b border-[#E8E5DF]">
+          <h3 class="text-xl font-serif font-normal text-[#1C1C1E]">New Happy Hour Offer</h3>
+          <button (click)="newOfferModalOpen.set(false)" class="text-[#737373] hover:text-[#1C1C1E] text-lg">✕</button>
+        </div>
+
+        <div class="space-y-4 text-xs">
+          <div>
+            <label class="block font-medium text-[#1C1C1E] mb-1">Offer Name</label>
+            <input
+              type="text"
+              [ngModel]="newOfferName()"
+              (ngModelChange)="newOfferName.set($event)"
+              placeholder="e.g. Afternoon Cocktail Hour"
+              class="w-full px-3.5 py-2 rounded-xl border border-[#E8E5DF] focus:outline-none focus:border-[#1C1C1E]"
+            />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-medium text-[#1C1C1E] mb-1">Category</label>
+              <select
+                [ngModel]="newOfferCategory()"
+                (ngModelChange)="newOfferCategory.set($event)"
+                class="w-full px-3 py-2 rounded-xl border border-[#E8E5DF] focus:outline-none"
+              >
+                <option value="Drinks">Drinks & Cocktails</option>
+                <option value="Combos">Combos & Bites</option>
+                <option value="Lunch">Lunch Specials</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-medium text-[#1C1C1E] mb-1">Discount %</label>
+              <input
+                type="number"
+                [ngModel]="newOfferDiscount()"
+                (ngModelChange)="newOfferDiscount.set($event)"
+                class="w-full px-3.5 py-2 rounded-xl border border-[#E8E5DF] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-medium text-[#1C1C1E] mb-1">Start Time</label>
+              <input
+                type="text"
+                [ngModel]="newOfferStart()"
+                (ngModelChange)="newOfferStart.set($event)"
+                class="w-full px-3.5 py-2 rounded-xl border border-[#E8E5DF] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label class="block font-medium text-[#1C1C1E] mb-1">End Time</label>
+              <input
+                type="text"
+                [ngModel]="newOfferEnd()"
+                (ngModelChange)="newOfferEnd.set($event)"
+                class="w-full px-3.5 py-2 rounded-xl border border-[#E8E5DF] focus:outline-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#E8E5DF]">
+          <button
+            type="button"
+            (click)="newOfferModalOpen.set(false)"
+            class="px-4 py-2 rounded-xl border border-[#E8E5DF] text-xs font-medium text-[#737373] hover:text-[#1C1C1E]"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            (click)="saveHappyHourOffer()"
+            class="px-4 py-2 rounded-xl bg-[#1C1C1E] text-white text-xs font-medium hover:bg-black"
+          >
+            Create Offer
+          </button>
+        </div>
+      </div>
+    </div>
+  }
 </div>

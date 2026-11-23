@@ -14,7 +14,7 @@
 
       <!-- Center Nav -->
       <nav aria-label="Primary" class="hidden lg:flex items-center gap-8">
-        @for (item of navItems; track item.path) {
+        @for (item of navItems(); track item.path) {
           <a
             [routerLink]="item.path"
             routerLinkActive="text-ink font-semibold"
@@ -41,10 +41,10 @@
           lib-button
           variant="primary"
           size="md"
-          routerLink="/booking"
-          aria-label="Reserve a stay"
+          [routerLink]="capability.has('lodging') ? '/booking' : '/dine'"
+          [attr.aria-label]="terminology.bookingAction()"
         >
-          Reserve a stay
+          {{ terminology.bookingAction() }}
         </a>
       </div>
 
@@ -72,7 +72,7 @@
     @if (mobileMenuOpen()) {
       <div class="lg:hidden bg-surface border-b border-border px-6 py-6 space-y-4 shadow-lg animate-in fade-in duration-200">
         <nav aria-label="Mobile Navigation" class="flex flex-col space-y-3">
-          @for (item of navItems; track item.path) {
+          @for (item of navItems(); track item.path) {
             <a
               [routerLink]="item.path"
               (click)="closeMobileMenu()"
@@ -97,11 +97,11 @@
             lib-button
             variant="primary"
             size="md"
-            routerLink="/booking"
+            [routerLink]="capability.has('lodging') ? '/booking' : '/dine'"
             (click)="closeMobileMenu()"
             class="w-full text-center"
           >
-            Reserve a stay
+            {{ terminology.bookingAction() }}
           </a>
         </div>
       </div>

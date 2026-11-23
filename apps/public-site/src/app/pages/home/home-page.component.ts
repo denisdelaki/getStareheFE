@@ -8,10 +8,11 @@ import {
   signal,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
 import { ROOMS_API, RoomSummary } from '@org/catalog-data-access';
 import { StaySearchQuery } from '@org/booking-ui';
+import { CapabilityService, TerminologyService } from '@org/shared-tenant';
 
 import { HOME_PAGE_CONTENT } from './models/home-content.model';
 import { HeroSectionComponent } from './sections/hero-section.component';
@@ -25,6 +26,7 @@ import { LocationCtaSectionComponent } from './sections/location-cta-section.com
   selector: 'app-home-page',
   standalone: true,
   imports: [
+    RouterLink,
     HeroSectionComponent,
     WelcomeSectionComponent,
     RoomsSectionComponent,
@@ -44,13 +46,17 @@ export class HomePageComponent implements OnInit {
   private readonly document = inject(DOCUMENT);
   private readonly renderer = inject(Renderer2);
   private readonly destroyRef = inject(DestroyRef);
+  readonly capability = inject(CapabilityService);
+  readonly terminology = inject(TerminologyService);
 
   readonly content = HOME_PAGE_CONTENT;
   readonly rooms = signal<readonly RoomSummary[]>([]);
 
   ngOnInit(): void {
     this.setupSeoAndJsonLd();
-    this.loadRooms();
+    if (this.capability.has('lodging')) {
+      this.loadRooms();
+    }
   }
 
   private loadRooms(): void {

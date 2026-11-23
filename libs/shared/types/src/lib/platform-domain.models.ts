@@ -23,6 +23,8 @@ export interface PlatformTenantRecord {
   propertyType: PropertyCategory;
   isDiningOnly: boolean;
   roomsCount: number;
+  tablesCount?: number;
+  seatingCapacity?: number;
   plan: 'Starter' | 'Growth' | 'Luxury';
   planPriceDisplay: string;
   usageDisplay: string;
@@ -53,6 +55,8 @@ export interface OnboardingDraftRecord {
   propertyType: PropertyCategory;
   country: string;
   numberOfRooms: number;
+  numberOfTables?: number;
+  seatingCapacity?: number;
   isDiningOnly: boolean;
   ownerEmail: string;
   subdomain: string;

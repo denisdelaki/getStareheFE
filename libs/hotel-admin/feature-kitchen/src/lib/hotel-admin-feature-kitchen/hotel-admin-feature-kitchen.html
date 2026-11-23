@@ -6,11 +6,20 @@
         Good food. Perfect timing.
       </h1>
       <p class="text-sm text-[#737373] mt-2">
-        Kitchen workspace · 12 active orders · Staff view
+        Kitchen workspace · {{ orders().length }} active orders · Staff view
       </p>
     </div>
 
     <div class="flex items-center gap-3">
+      <!-- POS Quick Billing Button -->
+      <button
+        type="button"
+        (click)="openPosModal()"
+        class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black transition cursor-pointer shadow-sm"
+      >
+        <span>+ POS Billing & Order</span>
+      </button>
+
       <!-- Outlets selector -->
       <div class="relative inline-block text-left">
         <select
@@ -42,6 +51,13 @@
     </div>
   </div>
 
+  @if (printNotice()) {
+    <div class="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#E8E5DF] text-xs text-[#1C1C1E] flex items-center justify-between">
+      <span>{{ printNotice() }}</span>
+      <button (click)="printNotice.set(null)" class="text-[#737373] hover:text-[#1C1C1E]">✕</button>
+    </div>
+  }
+
   <!-- 4-Column Kanban Board -->
   <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-start">
     <!-- COLUMN 1: NEW -->
@@ -56,8 +72,15 @@
         @for (order of newOrders(); track order.id) {
           <div class="bg-white rounded-2xl p-5 border border-[#E8E5DF] shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-4">
             <div>
-              <div class="text-xs font-semibold text-[#1C1C1E]">
-                {{ order.orderNumber }} · {{ order.suite }}
+              <div class="flex items-center justify-between">
+                <div class="text-xs font-semibold text-[#1C1C1E]">
+                  {{ order.orderNumber }} · {{ order.suite }}
+                </div>
+                @if (order.printerDestinations && order.printerDestinations.length > 0) {
+                  <span class="text-[9px] uppercase px-1.5 py-0.5 rounded bg-[#FAF8F5] text-[#737373] font-mono border border-[#E8E5DF]">
+                    {{ order.printerDestinations.join(' & ') }}
+                  </span>
+                }
               </div>
               <div class="text-[11px] text-[#737373] mt-0.5">
                 {{ order.relativeTime }} · {{ order.deliveryMode }}
@@ -66,17 +89,30 @@
 
             <div class="space-y-1 text-xs text-[#525252]">
               @for (item of order.items; track item.name) {
-                <div>{{ item.quantity }} × {{ item.name }}</div>
+                <div>
+                  {{ item.quantity }} × {{ item.name }}
+                  @if (item.modifiers && item.modifiers.length > 0) {
+                    <span class="text-[10px] text-[#737373]">({{ item.modifiers.join(', ') }})</span>
+                  }
+                </div>
               }
             </div>
 
-            <div class="pt-2">
+            <div class="flex items-center gap-2 pt-2">
               <button
                 type="button"
                 (click)="advanceOrderStatus(order.id, 'preparing')"
-                class="w-full py-2 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black transition-colors cursor-pointer"
+                class="flex-1 py-2 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black transition-colors cursor-pointer text-center"
               >
                 Start preparing
+              </button>
+              <button
+                type="button"
+                (click)="viewReceipt(order)"
+                class="px-3 py-2 border border-[#E8E5DF] text-[#1C1C1E] text-xs font-medium rounded-xl hover:bg-[#FAF8F5] transition"
+                title="View & print receipt"
+              >
+                Receipt
               </button>
             </div>
           </div>
@@ -96,8 +132,15 @@
         @for (order of preparingOrders(); track order.id) {
           <div class="bg-white rounded-2xl p-5 border border-[#E8E5DF] shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-4">
             <div>
-              <div class="text-xs font-semibold text-[#1C1C1E]">
-                {{ order.orderNumber }} · {{ order.suite }}
+              <div class="flex items-center justify-between">
+                <div class="text-xs font-semibold text-[#1C1C1E]">
+                  {{ order.orderNumber }} · {{ order.suite }}
+                </div>
+                @if (order.printerDestinations && order.printerDestinations.length > 0) {
+                  <span class="text-[9px] uppercase px-1.5 py-0.5 rounded bg-[#FAF8F5] text-[#737373] font-mono border border-[#E8E5DF]">
+                    {{ order.printerDestinations.join(' & ') }}
+                  </span>
+                }
               </div>
               <div class="text-[11px] text-[#737373] mt-0.5">
                 {{ order.relativeTime }} · {{ order.deliveryMode }}
@@ -106,17 +149,29 @@
 
             <div class="space-y-1 text-xs text-[#525252]">
               @for (item of order.items; track item.name) {
-                <div>{{ item.quantity }} × {{ item.name }}</div>
+                <div>
+                  {{ item.quantity }} × {{ item.name }}
+                  @if (item.modifiers && item.modifiers.length > 0) {
+                    <span class="text-[10px] text-[#737373]">({{ item.modifiers.join(', ') }})</span>
+                  }
+                </div>
               }
             </div>
 
-            <div class="pt-2">
+            <div class="flex items-center gap-2 pt-2">
               <button
                 type="button"
                 (click)="advanceOrderStatus(order.id, 'ready')"
-                class="w-full py-2 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black transition-colors cursor-pointer"
+                class="flex-1 py-2 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black transition-colors cursor-pointer text-center"
               >
                 Mark ready
+              </button>
+              <button
+                type="button"
+                (click)="viewReceipt(order)"
+                class="px-3 py-2 border border-[#E8E5DF] text-[#1C1C1E] text-xs font-medium rounded-xl hover:bg-[#FAF8F5] transition"
+              >
+                Receipt
               </button>
             </div>
           </div>
@@ -136,8 +191,13 @@
         @for (order of readyOrders(); track order.id) {
           <div class="bg-white rounded-2xl p-5 border border-[#E8E5DF] shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-4">
             <div>
-              <div class="text-xs font-semibold text-[#1C1C1E]">
-                {{ order.orderNumber }} · {{ order.suite }}
+              <div class="flex items-center justify-between">
+                <div class="text-xs font-semibold text-[#1C1C1E]">
+                  {{ order.orderNumber }} · {{ order.suite }}
+                </div>
+                <span class="text-[9px] uppercase px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 font-medium">
+                  Ready
+                </span>
               </div>
               <div class="text-[11px] text-[#737373] mt-0.5">
                 {{ order.relativeTime }} · {{ order.deliveryMode }}
@@ -150,13 +210,20 @@
               }
             </div>
 
-            <div class="pt-2">
+            <div class="flex items-center gap-2 pt-2">
               <button
                 type="button"
                 (click)="advanceOrderStatus(order.id, 'delivered')"
-                class="w-full py-2 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black transition-colors cursor-pointer"
+                class="flex-1 py-2 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black transition-colors cursor-pointer text-center"
               >
-                Dispatch
+                {{ order.fulfillmentType === 'dine_in' ? 'Serve to Table' : (order.fulfillmentType === 'takeaway' ? 'Hand to Diner' : 'Dispatch') }}
+              </button>
+              <button
+                type="button"
+                (click)="viewReceipt(order)"
+                class="px-3 py-2 border border-[#E8E5DF] text-[#1C1C1E] text-xs font-medium rounded-xl hover:bg-[#FAF8F5] transition"
+              >
+                Receipt
               </button>
             </div>
           </div>
@@ -168,13 +235,13 @@
     <div class="space-y-4">
       <div class="flex items-center justify-between pb-2 border-b border-[#E8E5DF]">
         <h2 class="text-sm font-medium text-[#1C1C1E]">
-          Delivered · {{ deliveredOrders().length }}
+          Completed · {{ deliveredOrders().length }}
         </h2>
       </div>
 
       <div class="space-y-3">
         @for (order of deliveredOrders(); track order.id) {
-          <div class="bg-white rounded-2xl p-5 border border-[#E8E5DF] shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-4">
+          <div class="bg-white rounded-2xl p-5 border border-[#E8E5DF] shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-4 opacity-90">
             <div>
               <div class="text-xs font-semibold text-[#1C1C1E]">
                 {{ order.orderNumber }} · {{ order.suite }}
@@ -196,7 +263,7 @@
                 (click)="viewReceipt(order)"
                 class="w-full py-2 bg-white border border-[#E8E5DF] text-[#1C1C1E] text-xs font-medium rounded-xl hover:bg-[#FAF8F5] transition-colors cursor-pointer"
               >
-                View receipt
+                View receipt & billing
               </button>
             </div>
           </div>
@@ -205,14 +272,14 @@
     </div>
   </div>
 
-  <!-- Receipt Modal -->
+  <!-- Complete Digital & Physical POS Receipt Modal -->
   @if (selectedReceipt(); as r) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div class="bg-white rounded-2xl p-6 max-w-sm w-full border border-[#E8E5DF] shadow-xl space-y-5">
-        <div class="flex items-center justify-between">
+      <div class="bg-white rounded-2xl p-6 max-w-md w-full border border-[#E8E5DF] shadow-2xl space-y-5">
+        <div class="flex items-center justify-between pb-3 border-b border-[#E8E5DF]">
           <div>
             <h3 class="text-xl font-serif font-normal text-[#1C1C1E]">Order Receipt</h3>
-            <p class="text-xs text-[#737373]">{{ r.orderNumber }} · {{ r.suite }}</p>
+            <p class="text-xs text-[#737373] font-mono">{{ r.receiptNumber }} · {{ r.orderNumber }}</p>
           </div>
           <button
             type="button"
@@ -223,25 +290,344 @@
           </button>
         </div>
 
-        <div class="space-y-2 py-3 border-y border-[#F0EFEB] text-xs">
-          @for (item of r.items; track item.name) {
-            <div class="flex justify-between text-[#1C1C1E]">
-              <span>{{ item.quantity }} × {{ item.name }}</span>
+        <!-- Receipt Metadata -->
+        <div class="grid grid-cols-2 gap-2 text-xs text-[#737373] bg-[#FAF8F5] p-3 rounded-xl border border-[#E8E5DF]">
+          <div>Location: <span class="text-[#1C1C1E] font-medium">{{ r.tableNumber ? 'Table ' + r.tableNumber : 'Takeaway' }}</span></div>
+          <div>Server: <span class="text-[#1C1C1E] font-medium">{{ r.serverName }}</span></div>
+          <div>Date: <span class="text-[#1C1C1E] font-medium">{{ r.printedAt | slice:0:16 }}</span></div>
+          <div>Reprints: <span class="text-[#1C1C1E] font-medium">{{ r.reprintCount }}</span></div>
+        </div>
+
+        <!-- Line items -->
+        <div class="space-y-2 py-2 max-h-48 overflow-y-auto text-xs">
+          @for (line of r.lines; track line.name) {
+            <div class="flex justify-between items-start text-[#1C1C1E]">
+              <div>
+                <span class="font-medium">{{ line.quantity }} × {{ line.name }}</span>
+                @if (line.modifiersSummary) {
+                  <div class="text-[10px] text-[#737373]">{{ line.modifiersSummary }}</div>
+                }
+              </div>
+              <span class="font-mono">KES {{ line.lineTotal.toLocaleString() }}</span>
             </div>
           }
-          <div class="text-[11px] text-[#737373] pt-2">
-            Status: <span class="capitalize font-medium text-[#1C1C1E]">{{ r.status }}</span>
+        </div>
+
+        <!-- Totals breakdown -->
+        <div class="border-t border-[#F0EFEB] pt-3 space-y-1.5 text-xs">
+          <div class="flex justify-between text-[#737373]">
+            <span>Subtotal</span>
+            <span class="font-mono">KES {{ r.subtotal.toLocaleString() }}</span>
+          </div>
+          <div class="flex justify-between text-[#737373]">
+            <span>VAT (16%)</span>
+            <span class="font-mono">KES {{ r.taxAmount.toLocaleString() }}</span>
+          </div>
+          <div class="flex justify-between text-[#737373]">
+            <span>Service tip (10%)</span>
+            <span class="font-mono">KES {{ r.tipAmount.toLocaleString() }}</span>
+          </div>
+          <div class="flex justify-between text-[#1C1C1E] font-semibold text-sm pt-2 border-t border-[#E8E5DF]">
+            <span>Total Paid</span>
+            <span class="font-mono">KES {{ r.totalAmount.toLocaleString() }}</span>
           </div>
         </div>
 
-        <div class="flex justify-end">
+        <!-- Printer Routing Options -->
+        <div class="pt-3 border-t border-[#E8E5DF] space-y-2">
+          <div class="text-[11px] font-semibold tracking-wider uppercase text-[#737373]">
+            Print to Multiple Printers
+          </div>
+          <div class="flex flex-wrap gap-3 text-xs">
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" [ngModel]="printToKitchen()" (ngModelChange)="printToKitchen.set($event)" class="rounded text-[#1C1C1E]" />
+              <span>Kitchen Ticket</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" [ngModel]="printToBar()" (ngModelChange)="printToBar.set($event)" class="rounded text-[#1C1C1E]" />
+              <span>Bar Ticket</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" [ngModel]="printToReceipt()" (ngModelChange)="printToReceipt.set($event)" class="rounded text-[#1C1C1E]" />
+              <span>Receipt Printer</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Modal Actions -->
+        <div class="flex items-center justify-between gap-3 pt-3">
           <button
             type="button"
-            (click)="closeReceipt()"
-            class="px-4 py-2 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black cursor-pointer"
+            (click)="regenerateReceipt()"
+            class="px-4 py-2 border border-[#E8E5DF] text-[#1C1C1E] text-xs font-medium rounded-xl hover:bg-[#FAF8F5] cursor-pointer"
           >
-            Close
+            Regenerate
           </button>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              (click)="sendToPrinters()"
+              class="px-4 py-2 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black cursor-pointer shadow-sm"
+            >
+              Print to Selected Printers
+            </button>
+            <button
+              type="button"
+              (click)="closeReceipt()"
+              class="px-4 py-2 bg-[#FAF8F5] text-[#737373] text-xs font-medium rounded-xl hover:bg-[#F0EFEB] cursor-pointer"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Complete Image-Driven POS Quick Billing Modal -->
+  @if (posModalOpen()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+      <div class="bg-white rounded-3xl max-w-5xl w-full h-[90vh] border border-[#E8E5DF] shadow-2xl flex flex-col overflow-hidden">
+        <!-- POS Top Control Bar -->
+        <div class="px-6 py-4 border-b border-[#E8E5DF] bg-[#FAF8F5] flex flex-wrap items-center justify-between gap-4 shrink-0">
+          <div class="flex items-center gap-3">
+            <h2 class="font-serif text-2xl text-[#1C1C1E]">Point of Sale & Billing</h2>
+            <span class="text-[10px] tracking-wider uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">
+              Live Register
+            </span>
+          </div>
+
+          <div class="flex items-center gap-3 text-xs">
+            <!-- Table Selection -->
+            <div class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-[#E8E5DF]">
+              <span class="text-[#737373]">Table:</span>
+              <select [ngModel]="selectedTableNumber()" (ngModelChange)="selectedTableNumber.set($event)" class="font-medium focus:outline-none">
+                <option value="Table 1">Table 1 (2 guests)</option>
+                <option value="Table 2">Table 2 (2 guests)</option>
+                <option value="Table 3">Table 3 (4 guests)</option>
+                <option value="Table 4">Table 4 (4 guests)</option>
+                <option value="Table 5">Table 5 (6 guests)</option>
+                <option value="Table 8">Table 8 (4 guests · Terrace)</option>
+                <option value="Bar High-top 1">Bar High-top 1</option>
+                <option value="Takeaway Counter">Takeaway Counter</option>
+              </select>
+            </div>
+
+            <!-- Waiter/Server Selection -->
+            <div class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-[#E8E5DF]">
+              <span class="text-[#737373]">Server:</span>
+              <select [ngModel]="selectedServer()" (ngModelChange)="selectedServer.set($event)" class="font-medium focus:outline-none">
+                <option value="Brian Njenga">Brian Njenga</option>
+                <option value="Grace Mwangi">Grace Mwangi</option>
+                <option value="Amina Hassan">Amina Hassan</option>
+                <option value="Peter Omwamba">Peter Omwamba</option>
+              </select>
+            </div>
+
+            <!-- One-Touch Re-order -->
+            <button
+              type="button"
+              (click)="oneTouchReorder()"
+              class="px-3 py-1.5 bg-[#FAF8F5] border border-[#E8E5DF] hover:bg-[#F0EFEB] rounded-xl font-medium transition cursor-pointer"
+            >
+              ↻ One-Touch Re-order
+            </button>
+
+            <button (click)="closePosModal()" class="text-[#737373] hover:text-[#1C1C1E] p-1.5 text-lg cursor-pointer">
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <!-- POS Workspace (2 Columns: Left Menu Grid, Right Live Ticket) -->
+        <div class="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
+          <!-- Left: Image-Driven Menu Catalog -->
+          <div class="flex-1 flex flex-col p-6 overflow-hidden border-r border-[#E8E5DF]">
+            <!-- Categories Filter -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-3 shrink-0">
+              @for (cat of categories(); track cat) {
+                <button
+                  type="button"
+                  (click)="selectedCategory.set(cat)"
+                  class="px-3.5 py-1.5 text-xs font-medium rounded-xl transition cursor-pointer whitespace-nowrap"
+                  [ngClass]="selectedCategory() === cat ? 'bg-[#1C1C1E] text-white' : 'bg-[#FAF8F5] border border-[#E8E5DF] text-[#737373] hover:text-[#1C1C1E]'"
+                >
+                  {{ cat }}
+                </button>
+              }
+            </div>
+
+            <!-- Image-Driven Cards Grid -->
+            <div class="flex-1 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2 pr-1">
+              @for (dish of filteredMenuItems(); track dish.id) {
+                <div
+                  (click)="addToCart(dish)"
+                  class="group bg-white rounded-2xl border border-[#E8E5DF] overflow-hidden hover:border-[#1C1C1E] hover:shadow-md transition cursor-pointer flex flex-col justify-between"
+                >
+                  <div class="aspect-video w-full bg-[#FAF8F5] overflow-hidden relative">
+                    <img
+                      [src]="dish.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80'"
+                      [alt]="dish.name"
+                      class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                    />
+                    @if (dish.isHappyHourEligible) {
+                      <span class="absolute top-2 left-2 bg-[#D4AF37] text-white text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shadow-xs">
+                        Happy Hour
+                      </span>
+                    }
+                  </div>
+                  <div class="p-3">
+                    <div class="font-medium text-xs text-[#1C1C1E] line-clamp-1">{{ dish.name }}</div>
+                    <div class="flex items-center justify-between mt-1 text-xs">
+                      <span class="font-mono font-semibold text-[#1C1C1E]">
+                        KES {{ ((dish.isHappyHourEligible && dish.happyHourPrice) ? dish.happyHourPrice : dish.price).toLocaleString() }}
+                      </span>
+                      @if (dish.isHappyHourEligible && dish.happyHourPrice) {
+                        <span class="text-[10px] text-[#737373] line-through">KES {{ dish.price }}</span>
+                      }
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Right: Live Bill & Checkout -->
+          <div class="w-full md:w-96 bg-[#FAF8F5] flex flex-col justify-between shrink-0 overflow-hidden">
+            <!-- Ticket Header -->
+            <div class="p-5 border-b border-[#E8E5DF] flex items-center justify-between shrink-0">
+              <div>
+                <div class="font-serif text-lg text-[#1C1C1E]">Order Bill</div>
+                <div class="text-[11px] text-[#737373]">{{ selectedTableNumber() }} · Server: {{ selectedServer() }}</div>
+              </div>
+              <button
+                type="button"
+                (click)="clearCart()"
+                class="text-xs text-[#737373] hover:text-rose-600 transition"
+              >
+                Clear all
+              </button>
+            </div>
+
+            <!-- Cart Items List with Quantity and Modifiers -->
+            <div class="flex-1 overflow-y-auto p-5 space-y-3">
+              @if (posCart().length === 0) {
+                <div class="text-center py-12 text-xs text-[#737373]">
+                  Select dishes from the menu to start order ticket.
+                </div>
+              } @else {
+                @for (item of posCart(); track item.dish.id; let i = $index) {
+                  <div class="bg-white rounded-xl p-3 border border-[#E8E5DF] shadow-xs space-y-2">
+                    <div class="flex items-start justify-between">
+                      <div class="text-xs font-medium text-[#1C1C1E] pr-2">{{ item.dish.name }}</div>
+                      <span class="text-xs font-mono font-semibold text-[#1C1C1E]">
+                        KES {{ (item.unitPrice * item.quantity).toLocaleString() }}
+                      </span>
+                    </div>
+
+                    <!-- Quantity Controls -->
+                    <div class="flex items-center justify-between pt-1">
+                      <div class="flex items-center gap-2">
+                        <button
+                          type="button"
+                          (click)="changeQuantity(i, -1)"
+                          class="w-6 h-6 rounded-lg border border-[#E8E5DF] bg-[#FAF8F5] text-xs font-bold hover:bg-[#E8E5DF] transition flex items-center justify-center cursor-pointer"
+                        >
+                          -
+                        </button>
+                        <span class="text-xs font-semibold font-mono w-4 text-center">{{ item.quantity }}</span>
+                        <button
+                          type="button"
+                          (click)="changeQuantity(i, 1)"
+                          class="w-6 h-6 rounded-lg border border-[#E8E5DF] bg-[#FAF8F5] text-xs font-bold hover:bg-[#E8E5DF] transition flex items-center justify-center cursor-pointer"
+                        >
+                          +
+                        </button>
+                      </div>
+
+                      <!-- Modifiers dropdown if available -->
+                      @if (item.dish.modifierGroups && item.dish.modifierGroups.length > 0) {
+                        <select
+                          [ngModel]="item.modifiers[0] || item.dish.modifierGroups[0].options[0].name"
+                          (ngModelChange)="selectModifier(i, $event)"
+                          class="text-[10px] bg-[#FAF8F5] border border-[#E8E5DF] rounded-lg px-2 py-1 text-[#737373] focus:outline-none"
+                        >
+                          @for (opt of item.dish.modifierGroups[0].options; track opt.id) {
+                            <option [value]="opt.name">{{ opt.name }}</option>
+                          }
+                        </select>
+                      }
+                    </div>
+                  </div>
+                }
+              }
+            </div>
+
+            <!-- Bill Totals & Fire Action -->
+            <div class="p-5 bg-white border-t border-[#E8E5DF] space-y-4 shrink-0">
+              <!-- Payment Method Selection -->
+              <div>
+                <div class="text-[10px] font-semibold tracking-wider uppercase text-[#737373] mb-1.5">
+                  Payment Method
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                  @for (method of paymentMethods; track method) {
+                    <button
+                      type="button"
+                      (click)="activePaymentMethod.set(method)"
+                      class="py-1.5 text-xs font-medium rounded-xl border transition cursor-pointer text-center"
+                      [ngClass]="activePaymentMethod() === method ? 'bg-[#1C1C1E] text-white border-[#1C1C1E]' : 'bg-[#FAF8F5] border-[#E8E5DF] text-[#1C1C1E]'"
+                    >
+                      {{ method }}
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <!-- Price Totals -->
+              <div class="space-y-1 text-xs">
+                <div class="flex justify-between text-[#737373]">
+                  <span>Subtotal</span>
+                  <span class="font-mono">KES {{ cartSubtotal().toLocaleString() }}</span>
+                </div>
+                <div class="flex justify-between text-[#737373]">
+                  <span>VAT (16%)</span>
+                  <span class="font-mono">KES {{ cartTaxes().toLocaleString() }}</span>
+                </div>
+                <div class="flex justify-between text-[#1C1C1E] font-bold text-base pt-1 border-t border-[#E8E5DF]">
+                  <span>Total</span>
+                  <span class="font-mono">KES {{ cartTotal().toLocaleString() }}</span>
+                </div>
+              </div>
+
+              <!-- Split Bill Option -->
+              <div class="flex items-center justify-between text-xs pt-1">
+                <span class="text-[#737373]">Split Bill (2–4 ways):</span>
+                <div class="flex items-center gap-1.5">
+                  @for (split of [2, 3, 4]; track split) {
+                    <button
+                      type="button"
+                      (click)="splitParts.set(split)"
+                      class="px-2 py-0.5 rounded text-[11px] font-medium border"
+                      [ngClass]="splitParts() === split ? 'bg-[#1C1C1E] text-white' : 'bg-white border-[#E8E5DF] text-[#737373]'"
+                    >
+                      {{ split }}x (KES {{ Math.round(cartTotal() / split).toLocaleString() }})
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <!-- Fire Order Action -->
+              <button
+                type="button"
+                [disabled]="posCart().length === 0"
+                (click)="firePosOrder()"
+                class="w-full py-3 bg-[#1C1C1E] text-white text-xs font-semibold rounded-2xl hover:bg-black transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-md text-center"
+              >
+                Fire Order & Print Receipt (KES {{ cartTotal().toLocaleString() }})
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

@@ -21,9 +21,19 @@ import { StatusBadgeComponent } from '@org/hotel-admin-ui';
 export class HotelAdminFeatureMenu {
   private readonly adminData = inject(AdminDataService);
 
+  readonly activeTab = signal<'menu' | 'promotions'>('menu');
   readonly selectedCategory = signal<string>('all');
   readonly menuItems = this.adminData.menuItems;
   readonly ingredients = this.adminData.ingredients;
+  readonly happyHourOffers = this.adminData.happyHourOffers;
+  readonly comboOffers = this.adminData.comboOffers;
+
+  readonly newOfferModalOpen = signal(false);
+  readonly newOfferName = signal('');
+  readonly newOfferCategory = signal('Drinks');
+  readonly newOfferDiscount = signal<number>(20);
+  readonly newOfferStart = signal('16:00');
+  readonly newOfferEnd = signal('19:00');
 
   readonly filteredMenuItems = computed(() => {
     const cat = this.selectedCategory().toLowerCase();
@@ -32,4 +42,20 @@ export class HotelAdminFeatureMenu {
     }
     return this.menuItems().filter((item) => item.category.toLowerCase() === cat);
   });
+
+  saveHappyHourOffer(): void {
+    if (!this.newOfferName().trim()) return;
+    this.adminData.createHappyHourOffer({
+      name: this.newOfferName().trim(),
+      description: `${this.newOfferDiscount()}% off all ${this.newOfferCategory()}`,
+      daysOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+      startTime: this.newOfferStart(),
+      endTime: this.newOfferEnd(),
+      discountPercent: this.newOfferDiscount(),
+      applicableCategory: this.newOfferCategory(),
+      active: true,
+    });
+    this.newOfferName.set('');
+    this.newOfferModalOpen.set(false);
+  }
 }

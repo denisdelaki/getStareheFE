@@ -49,6 +49,17 @@
               <span>✓</span>
             }
           </button>
+          <button
+            type="button"
+            (click)="switchTenant('tenant-swahili-grill')"
+            class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[#FAF8F5] transition flex items-center justify-between"
+            [class.font-semibold]="tenant().tenantId === 'tenant-swahili-grill'"
+          >
+            <span>Swahili Ocean Grill (Dining)</span>
+            @if (tenant().tenantId === 'tenant-swahili-grill') {
+              <span>✓</span>
+            }
+          </button>
         </div>
       }
     </div>

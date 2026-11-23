@@ -44,6 +44,60 @@ export interface ServiceItem {
   isRoomType?: boolean;
 }
 
+export type KitchenStation = 'kitchen' | 'bar' | 'grill' | 'pastry' | 'prep';
+
+export interface ItemModifierOption {
+  id: string;
+  name: string;
+  priceDelta: number;
+}
+
+export interface ItemModifierGroup {
+  id: string;
+  name: string;
+  required: boolean;
+  minSelections: number;
+  maxSelections: number;
+  options: ItemModifierOption[];
+}
+
+export interface SelectedModifier {
+  groupId: string;
+  groupName: string;
+  optionId: string;
+  optionName: string;
+  priceDelta: number;
+}
+
+export interface TableRecord {
+  id: string;
+  tenantId: TenantId;
+  tableNumber: string;
+  label?: string;
+  capacity: number;
+  section: 'Main Dining' | 'Terrace' | 'Bar' | 'Garden' | 'Private Dining';
+  status: 'Available' | 'Occupied' | 'Reserved' | 'Cleaning';
+  activeOrderId?: string;
+  activeOrderTotal?: number;
+  assignedServer?: string;
+  qrToken: string;
+}
+
+export interface TableReservationRecord {
+  id: string;
+  tenantId: TenantId;
+  guestName: string;
+  guestPhone: string;
+  guestEmail?: string;
+  partySize: number;
+  tableId?: string;
+  tableNumber?: string;
+  date: string;
+  time: string;
+  specialRequests?: string;
+  status: 'confirmed' | 'seated' | 'completed' | 'cancelled' | 'no_show';
+}
+
 export type RoomStatus = 'Available' | 'Occupied' | 'Cleaning' | 'Maintenance';
 
 export interface RoomInventoryItem {
@@ -88,21 +142,31 @@ export interface TimelineRow {
 export interface KitchenOrderItemLine {
   quantity: number;
   name: string;
+  modifiers?: string[];
+  unitPrice?: number;
+  station?: KitchenStation;
 }
 
 export type KitchenOrderStatus = 'new' | 'preparing' | 'ready' | 'on_the_way' | 'delivered';
+export type FulfillmentType = 'dine_in' | 'takeaway' | 'delivery' | 'room_service';
 
 export interface KitchenOrderRecord {
   id: string; // e.g. '1048' or 'SH-1048'
   tenantId: TenantId;
   orderNumber: string; // e.g. '#1048'
-  suite: string; // e.g. 'Suite 204'
+  suite: string; // e.g. 'Suite 204' or 'Table 12'
+  tableNumber?: string;
+  fulfillmentType?: FulfillmentType;
   relativeTime: string; // e.g. '2 min ago'
-  deliveryMode: string; // e.g. 'Room delivery'
+  deliveryMode: string; // e.g. 'Room delivery', 'Dine-in (Table 12)', 'Takeaway'
   items: KitchenOrderItemLine[];
   status: KitchenOrderStatus;
   totalAmount?: number;
   orderedAt?: string;
+  serverName?: string;
+  receiptNumber?: string;
+  printerDestinations?: ('kitchen' | 'bar' | 'receipt_printer')[];
+  paymentStatus?: 'unpaid' | 'paid' | 'split';
 }
 
 export interface MenuItemRecord {
@@ -114,6 +178,138 @@ export interface MenuItemRecord {
   price: number;
   stockStatus: 'Available' | 'Low stock' | 'Out of stock';
   description?: string;
+  imageUrl?: string;
+  station?: KitchenStation;
+  modifierGroups?: ItemModifierGroup[];
+  isHappyHourEligible?: boolean;
+  happyHourPrice?: number;
+}
+
+export type PosPaymentMethod = 'Cash' | 'Visa' | 'Mastercard' | 'M-Pesa' | 'Room Charge' | 'Complimentary';
+
+export interface PaymentSplitRecord {
+  id: string;
+  method: PosPaymentMethod;
+  amount: number;
+  reference?: string;
+  paidAt: string;
+}
+
+export interface BillSplitBreakdown {
+  splitType: 'equal' | 'by_item' | 'custom';
+  partsCount: number;
+  splits: {
+    partNumber: number;
+    amount: number;
+    paid: boolean;
+    method?: PosPaymentMethod;
+  }[];
+}
+
+export interface PosReceiptRecord {
+  receiptNumber: string; // e.g. 'REC-2026-1048'
+  tenantId: string;
+  orderId: string;
+  orderNumber: string;
+  tableNumber?: string;
+  serverName: string;
+  printedAt: string;
+  reprintCount: number;
+  lines: {
+    name: string;
+    quantity: number;
+    unitPrice: number;
+    modifiersSummary?: string;
+    lineTotal: number;
+  }[];
+  subtotal: number;
+  discountAmount: number;
+  discountReason?: string;
+  taxAmount: number;
+  tipAmount: number;
+  totalAmount: number;
+  payments: PaymentSplitRecord[];
+  printerDestinations: ('kitchen' | 'bar' | 'receipt_printer')[];
+}
+
+export interface HappyHourOffer {
+  id: string;
+  tenantId: string;
+  name: string;
+  description: string;
+  daysOfWeek: ('Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday')[];
+  startTime: string; // '16:00'
+  endTime: string;   // '19:00'
+  discountPercent?: number; // e.g. 25%
+  applicableCategory?: string;
+  applicableDishIds?: string[];
+  active: boolean;
+}
+
+export interface ComboOffer {
+  id: string;
+  tenantId: string;
+  title: string;
+  dishIds: string[];
+  originalPrice: number;
+  comboPrice: number;
+  savingsDisplay: string;
+  description: string;
+  active: boolean;
+}
+
+export interface ServerSalesBreakdown {
+  serverId: string;
+  serverName: string;
+  coversServed: number;
+  ordersCount: number;
+  totalSales: number;
+  tipsCollected: number;
+  averageOrderValue: number;
+  topSellingItem: string;
+}
+
+export interface ItemSalesPerformance {
+  dishId: string;
+  dishName: string;
+  category: string;
+  quantitySold: number;
+  grossRevenue: number;
+  station: KitchenStation;
+}
+
+export interface EndOfDayReport {
+  reportDate: string; // '2026-11-23'
+  generatedAt: string;
+  tenantId: string;
+  totalRevenue: number;
+  netSales: number;
+  totalTaxes: number;
+  totalTips: number;
+  totalDiscounts: number;
+  coversTotal: number;
+  ordersCount: number;
+  averageSpendPerCover: number;
+  paymentMethodBreakdown: { method: PosPaymentMethod; amount: number; count: number }[];
+  serverBreakdown: ServerSalesBreakdown[];
+  categorySales: { category: string; amount: number; count: number }[];
+  cashDrawer: {
+    openingFloat: number;
+    cashSales: number;
+    cashPaidOut: number;
+    expectedInDrawer: number;
+  };
+}
+
+export interface InventoryDepletionRecord {
+  ingredientId: string;
+  ingredientName: string;
+  unit: string;
+  openingStock: number;
+  consumedToday: number;
+  currentStock: number;
+  reorderThreshold: number;
+  status: 'Normal' | 'Low' | 'Critical';
 }
 
 export interface IngredientStockItem {

@@ -306,3 +306,166 @@ paths:
               schema: { $ref: '#/components/schemas/KitchenOrder' }
         '404':
           description: Order not found for this tenant
+
+  /tables:
+    get:
+      summary: List all dining floor tables and current status
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    tableNumber: { type: string }
+                    capacity: { type: integer }
+                    section: { type: string }
+                    status: { type: string }
+                    activeOrderId: { type: string }
+
+  /tables/{id}/status:
+    patch:
+      summary: Update table seating status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [Available, Occupied, Reserved, Cleaning] }
+      responses:
+        '200':
+          description: Table status updated
+
+  /reservations:
+    get:
+      summary: List table reservations
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    guestName: { type: string }
+                    partySize: { type: integer }
+                    tableNumber: { type: string }
+                    date: { type: string }
+                    time: { type: string }
+                    status: { type: string }
+    post:
+      summary: Create new table reservation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [guestName, partySize, date, time]
+              properties:
+                guestName: { type: string }
+                guestPhone: { type: string }
+                partySize: { type: integer }
+                tableNumber: { type: string }
+                date: { type: string }
+                time: { type: string }
+      responses:
+        '201':
+          description: Reservation created
+
+  /orders/{id}/receipt:
+    post:
+      summary: Generate or reprint digital and physical POS receipt with printer routing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                printerDestinations:
+                  type: array
+                  items: { type: string, enum: [kitchen, bar, receipt_printer] }
+      responses:
+        '200':
+          description: Receipt generated and routed to printers
+
+  /orders/{id}/bill/split:
+    post:
+      summary: Split order bill equally or by item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [splitType, partsCount]
+              properties:
+                splitType: { type: string, enum: [equal, by_item, custom] }
+                partsCount: { type: integer }
+      responses:
+        '200':
+          description: Bill split processed
+
+  /promotions/happy-hour:
+    get:
+      summary: List configured Happy Hour time-window offers and item discounts
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    name: { type: string }
+                    startTime: { type: string }
+                    endTime: { type: string }
+                    discountPercent: { type: number }
+                    active: { type: boolean }
+
+  /reports/end-of-day:
+    get:
+      summary: Generate End of Day (Z-Report) with total sales, tax, tips, and cash drawer
+      responses:
+        '200':
+          description: End of Day report generated
+
+  /reports/server-sales:
+    get:
+      summary: Sales, covers served, and tip breakdown by waiter / server
+      responses:
+        '200':
+          description: Server sales breakdown
+
+  /reports/inventory-depletion:
+    get:
+      summary: Ingredient consumption and low stock depletion report
+      responses:
+        '200':
+          description: Inventory depletion report
+

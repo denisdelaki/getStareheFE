@@ -1,5 +1,5 @@
 import type { TenantId } from '@org/shared-tenant';
-import { MARA_SEED_DATA, STAREHE_SEED_DATA, TenantDataStore } from './mock-database';
+import { MARA_SEED_DATA, STAREHE_SEED_DATA, SWAHILI_GRILL_SEED_DATA, TenantDataStore } from './mock-database';
 import {
   PLATFORM_KPIS_SEED,
   PLATFORM_PLANS_SEED,
@@ -8,16 +8,25 @@ import {
 } from './platform-database';
 import type {
   AdminBrandConfig,
+  BillSplitBreakdown,
   BookingRecord,
+  ComboOffer,
+  EndOfDayReport,
+  HappyHourOffer,
+  InventoryDepletionRecord,
   KitchenOrderRecord,
   MenuItemRecord,
   OnboardingDraftRecord,
   PlatformOverviewKpis,
   PlatformPlanRecord,
   PlatformTenantRecord,
+  PosReceiptRecord,
   RoomInventoryItem,
+  ServerSalesBreakdown,
   ServiceItem,
   SupportConversationRecord,
+  TableRecord,
+  TableReservationRecord,
   TenantLifecycleStatus,
   TransactionRecord,
 } from '@org/shared-types';
@@ -40,6 +49,7 @@ export class MockApiService {
   reset(): void {
     this.stores.set('tenant-starehe' as TenantId, JSON.parse(JSON.stringify(STAREHE_SEED_DATA)));
     this.stores.set('tenant-mara' as TenantId, JSON.parse(JSON.stringify(MARA_SEED_DATA)));
+    this.stores.set('tenant-swahili-grill' as TenantId, JSON.parse(JSON.stringify(SWAHILI_GRILL_SEED_DATA)));
   }
 
   private getStore(tenantId: TenantId): TenantDataStore {
@@ -94,11 +104,19 @@ export class MockApiService {
 
   // Rooms
   getRooms(tenantId: TenantId): RoomInventoryItem[] {
-    return this.getStore(tenantId).rooms;
+    const store = this.getStore(tenantId);
+    if (store.rooms.length === 0 && tenantId.includes('grill')) {
+      throw new Error(`403 CAPABILITY_DISABLED: Lodging capability is not enabled for tenant ${tenantId}`);
+    }
+    return store.rooms;
   }
 
   updateRoomStatus(tenantId: TenantId, roomNumber: string, status: RoomInventoryItem['status']): RoomInventoryItem {
-    const room = this.getStore(tenantId).rooms.find((r) => r.roomNumber === roomNumber);
+    const store = this.getStore(tenantId);
+    if (store.rooms.length === 0 && tenantId.includes('grill')) {
+      throw new Error(`403 CAPABILITY_DISABLED: Lodging capability is not enabled for tenant ${tenantId}`);
+    }
+    const room = store.rooms.find((r) => r.roomNumber === roomNumber);
     if (!room) {
       throw new Error(`Room ${roomNumber} not found (404) for tenant ${tenantId}`);
     }
@@ -108,11 +126,19 @@ export class MockApiService {
 
   // Bookings
   getBookings(tenantId: TenantId): BookingRecord[] {
-    return this.getStore(tenantId).bookings;
+    const store = this.getStore(tenantId);
+    if (store.bookings.length === 0 && tenantId.includes('grill')) {
+      throw new Error(`403 CAPABILITY_DISABLED: Lodging capability is not enabled for tenant ${tenantId}`);
+    }
+    return store.bookings;
   }
 
   getTimeline(tenantId: TenantId) {
-    return this.getStore(tenantId).timeline;
+    const store = this.getStore(tenantId);
+    if (store.timeline.length === 0 && tenantId.includes('grill')) {
+      throw new Error(`403 CAPABILITY_DISABLED: Lodging capability is not enabled for tenant ${tenantId}`);
+    }
+    return store.timeline;
   }
 
   checkInBooking(tenantId: TenantId, id: string): BookingRecord {
@@ -200,9 +226,213 @@ export class MockApiService {
     return this.getStore(tenantId).staffRoster;
   }
 
+  // Tables & Reservations
+  getTables(tenantId: TenantId): TableRecord[] {
+    return this.getStore(tenantId).tables || [];
+  }
+
+  updateTableStatus(tenantId: TenantId, tableId: string, status: TableRecord['status']): TableRecord {
+    const store = this.getStore(tenantId);
+    const table = (store.tables || []).find((t) => t.id === tableId || t.tableNumber === tableId);
+    if (!table) {
+      throw new Error(`Table ${tableId} not found (404) for tenant ${tenantId}`);
+    }
+    table.status = status;
+    return table;
+  }
+
+  getReservations(tenantId: TenantId): TableReservationRecord[] {
+    return this.getStore(tenantId).tableReservations || [];
+  }
+
+  createReservation(tenantId: TenantId, res: Omit<TableReservationRecord, 'id' | 'tenantId'>): TableReservationRecord {
+    const store = this.getStore(tenantId);
+    if (!store.tableReservations) {
+      store.tableReservations = [];
+    }
+    const newRes: TableReservationRecord = {
+      ...res,
+      id: `res_${Date.now()}`,
+      tenantId,
+    };
+    store.tableReservations.unshift(newRes);
+    return newRes;
+  }
+
+  // POS Billing, Receipts, and Printer Routing
+  createOrPrintReceipt(
+    tenantId: TenantId,
+    orderId: string,
+    destinations: ('kitchen' | 'bar' | 'receipt_printer')[] = ['receipt_printer']
+  ): PosReceiptRecord {
+    const store = this.getStore(tenantId);
+    const order = store.kitchenOrders.find((o) => o.id === orderId || o.orderNumber === orderId);
+    if (!order) {
+      throw new Error(`Order ${orderId} not found (404) for tenant ${tenantId}`);
+    }
+
+    if (!store.receipts) {
+      store.receipts = [];
+    }
+
+    const existingReceipt = store.receipts.find((r) => r.orderId === order.id);
+    if (existingReceipt) {
+      existingReceipt.reprintCount += 1;
+      existingReceipt.printedAt = new Date().toISOString();
+      existingReceipt.printerDestinations = destinations;
+      return existingReceipt;
+    }
+
+    const subtotal = order.totalAmount || 5000;
+    const taxAmount = Math.round(subtotal * 0.16);
+    const tipAmount = Math.round(subtotal * 0.1);
+    const totalAmount = subtotal + taxAmount + tipAmount;
+
+    const receipt: PosReceiptRecord = {
+      receiptNumber: `REC-${new Date().getFullYear()}-${order.orderNumber.replace('#', '')}`,
+      tenantId,
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      tableNumber: order.tableNumber || (order.suite.includes('Table') ? order.suite.replace('Table ', '') : undefined),
+      serverName: order.serverName || 'Staff Member',
+      printedAt: new Date().toISOString(),
+      reprintCount: 0,
+      lines: order.items.map((i) => ({
+        name: i.name,
+        quantity: i.quantity,
+        unitPrice: i.unitPrice || 1200,
+        modifiersSummary: i.modifiers?.join(', '),
+        lineTotal: (i.unitPrice || 1200) * i.quantity,
+      })),
+      subtotal,
+      discountAmount: 0,
+      taxAmount,
+      tipAmount,
+      totalAmount,
+      payments: [
+        {
+          id: `pay_${Date.now()}`,
+          method: 'M-Pesa',
+          amount: totalAmount,
+          reference: `QA${Math.floor(100000 + Math.random() * 900000)}`,
+          paidAt: new Date().toISOString(),
+        },
+      ],
+      printerDestinations: destinations,
+    };
+
+    order.paymentStatus = 'paid';
+    order.receiptNumber = receipt.receiptNumber;
+    store.receipts.unshift(receipt);
+    return receipt;
+  }
+
+  splitBill(tenantId: TenantId, orderId: string, breakdown: BillSplitBreakdown): BillSplitBreakdown {
+    const store = this.getStore(tenantId);
+    const order = store.kitchenOrders.find((o) => o.id === orderId || o.orderNumber === orderId);
+    if (!order) {
+      throw new Error(`Order ${orderId} not found (404) for tenant ${tenantId}`);
+    }
+    order.paymentStatus = 'split';
+    return breakdown;
+  }
+
+  // Happy Hour & Promotions
+  getHappyHourOffers(tenantId: TenantId): HappyHourOffer[] {
+    return this.getStore(tenantId).happyHourOffers || [];
+  }
+
+  createHappyHourOffer(tenantId: TenantId, offer: Omit<HappyHourOffer, 'id' | 'tenantId'>): HappyHourOffer {
+    const store = this.getStore(tenantId);
+    if (!store.happyHourOffers) {
+      store.happyHourOffers = [];
+    }
+    const newOffer: HappyHourOffer = {
+      ...offer,
+      id: `hh_${Date.now()}`,
+      tenantId,
+    };
+    store.happyHourOffers.unshift(newOffer);
+    return newOffer;
+  }
+
+  getComboOffers(tenantId: TenantId): ComboOffer[] {
+    return this.getStore(tenantId).comboOffers || [];
+  }
+
   // Reports
   getReports(tenantId: TenantId) {
     return this.getStore(tenantId).reports;
+  }
+
+  getEndOfDayReport(tenantId: TenantId): EndOfDayReport {
+    const store = this.getStore(tenantId);
+    if (store.endOfDayReport) {
+      return store.endOfDayReport;
+    }
+    return {
+      reportDate: '2026-11-23',
+      generatedAt: '23:00',
+      tenantId,
+      totalRevenue: 284000,
+      netSales: 236000,
+      totalTaxes: 37760,
+      totalTips: 10240,
+      totalDiscounts: 4500,
+      coversTotal: 72,
+      ordersCount: 38,
+      averageSpendPerCover: 3944,
+      paymentMethodBreakdown: [
+        { method: 'Visa', amount: 142000, count: 18 },
+        { method: 'M-Pesa', amount: 118000, count: 16 },
+        { method: 'Cash', amount: 24000, count: 4 },
+      ],
+      serverBreakdown: this.getServerSales(tenantId),
+      categorySales: [
+        { category: 'Mains & Specialties', amount: 154000, count: 52 },
+        { category: 'Beverages & Wine', amount: 82000, count: 68 },
+        { category: 'Desserts & Starters', amount: 48000, count: 34 },
+      ],
+      cashDrawer: {
+        openingFloat: 20000,
+        cashSales: 24000,
+        cashPaidOut: 4000,
+        expectedInDrawer: 40000,
+      },
+    };
+  }
+
+  getServerSales(tenantId: TenantId): ServerSalesBreakdown[] {
+    const store = this.getStore(tenantId);
+    return (
+      store.serverSales || [
+        {
+          serverId: 'srv_1',
+          serverName: 'Grace Mwangi',
+          coversServed: 28,
+          ordersCount: 14,
+          totalSales: 98000,
+          tipsCollected: 4200,
+          averageOrderValue: 7000,
+          topSellingItem: 'Coastal sharing table',
+        },
+        {
+          serverId: 'srv_2',
+          serverName: 'Brian Njenga',
+          coversServed: 24,
+          ordersCount: 12,
+          totalSales: 84000,
+          tipsCollected: 3600,
+          averageOrderValue: 7000,
+          topSellingItem: 'Swahili grilled catch',
+        },
+      ]
+    );
+  }
+
+  getInventoryDepletions(tenantId: TenantId): InventoryDepletionRecord[] {
+    const store = this.getStore(tenantId);
+    return store.inventoryDepletions || [];
   }
 
   // Brand Settings

@@ -84,9 +84,50 @@ describe('Platform Mock Backend', () => {
       ownerEmail: 'tapas@coast.co.ke',
       subdomain: 'coastaltapas',
       numberOfRooms: 10, // Should be overridden to 0 for dining-only
+      numberOfTables: 20,
+      seatingCapacity: 80,
     });
 
     expect(draft.isDiningOnly).toBe(true);
     expect(draft.numberOfRooms).toBe(0);
+    expect(draft.numberOfTables).toBe(20);
+    expect(draft.seatingCapacity).toBe(80);
+  });
+
+  it('should enforce 403 CAPABILITY_DISABLED when lodging is requested for dining-only tenants', () => {
+    expect(() => mockBackend.getRooms('tenant-swahili-grill' as any)).toThrow('403 CAPABILITY_DISABLED');
+    expect(() => mockBackend.getBookings('tenant-swahili-grill' as any)).toThrow('403 CAPABILITY_DISABLED');
+  });
+
+  it('should manage tables, reservations, and POS receipts for dining tenants', () => {
+    const tables = mockBackend.getTables('tenant-swahili-grill' as any);
+    expect(tables.length).toBeGreaterThan(0);
+    expect(tables[0].qrToken).toBeTruthy();
+
+    const reservations = mockBackend.getReservations('tenant-swahili-grill' as any);
+    expect(reservations.length).toBeGreaterThan(0);
+
+    const receipt = mockBackend.createOrPrintReceipt('tenant-swahili-grill' as any, 'SG-1048', ['kitchen', 'bar']);
+    expect(receipt.receiptNumber).toContain('REC-');
+    expect(receipt.printerDestinations).toContain('kitchen');
+    expect(receipt.printerDestinations).toContain('bar');
+
+    // Test reprint counter
+    const reprint = mockBackend.createOrPrintReceipt('tenant-swahili-grill' as any, 'SG-1048');
+    expect(reprint.reprintCount).toBe(1);
+  });
+
+  it('should provide Happy Hour offers, End of Day and Server Sales reports', () => {
+    const happyHours = mockBackend.getHappyHourOffers('tenant-swahili-grill' as any);
+    expect(happyHours.length).toBeGreaterThan(0);
+    expect(happyHours[0].discountPercent).toBe(25);
+
+    const eod = mockBackend.getEndOfDayReport('tenant-swahili-grill' as any);
+    expect(eod.totalRevenue).toBeGreaterThan(0);
+    expect(eod.cashDrawer).toBeDefined();
+
+    const serverSales = mockBackend.getServerSales('tenant-swahili-grill' as any);
+    expect(serverSales.length).toBeGreaterThan(0);
+    expect(serverSales[0].serverName).toBeTruthy();
   });
 });

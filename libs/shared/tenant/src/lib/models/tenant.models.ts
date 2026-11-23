@@ -39,15 +39,43 @@ export interface TenantFeatureFlags {
   [key: string]: boolean;
 }
 
+export type TenantBusinessType = 'hotel' | 'restaurant' | 'cafe' | 'bar';
+
+export interface TenantCapabilities {
+  lodging: boolean;
+  dining: boolean;
+  tableReservations: boolean;
+  qrTableOrdering: boolean;
+  posQuickBilling: boolean;
+  happyHourOffers: boolean;
+  splitBill: boolean;
+  printerRouting: boolean;
+  experiences: boolean;
+  loyalty: boolean;
+  crm: boolean;
+  aiConcierge: boolean;
+}
+
+export interface TenantFulfillment {
+  dineIn: boolean;
+  takeaway: boolean;
+  delivery: boolean;
+  roomService: boolean;
+}
+
 export interface TenantPaymentMethods {
   card: boolean;
   mpesa: boolean;
+  cash?: boolean;
 }
 
 export interface TenantConfig {
   tenantId: TenantId;
   slug: string;
   name: string;
+  businessType?: TenantBusinessType;
+  capabilities?: TenantCapabilities;
+  fulfillment?: TenantFulfillment;
   branding: TenantBranding;
   locale: string;
   timezone: string;
@@ -69,6 +97,9 @@ export interface TenantContext {
   tenantId: string;
   slug: string;
   displayName: string;
+  businessType?: TenantBusinessType;
+  capabilities?: TenantCapabilities;
+  fulfillment?: TenantFulfillment;
   locale: string;
   currency: string;
   customDomain?: string;

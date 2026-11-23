@@ -5,7 +5,7 @@
       A good day begins with a clear view.
     </h1>
     <p class="text-sm text-[#737373] mt-2">
-      Friday, 13 November 2026 · Your property at a glance
+      {{ overviewSubtitle() }}
     </p>
   </div>
 
@@ -38,11 +38,11 @@
     </div>
   </div>
 
-  <!-- Today's arrivals -->
+  <!-- Today's arrivals / reservations -->
   <div class="space-y-4 pt-2">
     <div>
       <h2 class="text-2xl font-serif font-normal text-[#1C1C1E]">
-        Today’s arrivals
+        {{ arrivalsTitle() }}
       </h2>
       <p class="text-xs text-[#737373] mt-1">
         12 check-ins / 8 check-outs &nbsp;·&nbsp; Booking sources: direct 62% &nbsp;·&nbsp; OTA 28% &nbsp;·&nbsp; agents 10%
@@ -56,10 +56,10 @@
           <thead>
             <tr class="border-b border-[#E8E5DF] bg-[#FAF8F5]/50">
               <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
-                GUEST
+                {{ customerHeader() }}
               </th>
               <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
-                ROOM
+                {{ unitHeader() }}
               </th>
               <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
                 ARRIVAL

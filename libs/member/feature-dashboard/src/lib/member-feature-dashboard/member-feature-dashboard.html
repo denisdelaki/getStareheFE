@@ -5,40 +5,84 @@
       Welcome back, {{ profile().firstName }}.
     </h1>
     <p class="mt-2 text-sm sm:text-base text-[#6B6B6B]">
-      Your next chapter of slow living is only {{ daysUntilStay() }} days away.
+      @if (capability.has('lodging')) {
+        Your next chapter of slow living is only {{ daysUntilStay() }} days away.
+      } @else {
+        Your reserved table and fine dining await.
+      }
     </p>
   </header>
 
-  <!-- Hero Row: Upcoming stay card + Loyalty card -->
+  <!-- Hero Row: Upcoming stay/reservation card + Loyalty card -->
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-    <!-- Left: Upcoming Stay Card (8 cols) -->
-    @if (upcomingBooking(); as stay) {
+    <!-- Left: Upcoming Stay / Reservation Card (8 cols) -->
+    @if (capability.has('lodging')) {
+      @if (upcomingBooking(); as stay) {
+        <div class="lg:col-span-7 xl:col-span-8 bg-white rounded-2xl p-6 sm:p-7 shadow-sm border border-[#E8E5DF]/60 flex flex-col justify-between">
+          <div>
+            <div class="text-[10px] tracking-widest text-[#78716C] uppercase font-semibold mb-3">
+              YOUR UPCOMING ESCAPE
+            </div>
+            <div class="aspect-16/9 w-full overflow-hidden rounded-xl bg-stone-100">
+              <img
+                [src]="stay.imageUrl"
+                [alt]="stay.roomTitle"
+                class="h-full w-full object-cover"
+              />
+            </div>
+            <h2 class="font-serif text-2xl text-[#1C1C1E] mt-5">
+              {{ stay.roomTitle }}
+            </h2>
+            <p class="text-sm text-[#78716C] mt-1">
+              {{ stay.datesDisplay }} · {{ stay.nights }} nights · {{ stay.guests }}
+            </p>
+          </div>
+
+          <div class="mt-6 flex justify-end">
+            <a
+              routerLink="/bookings"
+              class="inline-flex items-center rounded-lg border border-[#E8E5DF] px-5 py-2 text-xs font-medium text-[#1C1C1E] hover:border-black/30 transition shadow-xs"
+            >
+              View stay →
+            </a>
+          </div>
+        </div>
+      }
+    } @else {
+      <!-- Upcoming Table Reservation Card for Dining Tenants -->
       <div class="lg:col-span-7 xl:col-span-8 bg-white rounded-2xl p-6 sm:p-7 shadow-sm border border-[#E8E5DF]/60 flex flex-col justify-between">
         <div>
           <div class="text-[10px] tracking-widest text-[#78716C] uppercase font-semibold mb-3">
-            YOUR UPCOMING ESCAPE
+            YOUR UPCOMING TABLE RESERVATION
           </div>
-          <div class="aspect-16/9 w-full overflow-hidden rounded-xl bg-stone-100">
-            <img
-              [src]="stay.imageUrl"
-              [alt]="stay.roomTitle"
-              class="h-full w-full object-cover"
-            />
+          <div class="p-6 rounded-xl bg-[#FAF8F5] border border-[#E8E5DF] space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                Confirmed Table
+              </span>
+              <span class="text-xs text-[#78716C] font-mono">Today, 7:30 PM</span>
+            </div>
+            <h2 class="font-serif text-2xl text-[#1C1C1E]">
+              Table 04 · Ocean Breeze Terrace
+            </h2>
+            <p class="text-sm text-[#78716C]">
+              4 Guests · Coastal Seafood Tasting & Pairing
+            </p>
           </div>
-          <h2 class="font-serif text-2xl text-[#1C1C1E] mt-5">
-            {{ stay.roomTitle }}
-          </h2>
-          <p class="text-sm text-[#78716C] mt-1">
-            {{ stay.datesDisplay }} · {{ stay.nights }} nights · {{ stay.guests }}
-          </p>
         </div>
 
-        <div class="mt-6 flex justify-end">
+        <div class="mt-6 flex justify-end gap-3">
+          <a
+            routerLink="/orders"
+            class="inline-flex items-center rounded-lg border border-[#E8E5DF] px-4 py-2 text-xs font-medium text-[#1C1C1E] hover:border-black/30 transition shadow-xs"
+          >
+            Pre-order dishes →
+          </a>
           <a
             routerLink="/bookings"
-            class="inline-flex items-center rounded-lg border border-[#E8E5DF] px-5 py-2 text-xs font-medium text-[#1C1C1E] hover:border-black/30 transition shadow-xs"
+            class="inline-flex items-center rounded-lg bg-[#1C1C1E] text-white px-4 py-2 text-xs font-medium hover:bg-black transition shadow-xs"
           >
-            View stay →
+            View reservation →
           </a>
         </div>
       </div>
@@ -98,14 +142,22 @@
         </div>
       </div>
 
-      <!-- Card 2: Room Order -->
+      <!-- Card 2: Room Order or Digital Table Order -->
       <div class="bg-white rounded-2xl p-6 border border-[#E8E5DF]/60 shadow-sm flex flex-col justify-between">
         <div>
           <h3 class="font-serif text-lg text-[#1C1C1E]">
-            Order to your room
+            @if (capability.has('lodging')) {
+              Order to your room
+            } @else {
+              Digital table order
+            }
           </h3>
           <p class="text-xs text-[#78716C] mt-1.5 leading-relaxed">
-            Your favorites, just a few taps away.
+            @if (capability.has('lodging')) {
+              Your favorites, just a few taps away.
+            } @else {
+              Browse tonight's seasonal menu and pre-order.
+            }
           </p>
         </div>
         <div class="mt-6">
@@ -142,6 +194,10 @@
 
   <!-- Banner Note -->
   <div class="pt-2 text-xs text-[#78716C]">
-    Just for you · A complimentary sunset welcome drink on your next stay.
+    @if (capability.has('lodging')) {
+      Just for you · A complimentary sunset welcome drink on your next stay.
+    } @else {
+      Just for you · A complimentary welcome mocktail on your next visit.
+    }
   </div>
 </div>

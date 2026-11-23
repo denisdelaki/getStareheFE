@@ -26,6 +26,9 @@
       "path": "../../libs/catalog/data-access"
     },
     {
+      "path": "../../libs/shared/tenant"
+    },
+    {
       "path": "../../libs/shared/ui/button"
     },
     {

@@ -103,7 +103,80 @@ export const TENANT_MARA: TenantConfig = {
   },
 };
 
+export const TENANT_SWAHILI_GRILL: TenantConfig = {
+  tenantId: toTenantId('tenant-swahili-grill'),
+  slug: 'swahili-grill',
+  name: 'Swahili Ocean Grill',
+  businessType: 'restaurant',
+  capabilities: {
+    lodging: false,
+    dining: true,
+    tableReservations: true,
+    qrTableOrdering: true,
+    posQuickBilling: true,
+    happyHourOffers: true,
+    splitBill: true,
+    printerRouting: true,
+    experiences: true,
+    loyalty: true,
+    crm: true,
+    aiConcierge: true,
+  },
+  fulfillment: {
+    dineIn: true,
+    takeaway: true,
+    delivery: true,
+    roomService: false,
+  },
+  branding: {
+    wordmarkText: 'swahili grill',
+    programName: 'DINER’S TABLE',
+    secondaryHeaderLabel: 'OCEANFRONT SEAFOOD & GRILL',
+    colorTokens: {
+      '--color-brand-primary': '#1c1917',
+      '--color-gold': '#d4af37',
+      '--color-surface': '#ffffff',
+      '--color-page': '#faf8f5',
+      '--color-ink': '#1a1917',
+      '--color-muted': '#78716c',
+      '--color-border': '#e7e5e4',
+    },
+    fontFamilies: {
+      '--font-serif': 'Playfair Display, serif',
+      '--font-sans': 'Plus Jakarta Sans, sans-serif',
+    },
+    faviconUrl: '/favicon.ico',
+  },
+  locale: 'en-KE',
+  timezone: 'Africa/Nairobi',
+  currency: 'KES',
+  loyalty: {
+    programName: 'Swahili Table Club',
+    tiers: [
+      { id: 'regular', name: 'Regular Diner', minPoints: 0 },
+      { id: 'patron', name: 'Patron', minPoints: 1500 },
+      { id: 'gourmet', name: 'Gourmet Circle', minPoints: 4000 },
+    ],
+  },
+  urls: {
+    publicSite: 'https://swahilioceangrill.com',
+    support: 'mailto:manager@swahilioceangrill.com',
+  },
+  features: {
+    loyalty: true,
+    orders: true,
+    concierge: true,
+    favorites: true,
+    savedComparisons: false,
+  },
+  paymentMethods: {
+    card: true,
+    mpesa: true,
+  },
+};
+
 export const REGISTERED_TENANTS: readonly TenantConfig[] = [
   TENANT_STAREHE,
   TENANT_MARA,
+  TENANT_SWAHILI_GRILL,
 ];

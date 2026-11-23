@@ -1,12 +1,14 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { BookingSearchBarComponent, StaySearchQuery } from '@org/booking-ui';
+import { CapabilityService } from '@org/shared-tenant';
 import { HeroContent } from '../models/home-content.model';
 
 @Component({
   selector: 'app-hero-section',
   standalone: true,
-  imports: [NgOptimizedImage, BookingSearchBarComponent],
+  imports: [NgOptimizedImage, RouterLink, BookingSearchBarComponent],
   template: `
     <section class="w-full relative pb-14 sm:pb-20">
       <!-- Outer Inset Container -->
@@ -54,9 +56,32 @@ import { HeroContent } from '../models/home-content.model';
           </div>
         </div>
 
-        <!-- Overlapping Booking Search Bar -->
+        <!-- Overlapping Search Bar: Booking Search for Lodging, Quick Table Reservation for Dining -->
         <div class="relative z-30 -mt-8 sm:-mt-10 px-2 sm:px-6">
-          <lib-booking-search-bar (search)="onSearch($event)" />
+          @if (capability.has('lodging')) {
+            <lib-booking-search-bar (search)="onSearch($event)" />
+          } @else {
+            <div class="bg-surface rounded-2xl shadow-lg border border-border p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div class="flex items-center gap-6 text-ink text-xs">
+                <div>
+                  <span class="block text-muted font-sans uppercase tracking-wider text-[10px]">Dining Hours</span>
+                  <span class="font-medium text-sm">11:30 AM – 11:00 PM Daily</span>
+                </div>
+                <div class="hidden md:block">
+                  <span class="block text-muted font-sans uppercase tracking-wider text-[10px]">Reservations</span>
+                  <span class="font-medium text-sm">Table Seating & Private Dining</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 w-full sm:w-auto">
+                <a routerLink="/dine" class="w-full sm:w-auto text-center px-6 py-3 rounded-full bg-ink text-surface text-xs font-medium tracking-wide uppercase hover:opacity-90 transition">
+                  Book a Table
+                </a>
+                <a routerLink="/dine" class="w-full sm:w-auto text-center px-6 py-3 rounded-full border border-border text-ink text-xs font-medium tracking-wide uppercase hover:bg-page transition">
+                  View Menu
+                </a>
+              </div>
+            </div>
+          }
         </div>
       </div>
     </section>
@@ -64,6 +89,7 @@ import { HeroContent } from '../models/home-content.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeroSectionComponent {
+  readonly capability = inject(CapabilityService);
   readonly content = input.required<HeroContent>();
   readonly search = output<StaySearchQuery>();
 

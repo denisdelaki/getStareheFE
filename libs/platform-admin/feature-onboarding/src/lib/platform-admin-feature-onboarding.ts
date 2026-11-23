@@ -38,6 +38,8 @@ export class PlatformAdminFeatureOnboarding {
   readonly propertyType = signal<PropertyCategory>('Boutique hotel');
   readonly country = signal<string>('Kenya');
   readonly numberOfRooms = signal<number>(12);
+  readonly numberOfTables = signal<number>(24);
+  readonly seatingCapacity = signal<number>(90);
   readonly isDiningOnly = signal<boolean>(false);
   readonly ownerEmail = signal<string>('hello@acaciahouse.com');
   readonly subdomain = signal<string>('acacia');
@@ -61,6 +63,10 @@ export class PlatformAdminFeatureOnboarding {
   readonly featureCrm = signal<boolean>(true);
   readonly featureAi = signal<boolean>(true);
   readonly featureInventory = signal<boolean>(true);
+  readonly featurePosBilling = signal<boolean>(true);
+  readonly featureHappyHour = signal<boolean>(true);
+  readonly featureTableReservations = signal<boolean>(true);
+  readonly featureQrOrdering = signal<boolean>(true);
 
   // Step 4: Provisioning saga state
   readonly isProvisioning = signal<boolean>(false);
@@ -160,7 +166,9 @@ export class PlatformAdminFeatureOnboarding {
       hotelName: this.hotelName(),
       propertyType: this.propertyType(),
       country: this.country(),
-      numberOfRooms: this.numberOfRooms(),
+      numberOfRooms: this.isDiningEstablishment() ? 0 : this.numberOfRooms(),
+      numberOfTables: this.isDiningEstablishment() ? this.numberOfTables() : undefined,
+      seatingCapacity: this.isDiningEstablishment() ? this.seatingCapacity() : undefined,
       isDiningOnly: this.isDiningEstablishment(),
       ownerEmail: this.ownerEmail(),
       subdomain: this.fullDomain(),
@@ -182,7 +190,10 @@ export class PlatformAdminFeatureOnboarding {
   buildFeaturesList(): string[] {
     const list: string[] = [];
     if (!this.isDiningEstablishment() && this.featureBookings()) list.push('Bookings');
+    if (this.isDiningEstablishment() && this.featureTableReservations()) list.push('Table Reservations');
     if (this.featureDining()) list.push('Dining');
+    if (this.isDiningEstablishment() && this.featurePosBilling()) list.push('POS & Billing');
+    if (this.isDiningEstablishment() && this.featureHappyHour()) list.push('Happy Hour');
     if (this.featureCrm()) list.push('CRM');
     if (this.featureAi()) list.push('AI');
     if (this.featureInventory()) list.push('Inventory');
@@ -208,7 +219,9 @@ export class PlatformAdminFeatureOnboarding {
       hotelName: this.hotelName(),
       propertyType: this.propertyType(),
       country: this.country(),
-      numberOfRooms: this.numberOfRooms(),
+      numberOfRooms: this.isDiningEstablishment() ? 0 : this.numberOfRooms(),
+      numberOfTables: this.isDiningEstablishment() ? this.numberOfTables() : undefined,
+      seatingCapacity: this.isDiningEstablishment() ? this.seatingCapacity() : undefined,
       isDiningOnly: this.isDiningEstablishment(),
       ownerEmail: this.ownerEmail(),
       subdomain: this.fullDomain(),

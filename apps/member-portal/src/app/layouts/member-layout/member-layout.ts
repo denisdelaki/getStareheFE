@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { TenantConfigService, TenantThemeService } from '@org/shared-tenant';
+import { CapabilityService, TerminologyService, TenantConfigService, TenantThemeService } from '@org/shared-tenant';
 import { MemberStoreService } from '@org/member-data-access';
 import { ChatbotFeatureWidget } from '@org/chatbot-feature-widget';
 
@@ -30,6 +30,8 @@ export class MemberLayout implements OnInit {
   private readonly tenantConfigService = inject(TenantConfigService);
   private readonly themeService = inject(TenantThemeService);
   private readonly memberStore = inject(MemberStoreService);
+  readonly capability = inject(CapabilityService);
+  readonly terminology = inject(TerminologyService);
 
   readonly tenant = this.tenantConfigService.tenant;
   readonly profile = this.memberStore.profile;
