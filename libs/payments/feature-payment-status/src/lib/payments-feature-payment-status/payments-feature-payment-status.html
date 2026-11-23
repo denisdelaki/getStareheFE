@@ -1,1 +1,59 @@
-<p>PaymentsFeaturePaymentStatus works!</p>
+<div class="min-h-screen bg-[#FAF8F5] flex flex-col items-center justify-center p-6">
+  <div class="max-w-md w-full bg-white rounded-2xl p-8 sm:p-10 border border-[#E8E5DF] shadow-[0_4px_20px_rgba(0,0,0,0.03)] text-center space-y-6">
+    <!-- Attention Icon -->
+    <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-rose-50 text-rose-700 mx-auto">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+      </svg>
+    </div>
+
+    <!-- Eyebrow & Title -->
+    <div>
+      <span class="text-[11px] font-semibold tracking-[0.14em] text-rose-700 uppercase block">
+        PAYMENT NOT COMPLETED
+      </span>
+      <h1 class="text-3xl font-serif font-normal text-[#1C1C1E] mt-2">
+        A small pause in your plans.
+      </h1>
+      <p class="text-xs text-[#737373] mt-3 leading-relaxed">
+        We were unable to process your payment for The Ocean Suite (20–23 Nov 2026). Your reservation is held for 15 minutes while you try again.
+      </p>
+    </div>
+
+    <!-- Hold Countdown Tag -->
+    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#FAF8F5] border border-[#E8E5DF] text-xs text-[#525252]">
+      <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+      <span>Reservation held for {{ holdMinutes() }}:{{ holdSeconds() }}</span>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="space-y-3 pt-2">
+      <button
+        type="button"
+        (click)="tryAgain()"
+        class="w-full py-3 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black transition-colors cursor-pointer shadow-sm"
+      >
+        Try again
+      </button>
+
+      <button
+        type="button"
+        (click)="useMpesa()"
+        class="w-full py-3 bg-[#FAF8F5] border border-[#E8E5DF] text-[#1C1C1E] text-xs font-medium rounded-xl hover:bg-white transition-colors cursor-pointer"
+      >
+        Use M-Pesa
+      </button>
+    </div>
+
+    <!-- Back to hotel link -->
+    <div class="pt-2">
+      <a
+        routerLink="/"
+        class="text-xs text-[#737373] hover:text-[#1C1C1E] transition-colors inline-flex items-center gap-1"
+      >
+        <span>Back to hotel</span>
+        <span>↗</span>
+      </a>
+    </div>
+  </div>
+</div>

@@ -1,1 +1,56 @@
-<p>HotelAdminFeatureInventory works!</p>
+<div class="space-y-8 max-w-7xl">
+  <div>
+    <h1 class="text-3xl sm:text-4xl font-serif font-normal text-[#1C1C1E] tracking-tight">
+      Inventory & stock levels.
+    </h1>
+    <p class="text-sm text-[#737373] mt-2">
+      Live stock on hand, reorder thresholds, and active supplier orders
+    </p>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-[#E8E5DF] overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="border-b border-[#E8E5DF] bg-[#FAF8F5]/50">
+            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+              ITEM
+            </th>
+            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+              ON HAND
+            </th>
+            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+              REORDER LEVEL
+            </th>
+            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+              STATUS
+            </th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#F0EFEB] text-sm">
+          @for (inv of inventory(); track inv.id) {
+            <tr class="hover:bg-[#FAF8F5]/40 transition-colors">
+              <td class="py-4 px-6 font-medium text-[#1C1C1E]">
+                {{ inv.item }}
+              </td>
+              <td class="py-4 px-6 text-[#525252] text-xs">
+                {{ inv.onHand }}
+              </td>
+              <td class="py-4 px-6 text-[#737373] text-xs">
+                {{ inv.reorderLevel }}
+              </td>
+              <td class="py-4 px-6">
+                <span
+                  class="text-xs font-medium"
+                  [ngClass]="inv.status.includes('Low') ? 'text-[#D97706]' : 'text-[#737373]'"
+                >
+                  {{ inv.status }}
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

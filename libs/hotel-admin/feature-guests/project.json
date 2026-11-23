@@ -1,0 +1,12 @@
+{
+  "name": "hotel-admin-feature-guests",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/hotel-admin/feature-guests/src",
+  "prefix": "lib",
+  "tags": [
+    "scope:hotel-admin",
+    "type:feature"
+  ],
+  "projectType": "library",
+  "targets": {}
+}

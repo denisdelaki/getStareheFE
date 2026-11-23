@@ -1,1 +1,128 @@
-<p>HotelAdminFeatureStaff works!</p>
+<div class="space-y-8 max-w-7xl">
+  <!-- Page Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-3xl sm:text-4xl font-serif font-normal text-[#1C1C1E] tracking-tight">
+        Great hospitality begins with people.
+      </h1>
+      <p class="text-sm text-[#737373] mt-2">
+        32 team members · 6 departments · Weekly rota: 16–22 Nov 2026
+      </p>
+    </div>
+  </div>
+
+  <!-- Segmented Tabs -->
+  <div>
+    <lib-segmented-tabs
+      [tabs]="tabs"
+      [activeTab]="activeTab()"
+      (tabChange)="onTabChange($event)"
+    />
+  </div>
+
+  <!-- Shifts Grid Table -->
+  <div class="bg-white rounded-2xl border border-[#E8E5DF] overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+    <div class="overflow-x-auto min-w-[760px]">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="border-b border-[#E8E5DF] bg-[#FAF8F5]/50">
+            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase w-48">
+              TEAM MEMBER
+            </th>
+            @for (day of days; track day) {
+              <th scope="col" class="py-3.5 px-3 text-[10px] font-semibold tracking-wider text-[#737373] text-center">
+                {{ day }}
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#F0EFEB] text-xs">
+          @for (member of shifts(); track member.teamMember) {
+            <tr class="hover:bg-[#FAF8F5]/40 transition-colors">
+              <td class="py-4 px-6 font-medium text-[#1C1C1E]">
+                {{ member.teamMember }}
+              </td>
+              @for (s of member.shifts; track s.day) {
+                <td class="py-4 px-3 text-center">
+                  <span
+                    class="px-2 py-1 rounded-md text-[11px] inline-block font-mono"
+                    [ngClass]="s.shift === 'Day off' ? 'bg-[#F5F4F0] text-[#A3A3A3]' : 'bg-[#FAF8F5] text-[#1C1C1E] border border-[#E8E5DF]'"
+                  >
+                    {{ s.shift }}
+                  </span>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Staff Roster Table -->
+  <div class="bg-white rounded-2xl border border-[#E8E5DF] overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="border-b border-[#E8E5DF] bg-[#FAF8F5]/50">
+            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+              EMPLOYEE
+            </th>
+            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+              DEPARTMENT
+            </th>
+            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+              ROLE
+            </th>
+            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+              ATTENDANCE
+            </th>
+            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+              MONTHLY PAY
+            </th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#F0EFEB] text-sm">
+          @for (emp of roster(); track emp.id || emp.name) {
+            <tr class="hover:bg-[#FAF8F5]/40 transition-colors">
+              <td class="py-4 px-6 font-medium text-[#1C1C1E]">
+                {{ emp.name }}
+              </td>
+              <td class="py-4 px-6 text-[#737373] text-xs">
+                {{ emp.department }}
+              </td>
+              <td class="py-4 px-6 text-[#525252] text-xs">
+                {{ emp.role }}
+              </td>
+              <td class="py-4 px-6">
+                <span class="inline-flex items-center gap-1.5 text-xs text-emerald-700">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                  {{ emp.attendance }}
+                </span>
+              </td>
+              <td class="py-4 px-6 font-medium text-[#1C1C1E] text-xs">
+                @if (canViewPayroll()) {
+                  KES {{ emp.monthlyPay.toLocaleString() }}
+                } @else {
+                  <span class="text-[#A3A3A3] font-mono">••••••</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Bottom RBAC Footer -->
+  <div class="text-xs text-[#737373] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-2">
+    <div>
+      Permissions: Manager · Reception · Housekeeping · Kitchen · Finance
+    </div>
+    @if (canViewPayroll()) {
+      <div class="font-medium text-[#1C1C1E]">
+        Payroll total KES 1,840k
+      </div>
+    }
+  </div>
+</div>

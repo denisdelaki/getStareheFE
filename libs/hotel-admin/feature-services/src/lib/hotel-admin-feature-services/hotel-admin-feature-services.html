@@ -1,0 +1,348 @@
+<div class="space-y-8 max-w-7xl">
+  <!-- VIEW 1: SERVICES LIST -->
+  @if (viewMode() === 'list') {
+    <!-- Page Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <h1 class="text-3xl sm:text-4xl font-serif font-normal text-[#1C1C1E] tracking-tight">
+          Every experience, thoughtfully managed.
+        </h1>
+        <p class="text-sm text-[#737373] mt-2">
+          12 services · 8 live · 3 draft · 1 seasonal
+        </p>
+      </div>
+
+      <div>
+        <button
+          type="button"
+          (click)="showAddForm()"
+          class="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black transition-colors cursor-pointer shadow-sm"
+        >
+          <span>+ Add service</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Filter & Search Controls -->
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <!-- Category Dropdown -->
+        <div class="relative inline-block text-left">
+          <select
+            [ngModel]="selectedCategory()"
+            (ngModelChange)="selectedCategory.set($event)"
+            class="appearance-none bg-white border border-[#E8E5DF] text-[#1C1C1E] text-xs rounded-xl px-4 py-2.5 pr-8 focus:outline-none focus:ring-1 focus:ring-[#1C1C1E] cursor-pointer"
+          >
+            <option value="all">All categories</option>
+            <option value="spa">Spa</option>
+            <option value="tours">Tours</option>
+            <option value="rooms">Rooms</option>
+            <option value="restaurant">Restaurant</option>
+            <option value="transfer">Transfer</option>
+            <option value="events">Events</option>
+            <option value="essentials">Essentials</option>
+            <option value="wellbeing">Wellbeing</option>
+          </select>
+          <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-[#737373]">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Search input -->
+        <div class="relative flex-1 sm:w-64">
+          <input
+            type="text"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+            placeholder="Search services..."
+            class="w-full bg-white border border-[#E8E5DF] text-xs text-[#1C1C1E] placeholder-[#A3A3A3] rounded-xl px-4 py-2.5 focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- Services Table Container -->
+    <div class="bg-white rounded-2xl border border-[#E8E5DF] overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-[#E8E5DF] bg-[#FAF8F5]/50">
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                SERVICE
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                CATEGORY
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                PRICE
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                AVAILABILITY
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                VISIBILITY
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#F0EFEB] text-sm">
+            @for (item of filteredServices(); track item.id || item.name) {
+              <tr class="hover:bg-[#FAF8F5]/40 transition-colors">
+                <td class="py-4 px-6 font-medium text-[#1C1C1E]">
+                  {{ item.name }}
+                </td>
+                <td class="py-4 px-6 text-[#737373] text-xs">
+                  {{ item.category }}
+                </td>
+                <td class="py-4 px-6 text-[#1C1C1E] font-medium text-xs">
+                  {{ item.priceDisplay || ('KES ' + item.price.toLocaleString()) }}
+                </td>
+                <td class="py-4 px-6 text-[#525252] text-xs">
+                  {{ item.availability }}
+                </td>
+                <td class="py-4 px-6">
+                  <div class="flex items-center justify-between">
+                    <lib-status-badge [status]="item.visibility || (item.status === 'published' ? 'Active' : 'Draft')" />
+                    <button type="button" class="text-[#A3A3A3] hover:text-[#1C1C1E] p-1 cursor-pointer">
+                      •••
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Table Footer -->
+      <div class="py-3.5 px-6 border-t border-[#E8E5DF] bg-[#FAF8F5]/30 text-xs text-[#737373]">
+        Showing {{ filteredServices().length }} of 12 services
+      </div>
+    </div>
+  }
+
+  <!-- VIEW 2: ADD SERVICE FORM -->
+  @if (viewMode() === 'add') {
+    <div class="space-y-6">
+      <!-- Breadcrumb / Header -->
+      <div>
+        <div class="text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+          New service / Details, imagery, availability, and pricing
+        </div>
+        <h1 class="text-3xl font-serif font-normal text-[#1C1C1E] mt-1">
+          Create something worth discovering.
+        </h1>
+      </div>
+
+      <!-- Main Add Service Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Form Fields (2 columns) -->
+        <div class="lg:col-span-2 bg-white rounded-2xl p-6 sm:p-8 border border-[#E8E5DF] space-y-6">
+          <form [formGroup]="serviceForm" class="space-y-6">
+            <!-- Service Name -->
+            <div>
+              <label class="block text-xs font-medium text-[#525252] mb-1.5">Service name</label>
+              <input
+                type="text"
+                formControlName="title"
+                class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-sm text-[#1C1C1E] rounded-xl px-4 py-3 focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
+              />
+            </div>
+
+            <!-- Category & Duration -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-[#525252] mb-1.5">Category</label>
+                <input
+                  type="text"
+                  formControlName="category"
+                  class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-sm text-[#1C1C1E] rounded-xl px-4 py-3 focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[#525252] mb-1.5">Duration</label>
+                <input
+                  type="text"
+                  formControlName="duration"
+                  class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-sm text-[#1C1C1E] rounded-xl px-4 py-3 focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
+                />
+              </div>
+            </div>
+
+            <!-- Description -->
+            <div>
+              <label class="block text-xs font-medium text-[#525252] mb-1.5">Description</label>
+              <textarea
+                rows="3"
+                formControlName="description"
+                class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-sm text-[#1C1C1E] rounded-xl px-4 py-3 focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
+              ></textarea>
+            </div>
+
+            <!-- Imagery Upload Preview -->
+            <div>
+              <label class="block text-xs font-medium text-[#525252] mb-1.5">Imagery</label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="h-40 rounded-xl overflow-hidden border border-[#E8E5DF] relative bg-neutral-100">
+                  <img
+                    src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80"
+                    alt="Coastal yoga preview"
+                    class="w-full h-full object-cover"
+                  />
+                </div>
+                <div class="h-40 rounded-xl border border-dashed border-[#D1CEC7] bg-[#FAF8F5] flex flex-col items-center justify-center p-4 text-center cursor-pointer hover:border-[#1C1C1E] transition-colors">
+                  <span class="text-sm font-medium text-[#1C1C1E]">+ Upload photos</span>
+                  <span class="text-[11px] text-[#A3A3A3] mt-1">JPG, PNG · Up to 10MB each</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Price & Capacity -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-[#525252] mb-1.5">Price · KES</label>
+                <input
+                  type="text"
+                  formControlName="price"
+                  class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-sm text-[#1C1C1E] rounded-xl px-4 py-3 focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[#525252] mb-1.5">Capacity</label>
+                <input
+                  type="text"
+                  formControlName="capacity"
+                  class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-sm text-[#1C1C1E] rounded-xl px-4 py-3 focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
+                />
+              </div>
+            </div>
+
+            <!-- Available Days & Time Slots -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-[#525252] mb-1.5">Available days</label>
+                <input
+                  type="text"
+                  formControlName="availableDays"
+                  class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-sm text-[#1C1C1E] rounded-xl px-4 py-3 focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[#525252] mb-1.5">Time slots</label>
+                <input
+                  type="text"
+                  formControlName="timeSlots"
+                  class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-sm text-[#1C1C1E] rounded-xl px-4 py-3 focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
+                />
+              </div>
+            </div>
+
+            <!-- Tags -->
+            <div>
+              <label class="block text-xs font-medium text-[#525252] mb-1.5">Tags</label>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-3 py-1 bg-[#F5F4F0] text-[#1C1C1E] text-xs rounded-lg border border-[#E8E5DF]">Wellness</span>
+                <span class="px-3 py-1 bg-[#F5F4F0] text-[#1C1C1E] text-xs rounded-lg border border-[#E8E5DF]">Outdoor</span>
+                <span class="px-3 py-1 bg-[#F5F4F0] text-[#1C1C1E] text-xs rounded-lg border border-[#E8E5DF]">All levels</span>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Right Side Card: "Ready when you are." -->
+        <div class="lg:col-span-1">
+          <div class="bg-white rounded-2xl p-6 sm:p-8 border border-[#E8E5DF] sticky top-6 shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-6">
+            <h3 class="text-xl font-serif font-normal text-[#1C1C1E]">
+              Ready when you are.
+            </h3>
+
+            <div>
+              <span class="text-xs font-medium text-[#525252] block mb-2">Visibility</span>
+              <label class="inline-flex items-center gap-2 text-xs text-[#1C1C1E] cursor-pointer">
+                <input
+                  type="radio"
+                  name="visibility"
+                  checked
+                  class="accent-[#1C1C1E]"
+                />
+                <span>Visible on website</span>
+              </label>
+              <p class="text-xs text-[#737373] mt-3 leading-relaxed">
+                Your service will appear under wellbeing in the hotel’s experience directory and AI concierge.
+              </p>
+            </div>
+
+            <div class="space-y-3 pt-4 border-t border-[#F0EFEB]">
+              <button
+                type="button"
+                (click)="publishService()"
+                class="w-full py-3 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black transition-colors cursor-pointer shadow-sm text-center"
+              >
+                Publish service →
+              </button>
+              <button
+                type="button"
+                (click)="saveDraft()"
+                class="w-full py-2.5 text-xs text-[#737373] hover:text-[#1C1C1E] transition-colors cursor-pointer text-center"
+              >
+                Save draft
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- VIEW 3: SERVICE PUBLISHED CONFIRMATION -->
+  @if (viewMode() === 'published') {
+    <div class="max-w-xl mx-auto py-12 text-center space-y-6">
+      <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald-50 text-emerald-700">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+        </svg>
+      </div>
+
+      <div>
+        <span class="text-[11px] font-semibold tracking-[0.14em] text-emerald-700 uppercase block">
+          SERVICE PUBLISHED
+        </span>
+        <h1 class="text-3xl font-serif font-normal text-[#1C1C1E] mt-2">
+          {{ publishedService()?.name || 'Coastal yoga' }} is now live.
+        </h1>
+        <p class="text-sm text-[#737373] mt-2 leading-relaxed">
+          Guests can discover and book this experience directly through your hotel site and AI concierge.
+        </p>
+      </div>
+
+      <!-- Preview card -->
+      <div class="bg-white rounded-2xl p-6 border border-[#E8E5DF] text-left text-xs space-y-3 shadow-sm">
+        <div class="flex justify-between items-center pb-2 border-b border-[#F0EFEB]">
+          <span class="text-[#737373]">Category</span>
+          <span class="font-medium text-[#1C1C1E]">{{ publishedService()?.category || 'Wellbeing' }}</span>
+        </div>
+        <div class="flex justify-between items-center pb-2 border-b border-[#F0EFEB]">
+          <span class="text-[#737373]">Price</span>
+          <span class="font-medium text-[#1C1C1E]">{{ publishedService()?.price || 'KES 2,000' }}</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-[#737373]">Status</span>
+          <span class="text-emerald-700 font-medium flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Active
+          </span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-center gap-4 pt-4">
+        <button
+          type="button"
+          (click)="backToList()"
+          class="px-6 py-2.5 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black transition-colors cursor-pointer"
+        >
+          Back to services →
+        </button>
+      </div>
+    </div>
+  }
+</div>

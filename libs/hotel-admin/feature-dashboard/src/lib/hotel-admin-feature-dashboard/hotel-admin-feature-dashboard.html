@@ -1,1 +1,100 @@
-<p>HotelAdminFeatureDashboard works!</p>
+<div class="space-y-8 max-w-7xl">
+  <!-- Page Header -->
+  <div>
+    <h1 class="text-3xl sm:text-4xl font-serif font-normal text-[#1C1C1E] tracking-tight">
+      A good day begins with a clear view.
+    </h1>
+    <p class="text-sm text-[#737373] mt-2">
+      Friday, 13 November 2026 · Your property at a glance
+    </p>
+  </div>
+
+  <!-- KPI Cards Grid -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+    @for (kpi of overview().kpis; track kpi.label) {
+      <lib-kpi-card
+        [label]="kpi.label"
+        [value]="kpi.value"
+        [delta]="kpi.delta"
+        [sublabel]="kpi.sublabel"
+        [deltaPositive]="kpi.trend !== 'down'"
+      />
+    }
+  </div>
+
+  <!-- Perspective & Happening Now -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+    <div class="lg:col-span-2">
+      <lib-bar-chart
+        title="Revenue, with perspective."
+        [subtitle]="overview().revenueWeek.caption"
+        [data]="overview().revenueWeek.bars"
+        [yTicks]="['450k', '300k', '150k']"
+        [maxValue]="500000"
+      />
+    </div>
+    <div class="lg:col-span-1">
+      <lib-activity-feed [items]="overview().happeningNow" />
+    </div>
+  </div>
+
+  <!-- Today's arrivals -->
+  <div class="space-y-4 pt-2">
+    <div>
+      <h2 class="text-2xl font-serif font-normal text-[#1C1C1E]">
+        Today’s arrivals
+      </h2>
+      <p class="text-xs text-[#737373] mt-1">
+        12 check-ins / 8 check-outs &nbsp;·&nbsp; Booking sources: direct 62% &nbsp;·&nbsp; OTA 28% &nbsp;·&nbsp; agents 10%
+      </p>
+    </div>
+
+    <!-- Table Container -->
+    <div class="bg-white rounded-2xl border border-[#E8E5DF] overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-[#E8E5DF] bg-[#FAF8F5]/50">
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                GUEST
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                ROOM
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                ARRIVAL
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                AMOUNT
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                STATUS
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#F0EFEB] text-sm">
+            @for (arrival of overview().todayArrivals; track arrival.guest) {
+              <tr class="hover:bg-[#FAF8F5]/40 transition-colors">
+                <td class="py-4 px-6 font-medium text-[#1C1C1E]">
+                  {{ arrival.guest }}
+                </td>
+                <td class="py-4 px-6 text-[#525252]">
+                  {{ arrival.room }}
+                </td>
+                <td class="py-4 px-6 text-[#525252]">
+                  {{ arrival.arrival }}
+                </td>
+                <td class="py-4 px-6 text-[#1C1C1E] font-medium">
+                  {{ arrival.amount }}
+                </td>
+                <td class="py-4 px-6">
+                  <lib-status-badge [status]="arrival.status" />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

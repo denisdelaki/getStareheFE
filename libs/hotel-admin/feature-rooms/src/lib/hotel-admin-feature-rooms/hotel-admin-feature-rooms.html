@@ -1,1 +1,209 @@
-<p>HotelAdminFeatureRooms works!</p>
+<div class="space-y-8 max-w-7xl">
+  <!-- Page Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-3xl sm:text-4xl font-serif font-normal text-[#1C1C1E] tracking-tight">
+        A home for every guest.
+      </h1>
+      <p class="text-sm text-[#737373] mt-2">
+        36 rooms · 3 room types · Rates, availability, and housekeeping
+      </p>
+    </div>
+
+    <div>
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black transition-colors cursor-pointer shadow-sm"
+      >
+        <span>+ Add room</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Segmented Tabs -->
+  <div>
+    <lib-segmented-tabs
+      [tabs]="tabs"
+      [activeTab]="activeTab()"
+      (tabChange)="onTabChange($event)"
+    />
+  </div>
+
+  <!-- TAB 1: ROOM INVENTORY -->
+  @if (activeTab() === 'inventory' || activeTab() === 'floor-plan') {
+    <!-- Table Container (Framed in blue selection outline on Figma) -->
+    <div class="bg-white rounded-2xl border border-[#E8E5DF] overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-[#E8E5DF] bg-[#FAF8F5]/50">
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                ROOM
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                TYPE
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                NIGHTLY RATE
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                STATUS
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                NEXT ARRIVAL
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#F0EFEB] text-sm">
+            @for (room of rooms(); track room.roomNumber) {
+              <tr
+                (click)="selectRoom(room)"
+                class="hover:bg-[#FAF8F5]/50 transition-colors cursor-pointer"
+              >
+                <td class="py-4 px-6 font-medium text-[#1C1C1E]">
+                  {{ room.roomNumber }}
+                </td>
+                <td class="py-4 px-6 text-[#737373] text-xs">
+                  {{ room.type }}
+                </td>
+                <td class="py-4 px-6 text-[#1C1C1E] font-medium text-xs">
+                  KES {{ room.nightlyRate.toLocaleString() }}
+                </td>
+                <td class="py-4 px-6">
+                  <lib-status-badge [status]="room.status" />
+                </td>
+                <td class="py-4 px-6 text-[#525252] text-xs">
+                  {{ room.nextArrival || '—' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Floor 2 · Ocean wing -->
+    <div class="space-y-4 pt-4">
+      <h2 class="text-xl font-serif font-normal text-[#1C1C1E]">
+        Floor 2 · Ocean wing
+      </h2>
+
+      <!-- Room Tiles Grid -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-3">
+        @for (tile of oceanWingRooms(); track tile.roomNumber) {
+          <div
+            (click)="selectRoom(tile)"
+            class="rounded-2xl p-4 border transition-all cursor-pointer flex flex-col justify-between h-28"
+            [ngClass]="tile.status === 'Occupied' ? 'bg-[#1C1C1E] text-white border-[#1C1C1E]' : 'bg-white text-[#1C1C1E] border-[#E8E5DF] hover:border-[#1C1C1E] shadow-[0_1px_3px_rgba(0,0,0,0.02)]'"
+          >
+            <span class="text-lg font-serif font-normal">{{ tile.roomNumber }}</span>
+            <span
+              class="text-[11px] capitalize"
+              [ngClass]="tile.status === 'Occupied' ? 'text-white/70' : (tile.status === 'Cleaning' ? 'text-[#D97706]' : 'text-[#737373]')"
+            >
+              {{ tile.status }}
+            </span>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- TAB 3: RATE CALENDAR -->
+  @if (activeTab() === 'rate-calendar') {
+    <div class="bg-white rounded-2xl border border-[#E8E5DF] p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-serif font-normal text-[#1C1C1E]">
+          Seasonal & Nightly Rates
+        </h3>
+        <span class="text-xs text-[#737373]">Base currency: KES</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="p-4 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5]">
+          <div class="text-sm font-medium text-[#1C1C1E]">Ocean Suite</div>
+          <div class="text-2xl font-normal mt-2 text-[#1C1C1E]">KES 33,000</div>
+          <div class="text-xs text-[#737373] mt-1">Standard rate · 8 rooms</div>
+        </div>
+        <div class="p-4 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5]">
+          <div class="text-sm font-medium text-[#1C1C1E]">Garden Retreat</div>
+          <div class="text-2xl font-normal mt-2 text-[#1C1C1E]">KES 22,000</div>
+          <div class="text-xs text-[#737373] mt-1">Standard rate · 12 rooms</div>
+        </div>
+        <div class="p-4 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5]">
+          <div class="text-sm font-medium text-[#1C1C1E]">Villa Mwambao</div>
+          <div class="text-2xl font-normal mt-2 text-[#1C1C1E]">KES 55,000</div>
+          <div class="text-xs text-[#737373] mt-1">Premium rate · 4 villas</div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Room Quick Status Modal / Popover -->
+  @if (selectedRoom(); as r) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div class="bg-white rounded-2xl p-6 max-w-sm w-full border border-[#E8E5DF] shadow-xl space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-xl font-serif font-normal text-[#1C1C1E]">Room {{ r.roomNumber }}</h3>
+            <p class="text-xs text-[#737373]">{{ r.type }} · KES {{ r.nightlyRate.toLocaleString() }}</p>
+          </div>
+          <button
+            type="button"
+            (click)="closeRoomModal()"
+            class="text-[#737373] hover:text-[#1C1C1E] p-1 text-lg leading-none cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-[#525252] mb-2">Change Housekeeping Status</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              (click)="updateSelectedRoomStatus('Available')"
+              class="px-3 py-2 text-xs rounded-xl border cursor-pointer text-center"
+              [ngClass]="r.status === 'Available' ? 'bg-[#1C1C1E] text-white border-[#1C1C1E]' : 'bg-[#FAF8F5] text-[#1C1C1E] border-[#E8E5DF] hover:border-[#1C1C1E]'"
+            >
+              Available
+            </button>
+            <button
+              type="button"
+              (click)="updateSelectedRoomStatus('Occupied')"
+              class="px-3 py-2 text-xs rounded-xl border cursor-pointer text-center"
+              [ngClass]="r.status === 'Occupied' ? 'bg-[#1C1C1E] text-white border-[#1C1C1E]' : 'bg-[#FAF8F5] text-[#1C1C1E] border-[#E8E5DF] hover:border-[#1C1C1E]'"
+            >
+              Occupied
+            </button>
+            <button
+              type="button"
+              (click)="updateSelectedRoomStatus('Cleaning')"
+              class="px-3 py-2 text-xs rounded-xl border cursor-pointer text-center"
+              [ngClass]="r.status === 'Cleaning' ? 'bg-[#D97706] text-white border-[#D97706]' : 'bg-[#FAF8F5] text-[#1C1C1E] border-[#E8E5DF] hover:border-[#D97706]'"
+            >
+              Cleaning
+            </button>
+            <button
+              type="button"
+              (click)="updateSelectedRoomStatus('Maintenance')"
+              class="px-3 py-2 text-xs rounded-xl border cursor-pointer text-center"
+              [ngClass]="r.status === 'Maintenance' ? 'bg-[#737373] text-white border-[#737373]' : 'bg-[#FAF8F5] text-[#1C1C1E] border-[#E8E5DF] hover:border-[#737373]'"
+            >
+              Maintenance
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-[#F0EFEB] flex justify-end">
+          <button
+            type="button"
+            (click)="closeRoomModal()"
+            class="px-4 py-2 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black cursor-pointer"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

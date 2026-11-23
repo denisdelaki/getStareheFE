@@ -1,5 +1,5 @@
 import { Route } from '@angular/router';
-import { authGuard, permissionGuard, roleGuard } from '@org/shared-auth';
+import { AuthLoginComponent, authGuard, permissionGuard, roleGuard } from '@org/shared-auth';
 import { AdminLayout } from './layouts/admin-layout/admin-layout';
 import { MinimalLayout } from './layouts/minimal-layout/minimal-layout';
 
@@ -15,6 +15,65 @@ export const appRoutes: Route[] = [
         loadComponent: () =>
           import('@org/hotel-admin-feature-dashboard').then(
             (m) => m.HotelAdminFeatureDashboard,
+          ),
+      },
+      {
+        path: 'services',
+        children: [
+          {
+            path: '',
+            loadComponent: () =>
+              import('@org/hotel-admin-feature-services').then(
+                (m) => m.HotelAdminFeatureServices,
+              ),
+          },
+          {
+            path: 'new',
+            loadComponent: () =>
+              import('@org/hotel-admin-feature-services').then(
+                (m) => m.HotelAdminFeatureServices,
+              ),
+          },
+          {
+            path: 'published',
+            loadComponent: () =>
+              import('@org/hotel-admin-feature-services').then(
+                (m) => m.HotelAdminFeatureServices,
+              ),
+          },
+        ],
+      },
+      {
+        path: 'rooms',
+        loadComponent: () =>
+          import('@org/hotel-admin-feature-rooms').then(
+            (m) => m.HotelAdminFeatureRooms,
+          ),
+      },
+      {
+        path: 'bookings',
+        loadComponent: () =>
+          import('@org/hotel-admin-feature-reservations').then(
+            (m) => m.HotelAdminFeatureReservations,
+          ),
+      },
+      {
+        path: 'reservations',
+        redirectTo: 'bookings',
+        pathMatch: 'full',
+      },
+      {
+        path: 'kitchen',
+        loadComponent: () =>
+          import('@org/hotel-admin-feature-kitchen').then(
+            (m) => m.HotelAdminFeatureKitchen,
+          ),
+      },
+      {
+        path: 'menu',
+        loadComponent: () =>
+          import('@org/hotel-admin-feature-menu').then(
+            (m) => m.HotelAdminFeatureMenu,
           ),
       },
       {
@@ -41,17 +100,17 @@ export const appRoutes: Route[] = [
           ),
       },
       {
-        path: 'rooms',
+        path: 'payments',
         loadComponent: () =>
-          import('@org/hotel-admin-feature-rooms').then(
-            (m) => m.HotelAdminFeatureRooms,
+          import('@org/hotel-admin-feature-payments').then(
+            (m) => m.HotelAdminFeaturePayments,
           ),
       },
       {
-        path: 'reservations',
+        path: 'guests',
         loadComponent: () =>
-          import('@org/hotel-admin-feature-reservations').then(
-            (m) => m.HotelAdminFeatureReservations,
+          import('@org/hotel-admin-feature-guests').then(
+            (m) => m.HotelAdminFeatureGuests,
           ),
       },
       {
@@ -63,10 +122,32 @@ export const appRoutes: Route[] = [
       },
       {
         path: 'settings',
-        loadComponent: () =>
-          import('@org/hotel-admin-feature-settings').then(
-            (m) => m.HotelAdminFeatureSettings,
-          ),
+        children: [
+          {
+            path: '',
+            loadComponent: () =>
+              import('@org/hotel-admin-feature-settings').then(
+                (m) => m.HotelAdminFeatureSettings,
+              ),
+          },
+          {
+            path: 'brand',
+            loadComponent: () =>
+              import('@org/hotel-admin-feature-settings').then(
+                (m) => m.HotelAdminFeatureSettings,
+              ),
+          },
+        ],
+      },
+    ],
+  },
+  {
+    path: 'auth',
+    component: MinimalLayout,
+    children: [
+      {
+        path: 'login',
+        component: AuthLoginComponent,
       },
     ],
   },

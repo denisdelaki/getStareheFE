@@ -25,6 +25,32 @@ export const DEFAULT_MOCK_MEMBER: AuthUser = {
   tenantId: 'tenant-starehe',
 };
 
+// Default prototype staff matching Figma Hotel Admin
+export const DEFAULT_MOCK_STAFF: AuthUser = {
+  id: 'usr_grace_mwangi',
+  email: 'grace.mwangi@starehehouse.com',
+  displayName: 'Grace Mwangi',
+  roles: ['manager', 'hotel-admin', 'hotel-staff'],
+  permissions: [
+    'bookings:read',
+    'bookings:write',
+    'rooms:status',
+    'kitchen:update',
+    'menu:write',
+    'services:publish',
+    'payments:read',
+    'payments:refund:request',
+    'payments:refund:approve',
+    'payroll:read',
+    'reports:read',
+    'suppliers:write',
+    'guests:read',
+    'settings:brand:write',
+    'staff:write',
+  ],
+  tenantId: 'tenant-starehe',
+};
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly sessionReset?: SessionResetService;
@@ -67,6 +93,18 @@ export class AuthService {
     this.setAuthenticatedSession(user, tokens);
   }
 
+  loginAsStaff(staffUser?: Partial<AuthUser>): void {
+    const user: AuthUser = {
+      ...DEFAULT_MOCK_STAFF,
+      ...staffUser,
+    };
+    const tokens: AuthTokenBundle = {
+      accessToken: `mock_jwt_token_${user.id}`,
+      expiresAtEpochMs: Date.now() + 86400000,
+    };
+    this.setAuthenticatedSession(user, tokens);
+  }
+
   setAuthenticatedSession(user: AuthUser, tokens: AuthTokenBundle): void {
     this.updateState({
       isAuthenticated: true,
@@ -96,7 +134,9 @@ export class AuthService {
   }
 
   hasPermission(permission: string): boolean {
-    return this.state().user?.permissions.includes(permission) ?? false;
+    const perms = this.state().user?.permissions;
+    if (!perms) return false;
+    return perms.includes('*') || perms.includes(permission);
   }
 
   private readInitialState(): AuthState {

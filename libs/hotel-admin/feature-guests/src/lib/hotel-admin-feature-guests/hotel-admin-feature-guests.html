@@ -1,0 +1,162 @@
+<div class="space-y-8 max-w-7xl">
+  <!-- Page Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-3xl sm:text-4xl font-serif font-normal text-[#1C1C1E] tracking-tight">
+        Know the person, not just the booking.
+      </h1>
+      <p class="text-sm text-[#737373] mt-2">
+        1,248 guests · 286 returning members · Thoughtful, personal hospitality
+      </p>
+    </div>
+
+    <div>
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black transition-colors cursor-pointer shadow-sm"
+      >
+        <span>+ Add guest</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Controls: Segmented Tabs & Search -->
+  <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+    <lib-segmented-tabs
+      [tabs]="tabs"
+      [activeTab]="activeTab()"
+      (tabChange)="onTabChange($event)"
+    />
+
+    <div class="relative sm:w-64">
+      <input
+        type="text"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+        placeholder="Search guests..."
+        class="w-full bg-white border border-[#E8E5DF] text-xs text-[#1C1C1E] placeholder-[#A3A3A3] rounded-xl px-4 py-2.5 focus:outline-none"
+      />
+    </div>
+  </div>
+
+  <!-- Main Grid: Guests Table (Left) + Selected Guest CRM Card (Right) -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+    <!-- Guests Table (2 columns) -->
+    <div class="lg:col-span-2 bg-white rounded-2xl border border-[#E8E5DF] overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-[#E8E5DF] bg-[#FAF8F5]/50">
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                GUEST
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                MEMBERSHIP
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                STAYS
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                TOTAL SPEND
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                NEXT VISIT
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#F0EFEB] text-sm">
+            @for (guest of filteredGuests(); track guest.email) {
+              <tr
+                (click)="selectGuest(guest.email)"
+                class="hover:bg-[#FAF8F5]/40 transition-colors cursor-pointer"
+                [class.bg-[#FAF8F5]/60]="selectedGuestEmail() === guest.email"
+              >
+                <td class="py-4 px-6">
+                  <div class="font-medium text-[#1C1C1E]">{{ guest.name }}</div>
+                  <div class="text-[11px] text-[#737373] mt-0.5">{{ guest.email }}</div>
+                </td>
+                <td class="py-4 px-6">
+                  <span
+                    class="px-2.5 py-0.5 rounded-full text-[10px] font-medium"
+                    [ngClass]="guest.isGold ? 'bg-[#F9F5EC] text-[#B89B5E] border border-[#EADBBD]' : 'bg-[#F5F4F0] text-[#737373] border border-[#E8E5DF]'"
+                  >
+                    {{ guest.segment }}
+                  </span>
+                </td>
+                <td class="py-4 px-6 text-[#525252] text-xs">
+                  {{ guest.stays }}
+                </td>
+                <td class="py-4 px-6 text-[#1C1C1E] font-medium text-xs">
+                  KES {{ guest.totalSpend.toLocaleString() }}
+                </td>
+                <td class="py-4 px-6 text-[#737373] text-xs">
+                  {{ guest.nextVisit }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Selected Guest Profile Card (Right Column) -->
+    @if (selectedGuest(); as g) {
+      <div class="lg:col-span-1 bg-white rounded-2xl p-6 border border-[#E8E5DF] shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-6 sticky top-6">
+        <!-- Guest Header -->
+        <div class="flex items-center gap-4">
+          <div class="w-14 h-14 rounded-full bg-[#1C1C1E] text-white flex items-center justify-center font-serif text-xl font-normal">
+            {{ g.name.charAt(0) }}
+          </div>
+          <div>
+            <h3 class="text-xl font-serif font-normal text-[#1C1C1E]">{{ g.name }}</h3>
+            <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-[#F9F5EC] text-[#B89B5E] border border-[#EADBBD]">
+              {{ g.segment }} · 7,500 pts
+            </span>
+          </div>
+        </div>
+
+        <!-- Metrics Grid -->
+        <div class="grid grid-cols-2 gap-3 py-3 border-y border-[#F0EFEB] text-xs">
+          <div>
+            <span class="text-[10px] font-semibold text-[#737373] uppercase block">Lifetime Spend</span>
+            <span class="text-sm font-medium text-[#1C1C1E] mt-0.5 block">KES {{ g.totalSpend.toLocaleString() }}</span>
+          </div>
+          <div>
+            <span class="text-[10px] font-semibold text-[#737373] uppercase block">Total Stays</span>
+            <span class="text-sm font-medium text-[#1C1C1E] mt-0.5 block">{{ g.stays }}</span>
+          </div>
+        </div>
+
+        <!-- Next stay / Upcoming escape -->
+        @if (g.nextVisitDetails) {
+          <div class="space-y-1">
+            <span class="text-[10px] font-semibold text-[#737373] uppercase block">Upcoming Stay</span>
+            <p class="text-xs font-medium text-[#1C1C1E]">{{ g.nextVisitDetails }}</p>
+          </div>
+        }
+
+        <!-- Stored Guest Preferences -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-semibold tracking-wider text-[#737373] uppercase">
+            Guest Preferences
+          </h4>
+          <div class="space-y-2 text-xs">
+            <div class="py-1 border-b border-[#F5F4F0] text-[#525252]">
+              {{ g.preferences }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Notes -->
+        @if (g.notes) {
+          <div class="pt-3 border-t border-[#F0EFEB]">
+            <span class="text-[10px] font-semibold text-[#737373] uppercase block mb-1">Internal Notes</span>
+            <p class="text-xs text-[#525252] leading-relaxed italic bg-[#FAF8F5] p-3 rounded-xl border border-[#E8E5DF]">
+              "{{ g.notes }}"
+            </p>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

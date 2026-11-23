@@ -1,1 +1,142 @@
-<p>HotelAdminFeatureSuppliers works!</p>
+<div class="space-y-8 max-w-7xl">
+  <!-- Page Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-3xl sm:text-4xl font-serif font-normal text-[#1C1C1E] tracking-tight">
+        A well-stocked kind of calm.
+      </h1>
+      <p class="text-sm text-[#737373] mt-2">
+        Suppliers, purchasing, and inventory in one place.
+      </p>
+    </div>
+
+    <div>
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black transition-colors cursor-pointer shadow-sm"
+      >
+        <span>+ Purchase order</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 4 KPIs Grid -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+    <lib-kpi-card
+      label="ACTIVE SUPPLIERS"
+      value="18"
+      sublabel="Across 6 categories"
+    />
+    <lib-kpi-card
+      label="OPEN PURCHASE ORDERS"
+      value="7"
+      sublabel="KES 236,400 total"
+    />
+    <lib-kpi-card
+      label="LOW-STOCK ITEMS"
+      value="4"
+      sublabel="Action recommended"
+    />
+    <lib-kpi-card
+      label="INVOICES DUE"
+      value="3"
+      sublabel="Next payment: 19 Nov"
+    />
+  </div>
+
+  <!-- Suppliers Table -->
+  <div class="bg-white rounded-2xl border border-[#E8E5DF] overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="border-b border-[#E8E5DF] bg-[#FAF8F5]/50">
+            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+              SUPPLIER
+            </th>
+            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+              CONTACT
+            </th>
+            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+              CATEGORY
+            </th>
+            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+              OPEN PO
+            </th>
+            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+              RATING
+            </th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#F0EFEB] text-sm">
+          @for (sup of suppliers(); track sup.id) {
+            <tr class="hover:bg-[#FAF8F5]/40 transition-colors">
+              <td class="py-4 px-6 font-medium text-[#1C1C1E]">
+                {{ sup.name }}
+              </td>
+              <td class="py-4 px-6 text-[#525252] text-xs">
+                {{ sup.contactName }} · {{ sup.contactPhone }}
+              </td>
+              <td class="py-4 px-6 text-[#737373] text-xs">
+                {{ sup.category }}
+              </td>
+              <td class="py-4 px-6 text-xs">
+                <span class="font-medium text-[#1C1C1E]">{{ sup.openPoId }}</span>
+                <span class="text-[#737373]"> · {{ sup.openPoStatus }}</span>
+              </td>
+              <td class="py-4 px-6 text-[#1C1C1E] font-medium text-xs">
+                {{ sup.rating }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Inventory Table (Displayed below suppliers on same frame) -->
+  <div class="bg-white rounded-2xl border border-[#E8E5DF] overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="border-b border-[#E8E5DF] bg-[#FAF8F5]/50">
+            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+              ITEM
+            </th>
+            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+              ON HAND
+            </th>
+            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+              REORDER LEVEL
+            </th>
+            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+              ACTION
+            </th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#F0EFEB] text-sm">
+          @for (inv of inventory(); track inv.id) {
+            <tr class="hover:bg-[#FAF8F5]/40 transition-colors">
+              <td class="py-4 px-6 font-medium text-[#1C1C1E]">
+                {{ inv.item }}
+              </td>
+              <td class="py-4 px-6 text-[#525252] text-xs">
+                {{ inv.onHand }}
+              </td>
+              <td class="py-4 px-6 text-[#737373] text-xs">
+                {{ inv.reorderLevel }}
+              </td>
+              <td class="py-4 px-6">
+                <span
+                  class="text-xs font-medium"
+                  [ngClass]="inv.status.includes('Low') ? 'text-[#D97706]' : 'text-[#737373]'"
+                >
+                  {{ inv.status }}
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

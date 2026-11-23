@@ -2,7 +2,10 @@
   "compilerOptions": {
     "importHelpers": true,
     "isolatedModules": true,
-    "lib": ["es2022", "dom"],
+    "lib": [
+      "es2022",
+      "dom"
+    ],
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "rootDir": ".",
@@ -16,23 +19,58 @@
     "strict": true,
     "target": "es2022",
     "noUncheckedSideEffectImports": false,
-    "types": ["*"],
+    "types": [
+      "*"
+    ],
     "paths": {
-      "@org/shared-ui-button": ["./libs/shared/ui/button/src/index.ts"],
-      "@org/shared-ui-input": ["./libs/shared/ui/input/src/index.ts"],
-      "@org/shared-ui-select": ["./libs/shared/ui/select/src/index.ts"],
-      "@org/shared-ui-modal": ["./libs/shared/ui/modal/src/index.ts"],
-      "@org/shared-ui-drawer": ["./libs/shared/ui/drawer/src/index.ts"],
-      "@org/shared-ui-toast": ["./libs/shared/ui/toast/src/index.ts"],
-      "@org/shared-ui-table": ["./libs/shared/ui/table/src/index.ts"],
-      "@org/shared-ui-skeleton": ["./libs/shared/ui/skeleton/src/index.ts"],
-      "@org/shared-ui-icon": ["./libs/shared/ui/icon/src/index.ts"],
-      "@org/shared-api-client": ["./libs/shared/api-client/src/index.ts"],
-      "@org/shared-auth": ["./libs/shared/auth/src/index.ts"],
-      "@org/shared-tenant": ["./libs/shared/tenant/src/index.ts"],
-      "@org/shared-types": ["./libs/shared/types/src/index.ts"],
-      "@org/shared-util": ["./libs/shared/util/src/index.ts"],
-      "@org/chatbot-models": ["./libs/chatbot/models/src/index.ts"],
+      "@org/shared-ui-button": [
+        "./libs/shared/ui/button/src/index.ts"
+      ],
+      "@org/shared-ui-input": [
+        "./libs/shared/ui/input/src/index.ts"
+      ],
+      "@org/shared-ui-select": [
+        "./libs/shared/ui/select/src/index.ts"
+      ],
+      "@org/shared-ui-modal": [
+        "./libs/shared/ui/modal/src/index.ts"
+      ],
+      "@org/shared-ui-drawer": [
+        "./libs/shared/ui/drawer/src/index.ts"
+      ],
+      "@org/shared-ui-toast": [
+        "./libs/shared/ui/toast/src/index.ts"
+      ],
+      "@org/shared-ui-table": [
+        "./libs/shared/ui/table/src/index.ts"
+      ],
+      "@org/shared-ui-skeleton": [
+        "./libs/shared/ui/skeleton/src/index.ts"
+      ],
+      "@org/shared-ui-icon": [
+        "./libs/shared/ui/icon/src/index.ts"
+      ],
+      "@org/shared-api-client": [
+        "./libs/shared/api-client/src/index.ts"
+      ],
+      "@org/shared-auth": [
+        "./libs/shared/auth/src/index.ts"
+      ],
+      "@org/shared-tenant": [
+        "./libs/shared/tenant/src/index.ts"
+      ],
+      "@org/shared-types": [
+        "./libs/shared/types/src/index.ts"
+      ],
+      "@org/shared-util": [
+        "./libs/shared/util/src/index.ts"
+      ],
+      "@org/mock-api": [
+        "./tools/mock-api/index.ts"
+      ],
+      "@org/chatbot-models": [
+        "./libs/chatbot/models/src/index.ts"
+      ],
       "@org/catalog-feature-browse": [
         "./libs/catalog/feature-browse/src/index.ts"
       ],
@@ -45,9 +83,15 @@
       "@org/catalog-feature-compare": [
         "./libs/catalog/feature-compare/src/index.ts"
       ],
-      "@org/catalog-data-access": ["./libs/catalog/data-access/src/index.ts"],
-      "@org/catalog-util": ["./libs/catalog/util/src/index.ts"],
-      "@org/catalog-ui": ["./libs/catalog/ui/src/index.ts"],
+      "@org/catalog-data-access": [
+        "./libs/catalog/data-access/src/index.ts"
+      ],
+      "@org/catalog-util": [
+        "./libs/catalog/util/src/index.ts"
+      ],
+      "@org/catalog-ui": [
+        "./libs/catalog/ui/src/index.ts"
+      ],
       "@org/booking-feature-wizard": [
         "./libs/booking/feature-wizard/src/index.ts"
       ],
@@ -57,30 +101,54 @@
       "@org/booking-feature-confirmation": [
         "./libs/booking/feature-confirmation/src/index.ts"
       ],
-      "@org/booking-data-access": ["./libs/booking/data-access/src/index.ts"],
-      "@org/booking-ui": ["./libs/booking/ui/src/index.ts"],
-      "@org/booking-util": ["./libs/booking/util/src/index.ts"],
-      "@org/dining-feature-menu": ["./libs/dining/feature-menu/src/index.ts"],
-      "@org/experiences-data-access": ["./libs/experiences/data-access/src/index.ts"],
-      "@org/experiences-feature-list": ["./libs/experiences/feature-list/src/index.ts"],
-      "@org/experiences-feature-details": ["./libs/experiences/feature-details/src/index.ts"],
-      "@org/dining-feature-cart": ["./libs/dining/feature-cart/src/index.ts"],
+      "@org/booking-data-access": [
+        "./libs/booking/data-access/src/index.ts"
+      ],
+      "@org/booking-ui": [
+        "./libs/booking/ui/src/index.ts"
+      ],
+      "@org/booking-util": [
+        "./libs/booking/util/src/index.ts"
+      ],
+      "@org/dining-feature-menu": [
+        "./libs/dining/feature-menu/src/index.ts"
+      ],
+      "@org/experiences-data-access": [
+        "./libs/experiences/data-access/src/index.ts"
+      ],
+      "@org/experiences-feature-list": [
+        "./libs/experiences/feature-list/src/index.ts"
+      ],
+      "@org/experiences-feature-details": [
+        "./libs/experiences/feature-details/src/index.ts"
+      ],
+      "@org/dining-feature-cart": [
+        "./libs/dining/feature-cart/src/index.ts"
+      ],
       "@org/dining-feature-orders": [
         "./libs/dining/feature-orders/src/index.ts"
       ],
       "@org/dining-feature-order-tracking": [
         "./libs/dining/feature-order-tracking/src/index.ts"
       ],
-      "@org/dining-data-access": ["./libs/dining/data-access/src/index.ts"],
-      "@org/dining-ui": ["./libs/dining/ui/src/index.ts"],
+      "@org/dining-data-access": [
+        "./libs/dining/data-access/src/index.ts"
+      ],
+      "@org/dining-ui": [
+        "./libs/dining/ui/src/index.ts"
+      ],
       "@org/payments-feature-checkout": [
         "./libs/payments/feature-checkout/src/index.ts"
       ],
       "@org/payments-feature-payment-status": [
         "./libs/payments/feature-payment-status/src/index.ts"
       ],
-      "@org/payments-data-access": ["./libs/payments/data-access/src/index.ts"],
-      "@org/payments-ui": ["./libs/payments/ui/src/index.ts"],
+      "@org/payments-data-access": [
+        "./libs/payments/data-access/src/index.ts"
+      ],
+      "@org/payments-ui": [
+        "./libs/payments/ui/src/index.ts"
+      ],
       "@org/payments-mpesa": [
         "./libs/payments/integrations/mpesa/src/index.ts"
       ],
@@ -90,8 +158,12 @@
       "@org/chatbot-feature-widget": [
         "./libs/chatbot/feature-widget/src/index.ts"
       ],
-      "@org/chatbot-data-access": ["./libs/chatbot/data-access/src/index.ts"],
-      "@org/chatbot-ui": ["./libs/chatbot/ui/src/index.ts"],
+      "@org/chatbot-data-access": [
+        "./libs/chatbot/data-access/src/index.ts"
+      ],
+      "@org/chatbot-ui": [
+        "./libs/chatbot/ui/src/index.ts"
+      ],
       "@org/member-feature-dashboard": [
         "./libs/member/feature-dashboard/src/index.ts"
       ],
@@ -116,8 +188,12 @@
       "@org/member-feature-support": [
         "./libs/member/feature-support/src/index.ts"
       ],
-      "@org/member-data-access": ["./libs/member/data-access/src/index.ts"],
-      "@org/member-ui": ["./libs/member/ui/src/index.ts"],
+      "@org/member-data-access": [
+        "./libs/member/data-access/src/index.ts"
+      ],
+      "@org/member-ui": [
+        "./libs/member/ui/src/index.ts"
+      ],
       "@org/hotel-admin-feature-dashboard": [
         "./libs/hotel-admin/feature-dashboard/src/index.ts"
       ],
@@ -145,7 +221,9 @@
       "@org/hotel-admin-data-access": [
         "./libs/hotel-admin/data-access/src/index.ts"
       ],
-      "@org/hotel-admin-ui": ["./libs/hotel-admin/ui/src/index.ts"],
+      "@org/hotel-admin-ui": [
+        "./libs/hotel-admin/ui/src/index.ts"
+      ],
       "@org/platform-admin-feature-tenants": [
         "./libs/platform-admin/feature-tenants/src/index.ts"
       ],
@@ -167,7 +245,24 @@
       "@org/platform-admin-data-access": [
         "./libs/platform-admin/data-access/src/index.ts"
       ],
-      "@org/platform-admin-ui": ["./libs/platform-admin/ui/src/index.ts"]
+      "@org/platform-admin-ui": [
+        "./libs/platform-admin/ui/src/index.ts"
+      ],
+      "@org/hotel-admin-feature-services": [
+        "./libs/hotel-admin/feature-services/src/index.ts"
+      ],
+      "@org/hotel-admin-feature-kitchen": [
+        "./libs/hotel-admin/feature-kitchen/src/index.ts"
+      ],
+      "@org/hotel-admin-feature-menu": [
+        "./libs/hotel-admin/feature-menu/src/index.ts"
+      ],
+      "@org/hotel-admin-feature-payments": [
+        "./libs/hotel-admin/feature-payments/src/index.ts"
+      ],
+      "@org/hotel-admin-feature-guests": [
+        "./libs/hotel-admin/feature-guests/src/index.ts"
+      ]
     }
   }
 }

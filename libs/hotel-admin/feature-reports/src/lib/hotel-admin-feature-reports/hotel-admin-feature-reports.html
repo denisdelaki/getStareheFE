@@ -1,1 +1,83 @@
-<p>HotelAdminFeatureReports works!</p>
+<div class="space-y-8 max-w-7xl">
+  <!-- Page Header -->
+  <div>
+    <h1 class="text-3xl sm:text-4xl font-serif font-normal text-[#1C1C1E] tracking-tight">
+      The bigger picture, beautifully clear.
+    </h1>
+    <p class="text-sm text-[#737373] mt-2">
+      Performance metrics, occupancy trends, and financial reports · November 2026
+    </p>
+  </div>
+
+  <!-- 4 KPIs Grid -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+    @for (kpi of kpis(); track kpi.label) {
+      <lib-kpi-card
+        [label]="kpi.label"
+        [value]="kpi.value"
+        [delta]="kpi.delta"
+        [deltaPositive]="true"
+      />
+    }
+  </div>
+
+  <!-- Visual Reports Grid: Revenue by Week (2 cols) + Booking Sources (1 col) -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+    <!-- Weekly Revenue Chart -->
+    <div class="lg:col-span-2">
+      <lib-bar-chart
+        title="Revenue by week"
+        subtitle="NOVEMBER 2026 / KES 6.84M"
+        [data]="weeklyBars()"
+        [yTicks]="['3.0M', '2.0M', '1.0M']"
+        [maxValue]="3000000"
+      />
+    </div>
+
+    <!-- Booking Sources Card -->
+    <div class="lg:col-span-1 bg-white rounded-2xl p-6 border border-[#E8E5DF] shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col justify-between">
+      <div>
+        <div class="text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+          CHANNELS
+        </div>
+        <h3 class="text-xl font-serif font-normal text-[#1C1C1E] mt-1 mb-6">
+          Booking sources
+        </h3>
+
+        <div class="space-y-5">
+          @for (source of reports().bookingSources; track source.source) {
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="text-[#1C1C1E] font-medium">{{ source.source }}</span>
+                <span class="text-[#737373] font-mono">{{ source.percent }}%</span>
+              </div>
+              <div class="h-2 w-full bg-[#FAF8F5] rounded-full overflow-hidden border border-[#E8E5DF]">
+                <div
+                  class="h-full rounded-full"
+                  [ngClass]="source.source === 'Direct' ? 'bg-[#1C1C1E]' : (source.source.includes('Online') ? 'bg-[#C5A869]' : 'bg-[#737373]')"
+                  [style.width.%]="source.percent"
+                ></div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Department breakdown summary -->
+      <div class="pt-6 border-t border-[#F0EFEB] mt-6 text-xs text-[#737373] space-y-1">
+        <div class="flex justify-between">
+          <span>Rooms</span>
+          <span class="font-medium text-[#1C1C1E]">KES 6,840,000</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Food & Beverage</span>
+          <span class="font-medium text-[#1C1C1E]">KES 1,280,000</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Experiences & Spa</span>
+          <span class="font-medium text-[#1C1C1E]">KES 500,000</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

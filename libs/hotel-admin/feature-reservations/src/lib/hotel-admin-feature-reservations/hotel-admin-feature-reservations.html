@@ -1,1 +1,176 @@
-<p>HotelAdminFeatureReservations works!</p>
+<div class="space-y-8 max-w-7xl">
+  <!-- Page Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-3xl sm:text-4xl font-serif font-normal text-[#1C1C1E] tracking-tight">
+        Every arrival, a warm welcome.
+      </h1>
+      <p class="text-sm text-[#737373] mt-2">
+        November 2026 · Reservation calendar
+      </p>
+    </div>
+
+    <div>
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black transition-colors cursor-pointer shadow-sm"
+      >
+        <span>+ Manual booking</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Segmented Tabs -->
+  <div>
+    <lib-segmented-tabs
+      [tabs]="tabs"
+      [activeTab]="activeTab()"
+      (tabChange)="onTabChange($event)"
+    />
+  </div>
+
+  <!-- TAB 1: TIMELINE VIEW -->
+  @if (activeTab() === 'timeline') {
+    <!-- Timeline Container -->
+    <div class="bg-white rounded-2xl border border-[#E8E5DF] overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+      <div class="overflow-x-auto min-w-[760px]">
+        <!-- Timeline Header Row -->
+        <div class="grid grid-cols-9 border-b border-[#E8E5DF] bg-[#FAF8F5]/50 py-3.5 px-6 text-[10px] font-semibold tracking-wider text-[#737373]">
+          <div class="text-[11px] uppercase tracking-[0.12em]">ROOM</div>
+          @for (d of timelineDates; track d) {
+            <div class="text-center">{{ d }}</div>
+          }
+        </div>
+
+        <!-- Timeline Room Rows -->
+        <div class="divide-y divide-[#F0EFEB]">
+          @for (row of timeline(); track row.roomLabel) {
+            <div class="grid grid-cols-9 items-center py-4 px-6 hover:bg-[#FAF8F5]/30 transition-colors relative min-h-[64px]">
+              <div class="text-xs font-medium text-[#1C1C1E] pr-2">
+                {{ row.roomLabel }}
+              </div>
+
+              <!-- 8 date slots background grid -->
+              <div class="col-span-8 grid grid-cols-8 gap-0 h-10 items-center relative">
+                @for (d of timelineDates; track d) {
+                  <div class="h-full border-r border-dashed border-[#F0EFEB] last:border-r-0"></div>
+                }
+
+                <!-- Placed Booking Bars -->
+                @for (bar of row.bars; track bar.bookingId) {
+                  <div
+                    (click)="selectBooking(bar.bookingId)"
+                    class="absolute top-1 bottom-1 rounded-xl px-3 flex items-center justify-between text-xs font-medium cursor-pointer shadow-sm transition-transform hover:scale-[1.01]"
+                    [ngClass]="bar.color === 'dark' ? 'bg-[#1C1C1E] text-white' : 'bg-[#C5A869] text-white'"
+                    [style.left]="getBarLeft(bar)"
+                    [style.width]="getBarWidth(bar)"
+                  >
+                    <span class="truncate">{{ bar.guestName }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Selected Booking Action Card (Amelia Reed on Figma) -->
+    @if (selectedBooking(); as b) {
+      <div class="bg-white rounded-2xl border border-[#E8E5DF] p-6 shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h3 class="text-xl font-serif font-normal text-[#1C1C1E]">
+              {{ b.guestName }} · {{ b.id }}
+            </h3>
+            <p class="text-xs text-[#737373] mt-1">
+              {{ b.roomTitle }} · {{ b.checkIn }} to {{ b.checkOut }} · {{ b.adults }} adults · Paid KES {{ b.amount.toLocaleString() }}
+            </p>
+          </div>
+
+          <div class="flex items-center gap-3">
+            @if (b.status === 'confirmed') {
+              <button
+                type="button"
+                (click)="checkIn(b.id)"
+                class="px-5 py-2.5 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black transition-colors cursor-pointer shadow-sm"
+              >
+                Check in
+              </button>
+            } @else {
+              <span class="px-3 py-1.5 bg-emerald-50 text-emerald-700 text-xs font-medium rounded-xl border border-emerald-200">
+                Checked in
+              </span>
+            }
+
+            <button
+              type="button"
+              class="px-4 py-2.5 bg-white border border-[#E8E5DF] text-[#1C1C1E] text-xs font-medium rounded-xl hover:bg-[#FAF8F5] transition-colors cursor-pointer"
+            >
+              View details
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  }
+
+  <!-- TAB 2: TABLE VIEW -->
+  @if (activeTab() === 'table') {
+    <div class="bg-white rounded-2xl border border-[#E8E5DF] overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-[#E8E5DF] bg-[#FAF8F5]/50">
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                BOOKING ID
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                GUEST
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                ROOM
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                DATES
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                AMOUNT
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                STATUS
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#F0EFEB] text-sm">
+            @for (booking of bookings(); track booking.id) {
+              <tr
+                (click)="selectBooking(booking.id)"
+                class="hover:bg-[#FAF8F5]/40 transition-colors cursor-pointer"
+              >
+                <td class="py-4 px-6 font-medium text-[#1C1C1E] text-xs">
+                  {{ booking.id }}
+                </td>
+                <td class="py-4 px-6 font-medium text-[#1C1C1E]">
+                  {{ booking.guestName }}
+                </td>
+                <td class="py-4 px-6 text-[#525252] text-xs">
+                  {{ booking.roomTitle }}
+                </td>
+                <td class="py-4 px-6 text-[#737373] text-xs">
+                  {{ booking.checkIn }} – {{ booking.checkOut }}
+                </td>
+                <td class="py-4 px-6 text-[#1C1C1E] font-medium text-xs">
+                  KES {{ booking.amount.toLocaleString() }}
+                </td>
+                <td class="py-4 px-6">
+                  <lib-status-badge [status]="booking.status" />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>
