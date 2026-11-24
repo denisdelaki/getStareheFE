@@ -97,7 +97,7 @@ export const appRoutes: Route[] = [
         canActivate: [
           () => {
             if (typeof window !== 'undefined') {
-              window.location.href = environment.memberPortalUrl;
+              window.location.href = `${environment.memberPortalUrl}/login`;
             }
             return false;
           },

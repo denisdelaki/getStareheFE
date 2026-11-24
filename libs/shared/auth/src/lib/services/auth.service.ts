@@ -1,13 +1,18 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { Observable, of, throwError } from 'rxjs';
 import type {
   AuthState,
   AuthTokenBundle,
   AuthUser,
   LoginRequest,
+  MemberLoginRequest,
+  MemberRegisterRequest,
 } from '../models/auth.models';
+import { mockBackend } from '@org/mock-api';
+import type { TenantId } from '@org/shared-tenant';
 import { SessionResetService } from './session-reset.service';
 
-const AUTH_STORAGE_KEY = 'getstarehe.auth.state';
+const AUTH_STORAGE_KEY = 'getstarehe.auth.user';
 
 type SessionStorageAdapter = {
   getItem: (key: string) => string | null;
@@ -55,6 +60,7 @@ export const DEFAULT_MOCK_STAFF: AuthUser = {
 export class AuthService {
   private readonly sessionReset?: SessionResetService;
   private readonly state = signal<AuthState>(this.readInitialState());
+  private broadcastChannel: BroadcastChannel | null = null;
 
   readonly authState = computed(() => this.state());
   readonly isAuthenticated = computed(() => this.state().isAuthenticated);
@@ -70,14 +76,28 @@ export class AuthService {
       try {
         this.sessionReset = inject(SessionResetService, { optional: true }) ?? undefined;
       } catch {
-        // Safe fallback when instantiated directly outside injection context in unit tests
         this.sessionReset = undefined;
+      }
+    }
+
+    if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+      try {
+        this.broadcastChannel = new BroadcastChannel('getstarehe_auth_channel');
+        this.broadcastChannel.onmessage = (event) => {
+          if (event.data?.type === 'LOGOUT') {
+            const currentTenantId = this.state().user?.tenantId;
+            if (!event.data.tenantId || event.data.tenantId === currentTenantId) {
+              this.internalLogout(false);
+            }
+          }
+        };
+      } catch {
+        // Fallback for environments without BroadcastChannel
       }
     }
   }
 
   login(payload?: LoginRequest): void {
-    // Initialize authenticated session as Amelia Reed
     const user: AuthUser = {
       id: 'usr_amelia_reed',
       email: payload?.username || 'amelia.reed@example.com',
@@ -91,6 +111,151 @@ export class AuthService {
       expiresAtEpochMs: Date.now() + 86400000,
     };
     this.setAuthenticatedSession(user, tokens);
+  }
+
+  loginMember(tenantId: TenantId, req: MemberLoginRequest): Observable<AuthUser> {
+    try {
+      const session = mockBackend.memberLogin(tenantId, req);
+      const user: AuthUser = {
+        id: session.user.id,
+        email: session.user.email,
+        phone: session.user.phone,
+        displayName: session.user.displayName,
+        firstName: session.user.firstName,
+        lastName: session.user.lastName,
+        roles: session.user.roles,
+        permissions: session.user.permissions,
+        tenantId: session.user.tenantId,
+        tier: session.user.tier,
+        pointsBalance: session.user.pointsBalance,
+        isEmailVerified: session.user.isEmailVerified,
+      };
+      const tokens: AuthTokenBundle = {
+        accessToken: session.accessToken,
+        expiresAtEpochMs: new Date(session.sessionExpiresAt).getTime(),
+      };
+      this.setAuthenticatedSession(user, tokens);
+      return of(user);
+    } catch (err: any) {
+      return throwError(() => err);
+    }
+  }
+
+  registerMember(tenantId: TenantId, req: MemberRegisterRequest): Observable<AuthUser> {
+    try {
+      const session = mockBackend.memberRegister(tenantId, req);
+      const user: AuthUser = {
+        id: session.user.id,
+        email: session.user.email,
+        phone: session.user.phone,
+        displayName: session.user.displayName,
+        firstName: session.user.firstName,
+        lastName: session.user.lastName,
+        roles: session.user.roles,
+        permissions: session.user.permissions,
+        tenantId: session.user.tenantId,
+        tier: session.user.tier,
+        pointsBalance: session.user.pointsBalance,
+        isEmailVerified: session.user.isEmailVerified,
+      };
+      const tokens: AuthTokenBundle = {
+        accessToken: session.accessToken,
+        expiresAtEpochMs: new Date(session.sessionExpiresAt).getTime(),
+      };
+      this.setAuthenticatedSession(user, tokens);
+      return of(user);
+    } catch (err: any) {
+      return throwError(() => err);
+    }
+  }
+
+  forgotPassword(tenantId: TenantId, identifier: string): Observable<{ success: boolean; message: string }> {
+    try {
+      const res = mockBackend.memberForgotPassword(tenantId, { identifier });
+      return of(res);
+    } catch (err: any) {
+      return throwError(() => err);
+    }
+  }
+
+  resetPassword(tenantId: TenantId, token: string, password: string): Observable<{ success: boolean; message: string }> {
+    try {
+      const res = mockBackend.memberResetPassword(tenantId, { token, newPassword: password });
+      return of(res);
+    } catch (err: any) {
+      return throwError(() => err);
+    }
+  }
+
+  verifyEmail(tenantId: TenantId, token: string): Observable<{ success: boolean; message: string }> {
+    try {
+      const res = mockBackend.memberVerifyEmail(tenantId, { token });
+      return of(res);
+    } catch (err: any) {
+      return throwError(() => err);
+    }
+  }
+
+  verifyMfa(tenantId: TenantId, mfaToken: string, code: string): Observable<AuthUser> {
+    try {
+      const session = mockBackend.memberMfaVerify(tenantId, { mfaToken, code });
+      const user: AuthUser = {
+        id: session.user.id,
+        email: session.user.email,
+        phone: session.user.phone,
+        displayName: session.user.displayName,
+        firstName: session.user.firstName,
+        lastName: session.user.lastName,
+        roles: session.user.roles,
+        permissions: session.user.permissions,
+        tenantId: session.user.tenantId,
+        tier: session.user.tier,
+        pointsBalance: session.user.pointsBalance,
+        isEmailVerified: session.user.isEmailVerified,
+      };
+      const tokens: AuthTokenBundle = {
+        accessToken: session.accessToken,
+        expiresAtEpochMs: new Date(session.sessionExpiresAt).getTime(),
+      };
+      this.setAuthenticatedSession(user, tokens);
+      return of(user);
+    } catch (err: any) {
+      return throwError(() => err);
+    }
+  }
+
+  startSocialLogin(tenantId: TenantId, provider: string, returnUrl?: string): string {
+    const originHost = typeof window !== 'undefined' ? window.location.host : 'starehe.getstarehe.com';
+    const { authUrl } = mockBackend.startSocialAuth(tenantId, provider, returnUrl, originHost);
+    return authUrl;
+  }
+
+  exchangeSocialGrant(tenantId: TenantId, grantCode: string): Observable<AuthUser> {
+    try {
+      const session = mockBackend.exchangeSocialGrant(tenantId, grantCode);
+      const user: AuthUser = {
+        id: session.user.id,
+        email: session.user.email,
+        phone: session.user.phone,
+        displayName: session.user.displayName,
+        firstName: session.user.firstName,
+        lastName: session.user.lastName,
+        roles: session.user.roles,
+        permissions: session.user.permissions,
+        tenantId: session.user.tenantId,
+        tier: session.user.tier,
+        pointsBalance: session.user.pointsBalance,
+        isEmailVerified: session.user.isEmailVerified,
+      };
+      const tokens: AuthTokenBundle = {
+        accessToken: session.accessToken,
+        expiresAtEpochMs: new Date(session.sessionExpiresAt).getTime(),
+      };
+      this.setAuthenticatedSession(user, tokens);
+      return of(user);
+    } catch (err: any) {
+      return throwError(() => err);
+    }
   }
 
   loginAsStaff(staffUser?: Partial<AuthUser>): void {
@@ -114,6 +279,10 @@ export class AuthService {
   }
 
   logout(): void {
+    this.internalLogout(true);
+  }
+
+  private internalLogout(broadcast: boolean): void {
     const cur = this.state();
     const tenantId = cur.user?.tenantId;
     const userId = cur.user?.id;
@@ -126,6 +295,18 @@ export class AuthService {
 
     if (this.sessionReset) {
       this.sessionReset.resetAll('logout', tenantId, userId);
+    }
+
+    if (broadcast && this.broadcastChannel) {
+      try {
+        this.broadcastChannel.postMessage({
+          type: 'LOGOUT',
+          tenantId,
+          timestamp: Date.now(),
+        });
+      } catch {
+        // Fallback
+      }
     }
   }
 

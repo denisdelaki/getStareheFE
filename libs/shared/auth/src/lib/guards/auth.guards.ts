@@ -1,9 +1,11 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { TenantConfigService } from '@org/shared-tenant';
+import { CapabilityService, TenantConfigService } from '@org/shared-tenant';
 import { AuthService } from '../services/auth.service';
+import { SessionResetService } from '../services/session-reset.service';
+import { validateReturnUrl } from '../models/return-url.validator';
 
-export const authGuard: CanActivateFn = () => {
+export const authGuard: CanActivateFn = (route, state) => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
@@ -11,16 +13,35 @@ export const authGuard: CanActivateFn = () => {
     return true;
   }
 
-  return router.createUrlTree(['/auth/login']);
+  const rawUrl = state?.url || '/';
+  const returnUrl = validateReturnUrl(rawUrl, '/');
+
+  return router.createUrlTree(['/login'], {
+    queryParams: returnUrl && returnUrl !== '/' ? { returnUrl } : undefined,
+  });
+};
+
+export const guestGuard: CanActivateFn = (route) => {
+  const authService = inject(AuthService);
+  const router = inject(Router);
+
+  if (!authService.isAuthenticated()) {
+    return true;
+  }
+
+  const rawReturnUrl = route.queryParams?.['returnUrl'];
+  const safeReturn = validateReturnUrl(rawReturnUrl, '/');
+  return router.createUrlTree([safeReturn]);
 };
 
 export const tenantMatchGuard: CanActivateFn = () => {
   const authService = inject(AuthService);
   const tenantConfigService = inject(TenantConfigService);
+  const sessionReset = inject(SessionResetService, { optional: true });
   const router = inject(Router);
 
   if (!authService.isAuthenticated()) {
-    return router.createUrlTree(['/auth/login']);
+    return router.createUrlTree(['/login']);
   }
 
   const user = authService.currentUser();
@@ -29,12 +50,32 @@ export const tenantMatchGuard: CanActivateFn = () => {
   // If user belongs to a specific tenant, ensure token tenant matches current resolved tenant
   if (user?.tenantId && user.tenantId !== currentTenantId) {
     console.warn(
-      `Tenant mismatch: user tenant "${user.tenantId}" does not match active tenant "${currentTenantId}". Terminating session.`,
+      `Tenant mismatch: user tenant "${user.tenantId}" does not match active tenant "${currentTenantId}". Terminating session.`
     );
+    sessionReset?.resetAll('tenant_mismatch', user.tenantId, user.id);
     authService.logout();
-    return router.createUrlTree(['/auth/login'], {
+    return router.createUrlTree(['/login'], {
       queryParams: { error: 'tenant_mismatch' },
     });
+  }
+
+  return true;
+};
+
+export const accountsEnabledGuard: CanActivateFn = () => {
+  const tenantConfigService = inject(TenantConfigService);
+  const capabilityService = inject(CapabilityService);
+  const tenant = tenantConfigService.currentTenant();
+
+  // If member accounts / loyalty are disabled for this tenant, redirect to public site
+  const loyaltyOn = tenant?.features?.loyalty !== false;
+  const crmOn = capabilityService.has('crm');
+
+  if (!loyaltyOn && !crmOn) {
+    if (typeof window !== 'undefined' && tenant?.urls?.publicSite) {
+      window.location.href = tenant.urls.publicSite;
+      return false;
+    }
   }
 
   return true;

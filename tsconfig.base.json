@@ -164,6 +164,9 @@
       "@org/chatbot-ui": [
         "./libs/chatbot/ui/src/index.ts"
       ],
+      "@org/member-feature-auth": [
+        "./libs/member/feature-auth/src/index.ts"
+      ],
       "@org/member-feature-dashboard": [
         "./libs/member/feature-dashboard/src/index.ts"
       ],

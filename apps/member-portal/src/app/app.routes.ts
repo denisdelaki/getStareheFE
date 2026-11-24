@@ -1,5 +1,5 @@
 import { Route } from '@angular/router';
-import { AuthLoginComponent, authGuard, tenantMatchGuard } from '@org/shared-auth';
+import { authGuard, guestGuard, tenantMatchGuard } from '@org/shared-auth';
 import { MemberLayout } from './layouts/member-layout/member-layout';
 import { MinimalLayout } from './layouts/minimal-layout/minimal-layout';
 
@@ -73,12 +73,67 @@ export const appRoutes: Route[] = [
     ],
   },
   {
-    path: 'auth',
+    path: '',
     component: MinimalLayout,
     children: [
       {
         path: 'login',
-        component: AuthLoginComponent,
+        canActivate: [guestGuard],
+        loadComponent: () =>
+          import('@org/member-feature-auth').then(
+            (m) => m.MemberLoginComponent,
+          ),
+      },
+      {
+        path: 'join',
+        canActivate: [guestGuard],
+        loadComponent: () =>
+          import('@org/member-feature-auth').then(
+            (m) => m.MemberJoinComponent,
+          ),
+      },
+      {
+        path: 'forgot-password',
+        canActivate: [guestGuard],
+        loadComponent: () =>
+          import('@org/member-feature-auth').then(
+            (m) => m.MemberForgotPasswordComponent,
+          ),
+      },
+      {
+        path: 'reset-password',
+        canActivate: [guestGuard],
+        loadComponent: () =>
+          import('@org/member-feature-auth').then(
+            (m) => m.MemberResetPasswordComponent,
+          ),
+      },
+      {
+        path: 'verify',
+        canActivate: [guestGuard],
+        loadComponent: () =>
+          import('@org/member-feature-auth').then(
+            (m) => m.MemberVerifyComponent,
+          ),
+      },
+      {
+        path: 'mfa',
+        loadComponent: () =>
+          import('@org/member-feature-auth').then(
+            (m) => m.MemberMfaComponent,
+          ),
+      },
+      {
+        path: 'auth/callback',
+        loadComponent: () =>
+          import('@org/member-feature-auth').then(
+            (m) => m.MemberSocialCallbackComponent,
+          ),
+      },
+      {
+        path: 'auth/login',
+        redirectTo: 'login',
+        pathMatch: 'full',
       },
     ],
   },

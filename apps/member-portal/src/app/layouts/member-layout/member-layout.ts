@@ -11,6 +11,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { CapabilityService, TerminologyService, TenantConfigService, TenantThemeService } from '@org/shared-tenant';
 import { MemberStoreService } from '@org/member-data-access';
 import { ChatbotFeatureWidget } from '@org/chatbot-feature-widget';
+import { AuthService } from '@org/shared-auth';
 
 @Component({
   selector: 'app-member-layout',
@@ -30,6 +31,7 @@ export class MemberLayout implements OnInit {
   private readonly tenantConfigService = inject(TenantConfigService);
   private readonly themeService = inject(TenantThemeService);
   private readonly memberStore = inject(MemberStoreService);
+  private readonly authService = inject(AuthService);
   readonly capability = inject(CapabilityService);
   readonly terminology = inject(TerminologyService);
 
@@ -63,5 +65,9 @@ export class MemberLayout implements OnInit {
 
   closeMobileMenu(): void {
     this.mobileMenuOpen.set(false);
+  }
+
+  onLogout(): void {
+    this.authService.logout();
   }
 }

@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
 import { MemberLayout } from './member-layout';
 import { TENANT_STAREHE, TENANT_SWAHILI_GRILL, TenantConfigService } from '@org/shared-tenant';
 
@@ -11,7 +12,7 @@ describe('MemberLayout', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [MemberLayout],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), provideHttpClient()],
     }).compileComponents();
 
     tenantConfigService = TestBed.inject(TenantConfigService);

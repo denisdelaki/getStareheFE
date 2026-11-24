@@ -1,4 +1,5 @@
 export * from './lib/models/auth.models';
+export * from './lib/models/return-url.validator';
 export * from './lib/models/authorization.models';
 export * from './lib/models/permission.utils';
 export * from './lib/services/auth.service';

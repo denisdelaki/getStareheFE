@@ -1,0 +1,183 @@
+<div class="min-h-screen w-full bg-[#FAF8F5] text-[#1C1C1E] flex items-center justify-center p-4 sm:p-6 lg:p-10">
+  <div class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-14 items-center">
+    <!-- Left Hero Image Card -->
+    <div class="relative w-full h-[360px] sm:h-[480px] lg:h-[760px] rounded-[32px] overflow-hidden shadow-sm bg-[#E8E5DF]">
+      <img
+        [src]="authImageUrl()"
+        alt="Sanctuary Suite"
+        class="w-full h-full object-cover object-center transition duration-700 ease-out"
+        loading="eager"
+      />
+    </div>
+
+    <!-- Right Join Column -->
+    <div class="w-full max-w-md mx-auto flex flex-col justify-between py-2 sm:py-6">
+      <div>
+        <!-- Wordmark -->
+        <div class="mb-6 lg:mb-8">
+          <span class="font-serif text-2xl tracking-tight text-[#1C1C1E] lowercase select-none">
+            {{ wordmark() }}
+          </span>
+        </div>
+
+        <!-- Heading & Subtitle -->
+        <h1 class="font-serif text-3xl sm:text-4xl text-[#1C1C1E] tracking-tight leading-snug">
+          Join {{ programName() }}.
+        </h1>
+        <p class="text-[#737373] text-sm mt-2 mb-6">
+          Begin a more rewarding journey with personalized stays, curated dining, and member privileges.
+        </p>
+
+        <!-- Success Message -->
+        @if (successMessage()) {
+          <div role="status" class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-800">
+            <p class="font-medium mb-1">Registration Successful</p>
+            <p class="leading-relaxed">{{ successMessage() }}</p>
+            <a
+              routerLink="/login"
+              class="mt-4 inline-block rounded-lg bg-[#1C1C1E] px-4 py-2 text-white font-medium hover:bg-black transition"
+            >
+              Sign In to Your Account
+            </a>
+          </div>
+        }
+
+        <!-- Error Alert -->
+        @if (errorMessage()) {
+          <div role="alert" class="mb-6 rounded-xl border border-red-200 bg-red-50/80 p-3.5 text-xs text-red-800 flex items-start gap-2.5">
+            <span class="text-red-500 font-bold select-none">&bull;</span>
+            <span class="leading-relaxed">{{ errorMessage() }}</span>
+          </div>
+        }
+
+        @if (!successMessage()) {
+          <!-- Registration Form -->
+          <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="space-y-3.5">
+            <!-- Names Grid -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="firstName" class="block text-xs font-medium text-[#737373] mb-1">First name</label>
+                <input
+                  id="firstName"
+                  type="text"
+                  formControlName="firstName"
+                  placeholder="Amelia"
+                  autocomplete="given-name"
+                  class="w-full rounded-xl border border-[#E8E5DF] bg-white px-3.5 py-2.5 text-sm text-[#1C1C1E] placeholder:text-[#A1A1AA] focus:border-[#1C1C1E] focus:outline-none transition"
+                  [class.border-red-400]="form.controls.firstName.touched && form.controls.firstName.invalid"
+                />
+              </div>
+              <div>
+                <label for="lastName" class="block text-xs font-medium text-[#737373] mb-1">Last name</label>
+                <input
+                  id="lastName"
+                  type="text"
+                  formControlName="lastName"
+                  placeholder="Reed"
+                  autocomplete="family-name"
+                  class="w-full rounded-xl border border-[#E8E5DF] bg-white px-3.5 py-2.5 text-sm text-[#1C1C1E] placeholder:text-[#A1A1AA] focus:border-[#1C1C1E] focus:outline-none transition"
+                  [class.border-red-400]="form.controls.lastName.touched && form.controls.lastName.invalid"
+                />
+              </div>
+            </div>
+
+            <!-- Email -->
+            <div>
+              <label for="email" class="block text-xs font-medium text-[#737373] mb-1">Email address</label>
+              <input
+                id="email"
+                type="email"
+                formControlName="email"
+                placeholder="amelia.reed@example.com"
+                autocomplete="email"
+                class="w-full rounded-xl border border-[#E8E5DF] bg-white px-3.5 py-2.5 text-sm text-[#1C1C1E] placeholder:text-[#A1A1AA] focus:border-[#1C1C1E] focus:outline-none transition"
+                [class.border-red-400]="form.controls.email.touched && form.controls.email.invalid"
+              />
+            </div>
+
+            <!-- Phone -->
+            <div>
+              <label for="phone" class="block text-xs font-medium text-[#737373] mb-1">
+                Mobile number <span class="text-[#A1A1AA] font-normal">(optional)</span>
+              </label>
+              <input
+                id="phone"
+                type="tel"
+                formControlName="phone"
+                placeholder="+254 700 000000"
+                autocomplete="tel"
+                class="w-full rounded-xl border border-[#E8E5DF] bg-white px-3.5 py-2.5 text-sm text-[#1C1C1E] placeholder:text-[#A1A1AA] focus:border-[#1C1C1E] focus:outline-none transition"
+              />
+            </div>
+
+            <!-- Password -->
+            <div>
+              <label for="password" class="block text-xs font-medium text-[#737373] mb-1">
+                Password <span class="text-[#A1A1AA] font-normal">(8+ characters)</span>
+              </label>
+              <input
+                id="password"
+                type="password"
+                formControlName="password"
+                placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;"
+                autocomplete="new-password"
+                class="w-full rounded-xl border border-[#E8E5DF] bg-white px-3.5 py-2.5 text-sm text-[#1C1C1E] placeholder:text-[#A1A1AA] focus:border-[#1C1C1E] focus:outline-none transition"
+                [class.border-red-400]="form.controls.password.touched && form.controls.password.invalid"
+              />
+            </div>
+
+            <!-- Referral Code -->
+            <div>
+              <label for="referralCode" class="block text-xs font-medium text-[#737373] mb-1">
+                Referral code <span class="text-[#A1A1AA] font-normal">(optional)</span>
+              </label>
+              <input
+                id="referralCode"
+                type="text"
+                formControlName="referralCode"
+                placeholder="e.g. FRIEND2026"
+                class="w-full rounded-xl border border-[#E8E5DF] bg-white px-3.5 py-2.5 text-sm text-[#1C1C1E] placeholder:text-[#A1A1AA] focus:border-[#1C1C1E] focus:outline-none transition uppercase"
+              />
+            </div>
+
+            <!-- Marketing Consent Checkbox (unchecked by default per privacy guidelines) -->
+            <div class="pt-1 flex items-start gap-2.5">
+              <input
+                id="marketingConsent"
+                type="checkbox"
+                formControlName="marketingConsent"
+                class="mt-1 h-4 w-4 rounded border-[#E8E5DF] text-[#1C1C1E] focus:ring-[#1C1C1E] accent-[#1C1C1E]"
+              />
+              <label for="marketingConsent" class="text-[11px] text-[#737373] leading-snug cursor-pointer select-none">
+                Receive curated invitations, seasonal retreats, and exclusive member tier benefits. You can opt out at any time.
+              </label>
+            </div>
+
+            <!-- Submit Button -->
+            <button
+              type="submit"
+              [disabled]="submitting()"
+              class="w-full !mt-5 bg-[#1C1C1E] hover:bg-black disabled:bg-[#737373] text-white text-sm font-medium py-3.5 px-4 rounded-xl transition duration-150 flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed shadow-sm active:scale-[0.99]"
+            >
+              @if (submitting()) {
+                <span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
+                <span>Creating circle account...</span>
+              } @else {
+                <span>Join {{ programName() }}</span>
+                <span aria-hidden="true">&rarr;</span>
+              }
+            </button>
+
+            <!-- Links Row -->
+            <div class="!mt-4 text-center text-xs pt-1">
+              <span class="text-[#737373]">Already a member?</span>
+              <a routerLink="/login" class="ml-1 text-[#1C1C1E] font-medium hover:underline transition">
+                Sign in
+              </a>
+            </div>
+          </form>
+        }
+      </div>
+    </div>
+  </div>
+</div>

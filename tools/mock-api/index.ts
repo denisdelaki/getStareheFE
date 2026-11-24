@@ -1,4 +1,5 @@
 import type { TenantId } from '@org/shared-tenant';
+declare const Buffer: any;
 import { MARA_SEED_DATA, STAREHE_SEED_DATA, SWAHILI_GRILL_SEED_DATA, TenantDataStore } from './mock-database';
 import {
   PLATFORM_KPIS_SEED,
@@ -8,20 +9,28 @@ import {
 } from './platform-database';
 import type {
   AdminBrandConfig,
+  AuthSessionResponse,
   BillSplitBreakdown,
   BookingRecord,
   ComboOffer,
   EndOfDayReport,
+  ForgotPasswordRequest,
   GuestCrmProfile,
   HappyHourOffer,
   InventoryDepletionRecord,
   KitchenOrderRecord,
+  MemberAccountRecord,
+  MemberAuthUser,
+  MemberLoginRequest,
+  MemberRegisterRequest,
   MenuItemRecord,
+  MfaVerifyRequest,
   OnboardingDraftRecord,
   PlatformOverviewKpis,
   PlatformPlanRecord,
   PlatformTenantRecord,
   PosReceiptRecord,
+  ResetPasswordRequest,
   RoomInventoryItem,
   ServerSalesBreakdown,
   ServiceItem,
@@ -30,11 +39,30 @@ import type {
   TableReservationRecord,
   TenantLifecycleStatus,
   TransactionRecord,
+  VerifyEmailRequest,
 } from '@org/shared-types';
 
 export class MockApiService {
   private static instance: MockApiService | null = null;
   private readonly stores = new Map<TenantId, TenantDataStore>();
+  private readonly memberAccounts = new Map<string, MemberAccountRecord>();
+  private readonly activeMemberSessions = new Map<
+    string,
+    { sessionId: string; tenantId: TenantId; userId: string; expiresAtEpochMs: number; csrfToken: string }
+  >();
+  private readonly memberResetTokens = new Map<
+    string,
+    { token: string; tenantId: TenantId; email: string; expiresAtEpochMs: number }
+  >();
+  private readonly memberVerifyTokens = new Map<
+    string,
+    { token: string; tenantId: TenantId; email: string; expiresAtEpochMs: number }
+  >();
+  private readonly failedLoginAttempts = new Map<string, { count: number; lockedUntilEpochMs?: number }>();
+  private readonly socialGrantCodes = new Map<
+    string,
+    { code: string; tenantId: TenantId; userId: string; expiresAtEpochMs: number }
+  >();
 
   private constructor() {
     this.reset();
@@ -51,6 +79,109 @@ export class MockApiService {
     this.stores.set('tenant-starehe' as TenantId, JSON.parse(JSON.stringify(STAREHE_SEED_DATA)));
     this.stores.set('tenant-mara' as TenantId, JSON.parse(JSON.stringify(MARA_SEED_DATA)));
     this.stores.set('tenant-swahili-grill' as TenantId, JSON.parse(JSON.stringify(SWAHILI_GRILL_SEED_DATA)));
+
+    this.memberAccounts.clear();
+    this.activeMemberSessions.clear();
+    this.memberResetTokens.clear();
+    this.memberVerifyTokens.clear();
+    this.failedLoginAttempts.clear();
+    this.socialGrantCodes.clear();
+
+    // Seed 1: Amelia Reed in tenant-starehe (Hotel)
+    const ameliaStarehe: MemberAccountRecord = {
+      id: 'mbr_starehe_amelia',
+      tenantId: 'tenant-starehe' as TenantId,
+      email: 'amelia.reed@example.com',
+      phone: '+254700123456',
+      passwordHash: 'Pass123!',
+      firstName: 'Amelia',
+      lastName: 'Reed',
+      tier: 'Gold member',
+      pointsBalance: 3450,
+      emailVerified: true,
+      mfaEnabled: false,
+      marketingConsent: true,
+      createdAt: '2026-01-15T08:00:00Z',
+      failedLoginAttempts: 0,
+    };
+    this.memberAccounts.set('tenant-starehe:amelia.reed@example.com', ameliaStarehe);
+    this.memberAccounts.set('tenant-starehe:+254700123456', ameliaStarehe);
+
+    // Seed 2: Amelia Reed in tenant-mara (Safari Lodge - isolated with DIFFERENT password)
+    const ameliaMara: MemberAccountRecord = {
+      id: 'mbr_mara_amelia',
+      tenantId: 'tenant-mara' as TenantId,
+      email: 'amelia.reed@example.com',
+      phone: '+254711999888',
+      passwordHash: 'MaraSafari99!',
+      firstName: 'Amelia',
+      lastName: 'Reed',
+      tier: 'Club Member',
+      pointsBalance: 1200,
+      emailVerified: true,
+      mfaEnabled: false,
+      marketingConsent: false,
+      createdAt: '2026-02-10T09:00:00Z',
+      failedLoginAttempts: 0,
+    };
+    this.memberAccounts.set('tenant-mara:amelia.reed@example.com', ameliaMara);
+    this.memberAccounts.set('tenant-mara:+254711999888', ameliaMara);
+
+    // Seed 3: Diner John in tenant-swahili-grill (Dining-only tenant with accounts enabled)
+    const johnGrill: MemberAccountRecord = {
+      id: 'mbr_grill_john',
+      tenantId: 'tenant-swahili-grill' as TenantId,
+      email: 'diner.john@example.com',
+      phone: '+254722333444',
+      passwordHash: 'NyamaChoma123!',
+      firstName: 'John',
+      lastName: 'Kamau',
+      tier: 'Table Regular',
+      pointsBalance: 450,
+      emailVerified: true,
+      mfaEnabled: false,
+      marketingConsent: true,
+      createdAt: '2026-03-01T10:00:00Z',
+      failedLoginAttempts: 0,
+    };
+    this.memberAccounts.set('tenant-swahili-grill:diner.john@example.com', johnGrill);
+    this.memberAccounts.set('tenant-swahili-grill:+254722333444', johnGrill);
+
+    // Seed 4: Unverified user in tenant-starehe
+    const unverifiedUser: MemberAccountRecord = {
+      id: 'mbr_starehe_unverified',
+      tenantId: 'tenant-starehe' as TenantId,
+      email: 'unverified@example.com',
+      passwordHash: 'Pass123!',
+      firstName: 'Unverified',
+      lastName: 'Guest',
+      tier: 'Member',
+      pointsBalance: 0,
+      emailVerified: false,
+      mfaEnabled: false,
+      marketingConsent: false,
+      createdAt: '2026-04-01T12:00:00Z',
+      failedLoginAttempts: 0,
+    };
+    this.memberAccounts.set('tenant-starehe:unverified@example.com', unverifiedUser);
+
+    // Seed 5: User with MFA required
+    const mfaUser: MemberAccountRecord = {
+      id: 'mbr_starehe_mfa',
+      tenantId: 'tenant-starehe' as TenantId,
+      email: 'mfa.user@example.com',
+      passwordHash: 'Pass123!',
+      firstName: 'Protected',
+      lastName: 'User',
+      tier: 'Platinum',
+      pointsBalance: 12000,
+      emailVerified: true,
+      mfaEnabled: true,
+      marketingConsent: true,
+      createdAt: '2026-04-10T12:00:00Z',
+      failedLoginAttempts: 0,
+    };
+    this.memberAccounts.set('tenant-starehe:mfa.user@example.com', mfaUser);
   }
 
   private getStore(tenantId: TenantId): TenantDataStore {
@@ -745,6 +876,397 @@ export class MockApiService {
     this.onboardingDrafts.delete(draftId);
 
     return newTenant;
+  }
+
+  // ==========================================
+  // MEMBER AUTHENTICATION & SESSION LIFECYCLE
+  // ==========================================
+
+  private normalizeMemberIdentifier(identifier: string): string {
+    const raw = (identifier || '').trim();
+    if (raw.includes('@')) {
+      return raw.toLowerCase();
+    }
+    const cleaned = raw.replace(/[^\d+]/g, '');
+    if (cleaned.startsWith('0')) {
+      return `+254${cleaned.substring(1)}`;
+    }
+    if (cleaned.startsWith('254')) {
+      return `+${cleaned}`;
+    }
+    return cleaned.startsWith('+') ? cleaned : `+254${cleaned}`;
+  }
+
+  memberLogin(tenantId: TenantId, req: MemberLoginRequest): AuthSessionResponse {
+    if (tenantId === ('tenant-dining-no-accounts' as TenantId)) {
+      const err = new Error('403 ACCOUNTS_DISABLED: Member accounts are disabled for this property.');
+      (err as any).code = 'ACCOUNTS_DISABLED';
+      throw err;
+    }
+
+    const normalized = this.normalizeMemberIdentifier(req.identifier);
+    const key = `${tenantId}:${normalized}`;
+    const attemptRecord = this.failedLoginAttempts.get(key) || { count: 0 };
+
+    if (attemptRecord.lockedUntilEpochMs && attemptRecord.lockedUntilEpochMs > Date.now()) {
+      const remainingSeconds = Math.ceil((attemptRecord.lockedUntilEpochMs - Date.now()) / 1000);
+      const remainingMinutes = Math.ceil(remainingSeconds / 60);
+      const err = new Error(`429 RATE_LIMITED: Too many attempts. Please try again in ${remainingMinutes} minutes.`);
+      (err as any).code = 'RATE_LIMITED';
+      (err as any).retryAfterSeconds = remainingSeconds;
+      throw err;
+    }
+
+    const account = this.memberAccounts.get(key);
+    if (!account || account.passwordHash !== (req.password || '')) {
+      attemptRecord.count += 1;
+      if (attemptRecord.count >= 5) {
+        attemptRecord.lockedUntilEpochMs = Date.now() + 15 * 60 * 1000;
+      }
+      this.failedLoginAttempts.set(key, attemptRecord);
+
+      const err = new Error('401 INVALID_CREDENTIALS: We couldn\'t sign you in with those details.');
+      (err as any).code = 'INVALID_CREDENTIALS';
+      throw err;
+    }
+
+    if (!account.emailVerified) {
+      const err = new Error('403 EMAIL_NOT_VERIFIED: Please verify your email address to continue.');
+      (err as any).code = 'EMAIL_NOT_VERIFIED';
+      throw err;
+    }
+
+    if (account.mfaEnabled) {
+      const err = new Error('403 MFA_REQUIRED: Two-factor verification code required.');
+      (err as any).code = 'MFA_REQUIRED';
+      (err as any).mfaToken = `mfa_${account.id}_${Date.now()}`;
+      throw err;
+    }
+
+    this.failedLoginAttempts.delete(key);
+
+    const sessionId = `s_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    const csrfToken = `csrf_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    const accessToken = `jwt_member_${tenantId}_${account.id}_${Date.now()}`;
+    const sessionExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
+    this.activeMemberSessions.set(sessionId, {
+      sessionId,
+      tenantId,
+      userId: account.id,
+      expiresAtEpochMs: Date.now() + 24 * 60 * 60 * 1000,
+      csrfToken,
+    });
+
+    return {
+      user: {
+        id: account.id,
+        email: account.email,
+        phone: account.phone,
+        displayName: `${account.firstName} ${account.lastName}`,
+        firstName: account.firstName,
+        lastName: account.lastName,
+        roles: ['member'],
+        permissions: ['view:member-portal', 'manage:preferences', 'manage:orders'],
+        tenantId,
+        tier: account.tier,
+        pointsBalance: account.pointsBalance,
+        isEmailVerified: account.emailVerified,
+      },
+      accessToken,
+      sessionExpiresAt,
+      csrfToken,
+    };
+  }
+
+  memberLogout(tenantId: TenantId, sessionId?: string): void {
+    if (sessionId) {
+      this.activeMemberSessions.delete(sessionId);
+    }
+  }
+
+  memberRefresh(tenantId: TenantId, sessionId?: string): AuthSessionResponse {
+    let session = sessionId ? this.activeMemberSessions.get(sessionId) : undefined;
+    if (!session) {
+      for (const s of this.activeMemberSessions.values()) {
+        if (s.tenantId === tenantId) {
+          session = s;
+          break;
+        }
+      }
+    }
+
+    if (!session || session.expiresAtEpochMs < Date.now()) {
+      const err = new Error('401 INVALID_SESSION: Session has expired or is invalid.');
+      (err as any).code = 'INVALID_CREDENTIALS';
+      throw err;
+    }
+
+    if (session.tenantId !== tenantId) {
+      const err = new Error('403 TENANT_MISMATCH: Session belongs to a different property.');
+      (err as any).code = 'TENANT_MISMATCH';
+      throw err;
+    }
+
+    let account: MemberAccountRecord | undefined;
+    for (const acc of this.memberAccounts.values()) {
+      if (acc.id === session.userId && acc.tenantId === tenantId) {
+        account = acc;
+        break;
+      }
+    }
+
+    if (!account) {
+      const err = new Error('401 INVALID_SESSION: User record not found.');
+      (err as any).code = 'INVALID_CREDENTIALS';
+      throw err;
+    }
+
+    const newAccessToken = `jwt_member_${tenantId}_${account.id}_${Date.now()}`;
+    return {
+      user: {
+        id: account.id,
+        email: account.email,
+        phone: account.phone,
+        displayName: `${account.firstName} ${account.lastName}`,
+        firstName: account.firstName,
+        lastName: account.lastName,
+        roles: ['member'],
+        permissions: ['view:member-portal', 'manage:preferences', 'manage:orders'],
+        tenantId,
+        tier: account.tier,
+        pointsBalance: account.pointsBalance,
+        isEmailVerified: account.emailVerified,
+      },
+      accessToken: newAccessToken,
+      sessionExpiresAt: new Date(session.expiresAtEpochMs).toISOString(),
+      csrfToken: session.csrfToken,
+    };
+  }
+
+  getMemberSession(tenantId: TenantId, sessionId?: string): AuthSessionResponse {
+    return this.memberRefresh(tenantId, sessionId);
+  }
+
+  getMemberMe(tenantId: TenantId, sessionId?: string): MemberAuthUser {
+    const session = this.getMemberSession(tenantId, sessionId);
+    return session.user;
+  }
+
+  memberRegister(tenantId: TenantId, req: MemberRegisterRequest): AuthSessionResponse {
+    const emailNorm = req.email.trim().toLowerCase();
+    const phoneNorm = req.phone ? this.normalizeMemberIdentifier(req.phone) : undefined;
+    const existing = this.memberAccounts.get(`${tenantId}:${emailNorm}`);
+
+    if (existing) {
+      const err = new Error('409 CONFLICT: An account with this email already exists.');
+      (err as any).code = 'INVALID_CREDENTIALS';
+      throw err;
+    }
+
+    const newId = `mbr_${tenantId}_${Date.now()}`;
+    const newAccount: MemberAccountRecord = {
+      id: newId,
+      tenantId,
+      email: emailNorm,
+      phone: phoneNorm,
+      passwordHash: req.password || 'Pass123!',
+      firstName: req.firstName.trim(),
+      lastName: req.lastName.trim(),
+      tier: 'Member',
+      pointsBalance: 500,
+      emailVerified: true,
+      mfaEnabled: false,
+      marketingConsent: !!req.marketingConsent,
+      referralCode: req.referralCode?.trim(),
+      createdAt: new Date().toISOString(),
+      failedLoginAttempts: 0,
+    };
+
+    this.memberAccounts.set(`${tenantId}:${emailNorm}`, newAccount);
+    if (phoneNorm) {
+      this.memberAccounts.set(`${tenantId}:${phoneNorm}`, newAccount);
+    }
+
+    return this.memberLogin(tenantId, {
+      identifier: emailNorm,
+      password: req.password || 'Pass123!',
+    });
+  }
+
+  memberForgotPassword(tenantId: TenantId, req: ForgotPasswordRequest): { success: boolean; message: string } {
+    const norm = this.normalizeMemberIdentifier(req.identifier);
+    const account = this.memberAccounts.get(`${tenantId}:${norm}`);
+    if (account) {
+      const resetToken = `rst_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+      this.memberResetTokens.set(resetToken, {
+        token: resetToken,
+        tenantId,
+        email: account.email,
+        expiresAtEpochMs: Date.now() + 60 * 60 * 1000,
+      });
+    }
+
+    return {
+      success: true,
+      message: 'If an account exists, instructions have been sent.',
+    };
+  }
+
+  memberResetPassword(tenantId: TenantId, req: ResetPasswordRequest): { success: boolean; message: string } {
+    const tokenRecord = this.memberResetTokens.get(req.token);
+    if (!tokenRecord || tokenRecord.tenantId !== tenantId || tokenRecord.expiresAtEpochMs < Date.now()) {
+      const err = new Error('400 BAD_REQUEST: Reset token is invalid or has expired.');
+      (err as any).code = 'INVALID_CREDENTIALS';
+      throw err;
+    }
+
+    const account = this.memberAccounts.get(`${tenantId}:${tokenRecord.email}`);
+    if (account) {
+      account.passwordHash = req.newPassword;
+      account.failedLoginAttempts = 0;
+      delete account.lockedUntilEpochMs;
+    }
+
+    this.memberResetTokens.delete(req.token);
+
+    for (const [sId, sess] of this.activeMemberSessions.entries()) {
+      if (sess.tenantId === tenantId && account && sess.userId === account.id) {
+        this.activeMemberSessions.delete(sId);
+      }
+    }
+
+    return {
+      success: true,
+      message: 'Password successfully updated. Please sign in with your new password.',
+    };
+  }
+
+  memberVerifyEmail(tenantId: TenantId, req: VerifyEmailRequest): { success: boolean; message: string } {
+    const tokenRecord = this.memberVerifyTokens.get(req.token);
+    if (!tokenRecord || tokenRecord.tenantId !== tenantId || tokenRecord.expiresAtEpochMs < Date.now()) {
+      const err = new Error('400 BAD_REQUEST: Verification link has expired or is invalid.');
+      (err as any).code = 'INVALID_CREDENTIALS';
+      throw err;
+    }
+
+    const account = this.memberAccounts.get(`${tenantId}:${tokenRecord.email}`);
+    if (account) {
+      account.emailVerified = true;
+    }
+    this.memberVerifyTokens.delete(req.token);
+
+    return {
+      success: true,
+      message: 'Email address successfully verified.',
+    };
+  }
+
+  memberMfaVerify(tenantId: TenantId, req: MfaVerifyRequest): AuthSessionResponse {
+    if (req.code !== '123456') {
+      const err = new Error('401 INVALID_CREDENTIALS: Invalid two-factor verification code.');
+      (err as any).code = 'INVALID_CREDENTIALS';
+      throw err;
+    }
+
+    const user = this.memberAccounts.get(`${tenantId}:mfa.user@example.com`);
+    if (!user) {
+      const err = new Error('401 INVALID_CREDENTIALS: User not found.');
+      (err as any).code = 'INVALID_CREDENTIALS';
+      throw err;
+    }
+
+    const sessionId = `s_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    const csrfToken = `csrf_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    const accessToken = `jwt_member_${tenantId}_${user.id}_${Date.now()}`;
+    const sessionExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
+    this.activeMemberSessions.set(sessionId, {
+      sessionId,
+      tenantId,
+      userId: user.id,
+      expiresAtEpochMs: Date.now() + 24 * 60 * 60 * 1000,
+      csrfToken,
+    });
+
+    return {
+      user: {
+        id: user.id,
+        email: user.email,
+        phone: user.phone,
+        displayName: `${user.firstName} ${user.lastName}`,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        roles: ['member'],
+        permissions: ['view:member-portal', 'manage:preferences', 'manage:orders'],
+        tenantId,
+        tier: user.tier,
+        pointsBalance: user.pointsBalance,
+      },
+      accessToken,
+      sessionExpiresAt,
+      csrfToken,
+    };
+  }
+
+  startSocialAuth(
+    tenantId: TenantId,
+    provider: string,
+    returnUrl = '/',
+    originHost = 'starehe.getstarehe.com'
+  ): { authUrl: string; state: string } {
+    const statePayload = {
+      tenantId,
+      originHost,
+      returnUrl,
+      nonce: Math.random().toString(36).substring(2),
+      expiresAtEpochMs: Date.now() + 5 * 60 * 1000,
+    };
+    const state = typeof Buffer !== 'undefined'
+      ? Buffer.from(JSON.stringify(statePayload)).toString('base64')
+      : btoa(unescape(encodeURIComponent(JSON.stringify(statePayload))));
+    const authUrl = `https://auth.getstarehe.com/auth/providers/${provider}/start?state=${encodeURIComponent(state)}`;
+    return { authUrl, state };
+  }
+
+  handleSocialCallback(code: string, state: string): { redirectUrl: string; grantCode: string; tenantId: string } {
+    try {
+      const decodedState = typeof Buffer !== 'undefined'
+        ? Buffer.from(state, 'base64').toString('utf8')
+        : decodeURIComponent(escape(atob(state)));
+      const parsed = JSON.parse(decodedState);
+      if (parsed.expiresAtEpochMs < Date.now()) {
+        throw new Error('State expired');
+      }
+
+      const grantCode = `grant_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+      this.socialGrantCodes.set(grantCode, {
+        code: grantCode,
+        tenantId: parsed.tenantId,
+        userId: 'mbr_starehe_amelia',
+        expiresAtEpochMs: Date.now() + 2 * 60 * 1000,
+      });
+
+      const redirectUrl = `https://${parsed.originHost}/auth/callback?code=${grantCode}&returnUrl=${encodeURIComponent(parsed.returnUrl || '/')}`;
+      return { redirectUrl, grantCode, tenantId: parsed.tenantId };
+    } catch {
+      throw new Error('400 PROVIDER_ERROR: Invalid or expired social authentication state.');
+    }
+  }
+
+  exchangeSocialGrant(tenantId: TenantId, grantCode: string): AuthSessionResponse {
+    const grant = this.socialGrantCodes.get(grantCode);
+    if (!grant || grant.tenantId !== tenantId || grant.expiresAtEpochMs < Date.now()) {
+      const err = new Error('400 PROVIDER_ERROR: Single-use grant code is invalid or expired.');
+      (err as any).code = 'PROVIDER_ERROR';
+      throw err;
+    }
+    this.socialGrantCodes.delete(grantCode);
+
+    return this.memberLogin(tenantId, {
+      identifier: 'amelia.reed@example.com',
+      password: 'Pass123!',
+    });
   }
 }
 

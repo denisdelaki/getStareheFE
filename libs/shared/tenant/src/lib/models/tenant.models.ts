@@ -7,6 +7,8 @@ export function toTenantId(id: string): TenantId {
 export interface TenantBranding {
   wordmarkText: string;
   logoUrl?: string;
+  authImageUrl?: string;
+  heroImageUrl?: string;
   programName: string;
   secondaryHeaderLabel?: string;
   colorTokens: Record<string, string>;

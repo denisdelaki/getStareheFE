@@ -20,6 +20,9 @@
       "path": "../../libs/member/data-access"
     },
     {
+      "path": "../../libs/member/feature-auth"
+    },
+    {
       "path": "../../libs/member/feature-support"
     },
     {

@@ -46,6 +46,7 @@ export class PublicLayout {
   readonly currentYear = new Date().getFullYear();
   readonly mobileMenuOpen = signal(false);
   readonly memberPortalUrl = environment.memberPortalUrl;
+  readonly memberLoginUrl = `${environment.memberPortalUrl}/login`;
 
   readonly navItems = computed<readonly NavItem[]>(() => {
     const items: NavItem[] = [
