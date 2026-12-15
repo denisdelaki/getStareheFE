@@ -88,6 +88,32 @@ WHERE tenant_id = :hostTenantId
   `gs://getstarehe-assets/{tenantId}/{category}/{fileName}`
 * The client cannot overwrite, read, or list objects outside its `{tenantId}` prefix.
 
+Service photos are an exception to the signed-upload flow: service creation accepts up to five
+JPEG or PNG data URLs, each at most 10 MiB, in `images`. They are stored with the service in the
+backend database, not in browser storage. The Base64 payloads are never embedded in public responses.
+Staff with `services:read` may retrieve them through
+`GET /api/v1/admin/services/{id}/images`; the backend scopes the lookup to the authenticated
+staff tenant and returns `Cache-Control: private, no-store`. Cross-tenant IDs return 404.
+
+Apply the backend catalog migration before enabling uploads. Configure HTTPS, database encryption
+at rest and backups, and proxy request-size limits appropriate for five base64-encoded 10 MiB
+images. Base64 is an encoding, not encryption.
+
+Published experience lists and details expose an ordered `images` array of URLs and `imageUrl`
+as its first entry. `GET /api/v1/public/experiences/{id}/images/{index}?tenantId=...` returns
+one JPEG or PNG, never a draft or a different tenant's image. Legacy image URLs remain supported.
+The `experiences` capability gates the gallery, bookings and reviews.
+
+Members request a future `startsAt` for a published `experienceId` via
+`POST /api/v1/member/experience-bookings`. GET returns only the member's visits.
+Staff with `bookings:read` see open visits at `GET /api/v1/admin/experience-bookings`.
+With `bookings:write`, staff can PATCH `/{bookingId}/status` under that route to confirm,
+cancel an open visit or mark a confirmed visit completed after service. Completion cannot
+precede the scheduled start. Only the owner can PUT a 1–5 rating and a nonblank comment
+(up to 1,500 characters) to `/api/v1/member/experience-bookings/{bookingId}/review`
+after completion. Edits replace the same review. Public `GET /api/v1/public/experiences/{id}/reviews`
+returns paginated ratings, comments, review dates, count and average, not member or booking data.
+
 ---
 
 ## 7. Edge & SSR Cache Invalidation

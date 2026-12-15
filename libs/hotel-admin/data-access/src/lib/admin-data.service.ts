@@ -4,6 +4,7 @@ import {
   OpenAPI,
   apiRequest,
   type AdminRoomType,
+  type AdminServiceListItem,
   type RoomStatusEnum,
 } from '@org/shared-api-client';
 import { AuthService } from '@org/shared-auth';
@@ -641,30 +642,44 @@ export class AdminDataService {
   }
 
   // Mutations backed by API endpoints
-  createService(item: Omit<ServiceItem, 'id' | 'tenantId'>): ServiceItem {
-    const created: ServiceItem = {
-      id: `srv-${Date.now()}`,
-      tenantId: this.tenantId(),
-      ...item,
-    };
-    this._services.update((prev) => [created, ...prev]);
+  async createService(
+    item: Omit<ServiceItem, 'id' | 'tenantId'>,
+    images: string[] = [],
+  ): Promise<ServiceItem> {
+    const tenantId = this.tenantId();
     const uniqueSlug = `${slugifyName(item.name)}-${Date.now().toString(36)}`;
-    ApiService.apiV1AdminServicesCreate({
-      name: item.name,
-      slug: uniqueSlug,
-      category: item.category || 'Experiences',
-      duration: item.duration || '',
-      priceKes: Math.round(item.price || 0),
-      basePriceMinor: Math.round((item.price || 0) * 100),
-      currency: 'KES',
-      description: item.description || '',
-      imageUrl: item.imageUrl || '',
-      status: item.status === 'published' ? 'published' : 'draft',
-      isPublished: item.status === 'published',
-    })
-      .then(() => this.refreshAll())
-      .catch(() => {});
+    const response = await apiRequest<AdminServiceListItem>(OpenAPI, {
+      method: 'POST',
+      url: '/api/v1/admin/services',
+      mediaType: 'application/json',
+      body: {
+        name: item.name,
+        slug: uniqueSlug,
+        category: item.category || 'Experiences',
+        duration: item.duration || '',
+        priceKes: Math.round(item.price || 0),
+        basePriceMinor: Math.round((item.price || 0) * 100),
+        currency: 'KES',
+        description: item.description || '',
+        imageUrl: item.imageUrl || '',
+        status: item.status === 'published' ? 'published' : 'draft',
+        isPublished: item.status === 'published',
+        images,
+      },
+    });
+    const created: ServiceItem = { ...item, id: response.id, tenantId };
+    if (this.tenantId() === tenantId) {
+      this._services.update((prev) => [created, ...prev]);
+    }
     return created;
+  }
+
+  getServiceImages(id: string): Promise<{ images: string[] }> {
+    return apiRequest<{ images: string[] }>(OpenAPI, {
+      method: 'GET',
+      url: '/api/v1/admin/services/{id}/images',
+      path: { id },
+    });
   }
 
   publishService(id: string): ServiceItem {
@@ -695,13 +710,9 @@ export class AdminDataService {
     );
   }
 
-  updateRoomStatus(roomNumber: string, status: RoomInventoryItem['status']): void {
-    this._rooms.update((rooms) =>
-      rooms.map((r) => (r.roomNumber === roomNumber ? { ...r, status } : r))
-    );
-    ApiService.apiV1AdminRoomsStatusPartialUpdate(roomNumber, { status: status.toLowerCase() as any })
-      .then(() => this.refreshAll())
-      .catch(() => {});
+  async updateRoomStatus(roomNumber: string, status: RoomInventoryItem['status']): Promise<void> {
+    await ApiService.apiV1AdminRoomsStatusPartialUpdate(roomNumber, { status: status.toLowerCase() as any });
+    await this.loadFromApi();
   }
 
   createRoom(item: RoomInventoryItem & { roomTypeId?: string; notes?: string }): void {
@@ -830,21 +841,14 @@ export class AdminDataService {
 
   checkInBooking(id: string): void {
     const bkg = this._bookings().find((b) => b.id === id);
-    this._bookings.update((bookings) =>
-      bookings.map((b) => (b.id === id ? { ...b, status: 'checked_in' } : b))
-    );
     ApiService.apiV1AdminBookingsCheckInCreate(id, { roomId: bkg?.roomNumber || '' })
       .then(() => this.refreshAll())
       .catch(() => {});
   }
 
-  updateKitchenOrderStatus(id: string, status: KitchenOrderRecord['status']): void {
-    this._kitchenOrders.update((orders) =>
-      orders.map((o) => (o.id === id ? { ...o, status } : o))
-    );
-    ApiService.apiV1AdminKitchenOrdersStatusPartialUpdate(id, { status: status as any })
-      .then(() => this.refreshAll())
-      .catch(() => {});
+  async updateKitchenOrderStatus(id: string, status: KitchenOrderRecord['status']): Promise<void> {
+    await ApiService.apiV1AdminKitchenOrdersStatusPartialUpdate(id, { status: status as any });
+    await this.loadFromApi();
   }
 
   createKitchenOrder(order: KitchenOrderRecord): KitchenOrderRecord {
@@ -854,9 +858,6 @@ export class AdminDataService {
   }
 
   updateTableStatus(tableId: string, status: TableRecord['status']): void {
-    this._tables.update((tables) =>
-      tables.map((t) => (t.id === tableId ? { ...t, status } : t))
-    );
     ApiService.apiV1AdminTablesStatusPartialUpdate(tableId, { status: status.toLowerCase() as any })
       .then(() => this.refreshAll())
       .catch(() => {});

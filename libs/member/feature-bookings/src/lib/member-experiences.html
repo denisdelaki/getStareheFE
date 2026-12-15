@@ -1,0 +1,80 @@
+<div class="max-w-3xl space-y-6 text-sm">
+  <h1 class="font-serif text-3xl">Experiences & reviews</h1>
+  <section class="rounded-2xl bg-white border border-stone-200 p-6 space-y-4">
+    <h2 class="font-serif text-xl">Request a booking</h2>
+    @if (loadingServices()) {
+      <p role="status">Loading experiences...</p>
+    } @else if (catalogError()) {
+      <p role="alert">{{ catalogError() }} <button class="underline" (click)="loadServices()">Retry</button></p>
+    } @else if (services().length) {
+      <form class="space-y-4" (ngSubmit)="request()">
+        <label class="block">Experience
+          <select required name="service" [(ngModel)]="experienceId" class="block border p-3 rounded-xl w-full mt-1">
+            <option value="">Select an experience</option>
+            @for (service of services(); track service.id) {
+              <option [value]="service.id">{{ service.title }} · {{ service.duration }} · {{ service.priceDisplay }}</option>
+            }
+          </select>
+        </label>
+        <label class="block">Preferred date and time ({{ zone }})
+          <input required name="startsAt" type="datetime-local" [(ngModel)]="preferred"
+            class="block border p-3 rounded-xl w-full mt-1" />
+        </label>
+        <button type="submit" class="bg-stone-900 text-white rounded-xl px-5 py-3 disabled:opacity-50"
+          [disabled]="saving() || loading()">Request booking</button>
+        @if (requestError()) { <p role="alert" class="text-red-800">{{ requestError() }}</p> }
+        @if (requestSuccess()) { <p role="status">Booking requested. Awaiting confirmation from the property.</p> }
+      </form>
+    } @else {
+      <p>No experiences are currently available.</p>
+    }
+  </section>
+  <div class="flex justify-between items-center">
+    <h2 class="font-serif text-2xl">My visits</h2>
+    <button class="underline" [disabled]="loading() || saving()" (click)="loadVisits()">Refresh</button>
+  </div>
+  <p>Reviews unlock when staff mark your visit completed.</p>
+  @for (visit of visits(); track visit.id) {
+    <article class="rounded-2xl bg-white border border-stone-200 p-6 space-y-3">
+      <div class="flex justify-between gap-3">
+        <h3 class="font-serif text-xl">{{ visit.title }}</h3>
+        <span class="text-stone-600">{{ visit.status | titlecase }}</span>
+      </div>
+      <p>{{ visit.startsAt | date:'medium' }} ({{ zone }})</p>
+      @if (visit.rating) {
+        <p class="break-words whitespace-pre-line">Your review · {{ visit.rating }}/5 · {{ visit.comment }}</p>
+      }
+      @if (reviewed() === visit.id) { <p role="status">Your review is now public.</p> }
+      @if (visit.canReview && visit.status === 'completed') {
+        @if (editing() === visit.id) {
+          <form (ngSubmit)="submitReview(visit)" class="space-y-4">
+            <fieldset class="flex gap-4">
+              <legend class="mb-2">Rating out of 5</legend>
+              @for (score of [1, 2, 3, 4, 5]; track score) {
+                <label><input type="radio" name="rating" [value]="score" [(ngModel)]="rating" /> {{ score }}</label>
+              }
+            </fieldset>
+            <label class="block">Public review (up to 1,500 characters)
+              <textarea name="comment" required maxlength="1500" rows="4" [(ngModel)]="comment"
+                class="block w-full border rounded-xl mt-1 p-3"></textarea>
+            </label>
+            <p class="text-stone-600">Your rating and comments will appear publicly without your name.</p>
+            @if (reviewError()) { <p role="alert" class="text-red-800">{{ reviewError() }}</p> }
+            <button type="submit" [disabled]="saving() || loading()" class="bg-stone-900 text-white rounded-xl px-5 py-3">Publish review</button>
+            <button type="button" class="ml-4 underline" [disabled]="saving()" (click)="editing.set(null)">Cancel</button>
+          </form>
+        } @else {
+          <button class="underline" [disabled]="saving() || loading()" (click)="edit(visit)">{{ visit.rating ? 'Edit review' : 'Leave a review' }}</button>
+        }
+      }
+    </article>
+  } @empty {
+    @if (!loading() && !historyError()) { <p>No bookings yet.</p> }
+  }
+  @if (historyError()) { <p role="alert" class="text-red-800">{{ historyError() }}</p> }
+  @if (loading()) {
+    <p role="status">Loading bookings...</p>
+  } @else if (next(); as cursor) {
+    <button class="underline" [disabled]="saving()" (click)="loadVisits(cursor)">Show more bookings</button>
+  }
+</div>

@@ -9,6 +9,7 @@ import {
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 import { validateReturnUrl } from '../models/return-url.validator';
+import { reportPermissionDenied } from '@org/shared-api-client';
 
 export const authTokenInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
@@ -55,6 +56,9 @@ export const authTokenInterceptor: HttpInterceptorFn = (req, next) => {
   return next(modifiedReq).pipe(
     catchError((err: unknown) => {
       if (err instanceof HttpErrorResponse) {
+        if (!['GET', 'HEAD'].includes(req.method.toUpperCase())) {
+          reportPermissionDenied(err.status, err.error);
+        }
         const currentUrl = router?.url || '/';
         const loginRoute = withTenantPrefix('/login', currentUrl);
 

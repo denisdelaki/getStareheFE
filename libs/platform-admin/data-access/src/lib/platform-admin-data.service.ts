@@ -202,24 +202,12 @@ export class PlatformAdminDataService {
     this.loadFromApi().catch(() => {});
   }
 
-  updateTenantStatus(tenantId: string, nextStatus: TenantLifecycleStatus, reason: string): void {
-    const prev = this._tenants().find((t) => t.id === tenantId);
-    this._tenants.update((tenants) =>
-      tenants.map((t) => (t.id === tenantId ? { ...t, status: nextStatus } : t))
-    );
-    ApiService.apiV1PlatformTenantsStatusPartialUpdate(tenantId, {
+  async updateTenantStatus(tenantId: string, nextStatus: TenantLifecycleStatus, reason: string): Promise<void> {
+    await ApiService.apiV1PlatformTenantsStatusPartialUpdate(tenantId, {
       status: nextStatus as any,
       reason,
-    } as any)
-      .then(() => this.refresh())
-      .catch(() => {});
-    this.platformAuth.logAuditEvent({
-      action: `tenant:status:${nextStatus}`,
-      targetTenantId: tenantId,
-      reason,
-      before: { status: prev?.status },
-      after: { status: nextStatus },
-    });
+    } as any);
+    await this.loadFromApi();
   }
 
   updateTenantPlan(tenantId: string, nextPlan: 'Starter' | 'Growth' | 'Luxury', reason: string): void {
@@ -236,18 +224,26 @@ export class PlatformAdminDataService {
     });
   }
 
-  updateTenantFeatures(tenantId: string, features: string[], reason: string): void {
-    const prev = this._tenants().find((t) => t.id === tenantId);
-    this._tenants.update((tenants) =>
-      tenants.map((t) => (t.id === tenantId ? { ...t, features } : t))
-    );
-    this.platformAuth.logAuditEvent({
-      action: 'tenant:features:update',
-      targetTenantId: tenantId,
-      reason,
-      before: { features: prev?.features },
-      after: { features },
+  async updateTenantFeatures(
+    tenantId: string,
+    features: string[],
+    reason: string,
+    expectedCapabilities: string[],
+  ): Promise<void> {
+    const result = await apiRequest<{ capabilities: string[] }>(OpenAPI, {
+      method: 'PATCH',
+      url: '/api/v1/platform/tenants/{tenantId}/capabilities',
+      path: { tenantId },
+      mediaType: 'application/json',
+      body: { capabilities: features, expectedCapabilities, reason },
     });
+    this._tenants.update((tenants) =>
+      tenants.map((t) => t.id === tenantId ? {
+        ...t,
+        features: result.capabilities,
+        featuresDisplay: result.capabilities.join(', '),
+      } : t)
+    );
   }
 
   checkSubdomain(subdomain: string): { available: boolean; reason?: string } {

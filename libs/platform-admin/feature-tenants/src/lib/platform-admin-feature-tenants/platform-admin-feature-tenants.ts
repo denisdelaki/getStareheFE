@@ -2,7 +2,12 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { PlatformAdminDataService } from '@org/platform-admin-data-access';
+import {
+  getCapabilityError,
+  PlatformAdminDataService,
+  TENANT_CAPABILITIES,
+} from '@org/platform-admin-data-access';
+import { ApiError } from '@org/shared-api-client';
 import {
   AuditActionRequest,
   PlatformAuditModalComponent,
@@ -79,6 +84,8 @@ export class PlatformAdminFeatureTenants {
   readonly auditModalAction = signal<string>('');
   readonly auditModalIsDangerous = signal<boolean>(false);
   readonly auditModalRequiresStepUp = signal<boolean>(false);
+  readonly auditModalSaving = signal(false);
+  readonly auditModalError = signal('');
   readonly selectedTenantForAction = signal<PlatformTenantRecord | null>(null);
 
   // Plan modal state
@@ -94,6 +101,9 @@ export class PlatformAdminFeatureTenants {
   readonly featuresModalOpen = signal<boolean>(false);
   readonly selectedFeatures = signal<string[]>([]);
   readonly featureReason = signal<string>('');
+  readonly capabilities = TENANT_CAPABILITIES;
+  readonly featureSaving = signal(false);
+  readonly featureError = signal('');
 
   readonly openMenuTenantId = signal<string | null>(null);
 
@@ -125,6 +135,7 @@ export class PlatformAdminFeatureTenants {
 
   // Audit action triggers
   promptSuspend(tenant: PlatformTenantRecord) {
+    this.auditModalError.set('');
     this.closeMenus();
     this.selectedTenantForAction.set(tenant);
     this.auditModalTitle.set(`Suspend Tenant: ${tenant.name}`);
@@ -138,6 +149,7 @@ export class PlatformAdminFeatureTenants {
   }
 
   promptReactivate(tenant: PlatformTenantRecord) {
+    this.auditModalError.set('');
     this.closeMenus();
     this.selectedTenantForAction.set(tenant);
     this.auditModalTitle.set(`Reactivate Tenant: ${tenant.name}`);
@@ -150,25 +162,34 @@ export class PlatformAdminFeatureTenants {
     this.auditModalOpen.set(true);
   }
 
-  handleAuditSubmit(req: AuditActionRequest) {
+  async handleAuditSubmit(req: AuditActionRequest) {
     const tenant = this.selectedTenantForAction();
-    if (!tenant) return;
+    if (!tenant || this.auditModalSaving()) return;
 
-    if (this.auditModalAction() === 'suspend') {
-      if (req.stepUpPassword) {
-        const ok = this.authService.verifyStepUp(req.stepUpPassword);
-        if (!ok) {
-          alert('Invalid operator password for step-up authentication.');
-          return;
+    this.auditModalError.set('');
+    this.auditModalSaving.set(true);
+    try {
+      if (this.auditModalAction() === 'suspend') {
+        if (req.stepUpPassword) {
+          const ok = this.authService.verifyStepUp(req.stepUpPassword);
+          if (!ok) {
+            alert('Invalid operator password for step-up authentication.');
+            return;
+          }
         }
+        await this.dataService.updateTenantStatus(tenant.id, 'suspended', req.reason);
+      } else if (this.auditModalAction() === 'reactivate') {
+        await this.dataService.updateTenantStatus(tenant.id, 'active', req.reason);
       }
-      this.dataService.updateTenantStatus(tenant.id, 'suspended', req.reason);
-    } else if (this.auditModalAction() === 'reactivate') {
-      this.dataService.updateTenantStatus(tenant.id, 'active', req.reason);
-    }
 
-    this.auditModalOpen.set(false);
-    this.selectedTenantForAction.set(null);
+      this.auditModalOpen.set(false);
+      this.selectedTenantForAction.set(null);
+    } catch (error) {
+      const body: unknown = error instanceof ApiError ? error.body : null;
+      this.auditModalError.set(getCapabilityError(body) || 'Could not update tenant status. Please try again.');
+    } finally {
+      this.auditModalSaving.set(false);
+    }
   }
 
   openChangePlan(tenant: PlatformTenantRecord) {
@@ -193,6 +214,7 @@ export class PlatformAdminFeatureTenants {
     this.selectedTenantForAction.set(tenant);
     this.selectedFeatures.set([...tenant.features]);
     this.featureReason.set('');
+    this.featureError.set('');
     this.featuresModalOpen.set(true);
   }
 
@@ -205,13 +227,24 @@ export class PlatformAdminFeatureTenants {
     }
   }
 
-  saveFeaturesChange() {
+  async saveFeaturesChange() {
     const tenant = this.selectedTenantForAction();
-    if (!tenant || !this.featureReason().trim()) return;
-
-    this.dataService.updateTenantFeatures(tenant.id, this.selectedFeatures(), this.featureReason().trim());
-    this.featuresModalOpen.set(false);
-    this.selectedTenantForAction.set(null);
+    if (!tenant || this.featureReason().trim().length < 5 || this.featureSaving()) return;
+    this.featureSaving.set(true);
+    this.featureError.set('');
+    try {
+      await this.dataService.updateTenantFeatures(
+        tenant.id, this.selectedFeatures(), this.featureReason().trim(), tenant.features,
+      );
+      this.featuresModalOpen.set(false);
+      this.selectedTenantForAction.set(null);
+    } catch (error) {
+      const body: unknown = error instanceof ApiError ? error.body : null;
+      const message = getCapabilityError(body);
+      this.featureError.set(message || 'Could not save capabilities. Please try again.');
+    } finally {
+      this.featureSaving.set(false);
+    }
   }
 
   getTenantPublicUrl(tenant: PlatformTenantRecord): string {

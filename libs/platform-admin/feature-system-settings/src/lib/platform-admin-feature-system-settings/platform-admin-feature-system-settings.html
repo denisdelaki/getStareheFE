@@ -1,158 +1,55 @@
 <div class="space-y-8 max-w-6xl mx-auto">
-  <!-- Header -->
-  <header class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-    <div>
-      <h1 class="font-serif text-3xl md:text-4xl text-[#1C1C1E] tracking-tight">
-        Feature controls & capability matrix.
-      </h1>
-      <p class="text-xs text-[#737373] mt-2">
-        Cross-tenant capability gates · Real-time feature toggling · Audit trail enforcement
-      </p>
-    </div>
+  <header>
+    <h1 class="font-serif text-3xl md:text-4xl text-[#1C1C1E] tracking-tight">
+      Feature controls & capability matrix.
+    </h1>
+    <p class="text-xs text-[#737373] mt-2">Cross-tenant capability gates · Audit trail enforcement</p>
   </header>
 
-  <!-- Filter & Search Bar -->
-  <section class="bg-white rounded-2xl border border-[#E8E5DF] p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-    <div class="relative flex-1">
-      <input
-        type="text"
-        [(ngModel)]="searchQuery"
-        placeholder="Filter by property or domain..."
-        class="w-full text-xs px-3.5 py-2 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] text-[#1C1C1E] focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
-      />
-    </div>
-
-    <div class="flex items-center gap-2">
-      <select
-        [(ngModel)]="filterType"
-        class="text-xs px-3 py-2 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] text-[#1C1C1E] focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
-      >
-        <option value="all">All property types</option>
-        <option value="lodging">Hotels & Lodges only</option>
-        <option value="dining-only">Dining only (Restaurants & Bars)</option>
-      </select>
-    </div>
+  <section class="bg-white rounded-2xl border border-[#E8E5DF] p-4 flex flex-col sm:flex-row gap-3">
+    <input type="text" [(ngModel)]="searchQuery" placeholder="Filter by property or domain..."
+      class="flex-1 text-xs px-3.5 py-2 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5]" />
+    <select [(ngModel)]="filterType" class="text-xs px-3 py-2 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5]">
+      <option value="all">All property types</option>
+      <option value="lodging">Hotels & Lodges only</option>
+      <option value="dining-only">Dining only (Restaurants & Bars)</option>
+    </select>
   </section>
 
-  <!-- Feature Matrix Table -->
-  <section class="bg-white rounded-2xl border border-[#E8E5DF] shadow-[0_1px_3px_rgba(0,0,0,0.02)] overflow-hidden">
+  <section class="bg-white rounded-2xl border border-[#E8E5DF] overflow-hidden">
     <div class="overflow-x-auto">
       <table class="w-full text-left border-collapse">
         <thead>
-          <tr class="border-b border-[#E8E5DF] text-[11px] font-semibold tracking-[0.1em] text-[#737373] uppercase bg-[#FAF8F5]/60">
-            <th class="py-3.5 px-6 font-semibold">PROPERTY</th>
-            <th class="py-3.5 px-4 font-semibold text-center">BOOKINGS</th>
-            <th class="py-3.5 px-4 font-semibold text-center">DINING / POS</th>
-            <th class="py-3.5 px-4 font-semibold text-center">GUEST CRM</th>
-            <th class="py-3.5 px-4 font-semibold text-center">AI CONCIERGE</th>
-            <th class="py-3.5 px-4 font-semibold text-center">INVENTORY</th>
+          <tr class="border-b border-[#E8E5DF] text-[11px] font-semibold text-[#737373] uppercase bg-[#FAF8F5]/60">
+            <th scope="col" class="py-3.5 px-6">Property</th>
+            @for (capability of capabilities; track capability.id) {
+              <th scope="col" class="py-3.5 px-4 text-center whitespace-nowrap">{{ capability.label }}</th>
+            }
           </tr>
         </thead>
-        <tbody class="divide-y divide-[#F0EFEB] text-xs text-[#1C1C1E]">
+        <tbody class="divide-y divide-[#F0EFEB] text-xs">
           @for (tenant of filteredTenants(); track tenant.id) {
-            <tr class="hover:bg-[#FAF8F5]/50 transition-colors">
-              <td class="py-4 px-6">
-                <div class="flex items-center gap-2">
-                  <span class="font-medium text-[#1C1C1E]">{{ tenant.name }}</span>
-                  @if (tenant.isDiningOnly) {
-                    <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#F5F4F0] text-[#737373] border border-[#E8E5DF] uppercase tracking-wide">
-                      Dining only
-                    </span>
-                  }
-                </div>
+            <tr>
+              <th scope="row" class="py-4 px-6 font-medium whitespace-nowrap">
+                {{ tenant.name }}
                 <div class="text-[11px] text-[#737373] mt-0.5">{{ tenant.subdomain }}</div>
-              </td>
-
-              <!-- BOOKINGS TOGGLE -->
-              <td class="py-4 px-4 text-center">
-                @if (tenant.isDiningOnly) {
-                  <span class="text-[11px] text-[#A3A3A3] italic" title="Not available for dining-only properties">
-                    N/A
-                  </span>
-                } @else {
-                  <button
-                    type="button"
-                    (click)="requestToggleFeature(tenant, 'Bookings')"
-                    class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
-                    [class.bg-emerald-100]="hasFeature(tenant, 'Bookings')"
-                    [class.text-emerald-800]="hasFeature(tenant, 'Bookings')"
-                    [class.bg-[#FAF8F5]]="!hasFeature(tenant, 'Bookings')"
-                    [class.text-[#737373]]="!hasFeature(tenant, 'Bookings')"
-                    [class.border]="true"
-                    [class.border-[#E8E5DF]]="true"
-                  >
-                    {{ hasFeature(tenant, 'Bookings') ? 'Enabled' : 'Disabled' }}
-                  </button>
-                }
-              </td>
-
-              <!-- DINING TOGGLE -->
-              <td class="py-4 px-4 text-center">
-                <button
-                  type="button"
-                  (click)="requestToggleFeature(tenant, 'Dining')"
-                  class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
-                  [class.bg-emerald-100]="hasFeature(tenant, 'Dining')"
-                  [class.text-emerald-800]="hasFeature(tenant, 'Dining')"
-                  [class.bg-[#FAF8F5]]="!hasFeature(tenant, 'Dining')"
-                  [class.text-[#737373]]="!hasFeature(tenant, 'Dining')"
-                  [class.border]="true"
-                  [class.border-[#E8E5DF]]="true"
-                >
-                  {{ hasFeature(tenant, 'Dining') ? 'Enabled' : 'Disabled' }}
-                </button>
-              </td>
-
-              <!-- CRM TOGGLE -->
-              <td class="py-4 px-4 text-center">
-                <button
-                  type="button"
-                  (click)="requestToggleFeature(tenant, 'CRM')"
-                  class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
-                  [class.bg-emerald-100]="hasFeature(tenant, 'CRM')"
-                  [class.text-emerald-800]="hasFeature(tenant, 'CRM')"
-                  [class.bg-[#FAF8F5]]="!hasFeature(tenant, 'CRM')"
-                  [class.text-[#737373]]="!hasFeature(tenant, 'CRM')"
-                  [class.border]="true"
-                  [class.border-[#E8E5DF]]="true"
-                >
-                  {{ hasFeature(tenant, 'CRM') ? 'Enabled' : 'Disabled' }}
-                </button>
-              </td>
-
-              <!-- AI TOGGLE -->
-              <td class="py-4 px-4 text-center">
-                <button
-                  type="button"
-                  (click)="requestToggleFeature(tenant, 'AI')"
-                  class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
-                  [class.bg-emerald-100]="hasFeature(tenant, 'AI')"
-                  [class.text-emerald-800]="hasFeature(tenant, 'AI')"
-                  [class.bg-[#FAF8F5]]="!hasFeature(tenant, 'AI')"
-                  [class.text-[#737373]]="!hasFeature(tenant, 'AI')"
-                  [class.border]="true"
-                  [class.border-[#E8E5DF]]="true"
-                >
-                  {{ hasFeature(tenant, 'AI') ? 'Enabled' : 'Disabled' }}
-                </button>
-              </td>
-
-              <!-- INVENTORY TOGGLE -->
-              <td class="py-4 px-4 text-center">
-                <button
-                  type="button"
-                  (click)="requestToggleFeature(tenant, 'Inventory')"
-                  class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
-                  [class.bg-emerald-100]="hasFeature(tenant, 'Inventory')"
-                  [class.text-emerald-800]="hasFeature(tenant, 'Inventory')"
-                  [class.bg-[#FAF8F5]]="!hasFeature(tenant, 'Inventory')"
-                  [class.text-[#737373]]="!hasFeature(tenant, 'Inventory')"
-                  [class.border]="true"
-                  [class.border-[#E8E5DF]]="true"
-                >
-                  {{ hasFeature(tenant, 'Inventory') ? 'Enabled' : 'Disabled' }}
-                </button>
-              </td>
+              </th>
+              @for (capability of capabilities; track capability.id) {
+                <td class="py-4 px-4 text-center">
+                  @if (tenant.isDiningOnly && capability.id === 'lodging') {
+                    <span class="text-[#A3A3A3]" title="Not available for dining-only properties">N/A</span>
+                  } @else {
+                    <button type="button" (click)="requestToggleFeature(tenant, capability.id)"
+                      [attr.aria-label]="capability.label + ' for ' + tenant.name"
+                      [attr.aria-pressed]="hasFeature(tenant, capability.id)"
+                      class="px-2.5 py-1 rounded-lg border border-[#E8E5DF]"
+                      [class.bg-emerald-100]="hasFeature(tenant, capability.id)"
+                      [class.text-emerald-800]="hasFeature(tenant, capability.id)">
+                      {{ hasFeature(tenant, capability.id) ? 'Enabled' : 'Disabled' }}
+                    </button>
+                  }
+                </td>
+              }
             </tr>
           }
         </tbody>
@@ -161,11 +58,12 @@
   </section>
 </div>
 
-<!-- Audit Modal for Feature Toggle -->
 <lib-platform-audit-modal
   [isOpen]="auditModalOpen()"
   [title]="'Audit: Feature Capability Toggle'"
   [description]="modalDescription()"
+  [isSubmitting]="featureSaving()"
+  [errorMessage]="featureError()"
   confirmLabel="Apply Capability Change"
   (cancel)="auditModalOpen.set(false)"
   (submitAction)="handleAuditSubmit($event)"

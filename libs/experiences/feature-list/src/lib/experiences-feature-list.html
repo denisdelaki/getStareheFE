@@ -14,7 +14,7 @@
 
       <!-- Category Filter Pills -->
       <div class="flex items-center gap-2 overflow-x-auto pt-6 pb-2 scrollbar-none">
-        @for (category of categories; track category) {
+        @for (category of categories(); track category) {
           <button
             type="button"
             (click)="selectCategory(category)"
@@ -36,15 +36,20 @@
         <div class="group bg-surface rounded-3xl overflow-hidden border border-border hover:shadow-card transition-all duration-300 flex flex-col justify-between">
           <div>
             <!-- Image with Tag Pill -->
-            <div class="relative aspect-[16/10] overflow-hidden bg-stone-100">
-              <img
+            <div class="relative aspect-[16/10] overflow-hidden bg-stone-100 grid place-items-center">
+              <span class="text-muted">{{ item.category || item.title }}</span>
+              @if (item.imageUrl) {
+              <img #cover loading="lazy" (error)="cover.hidden = true"
                 [src]="item.imageUrl"
                 [alt]="item.imageAlt"
-                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               />
+              }
+              @if (item.tag) {
               <span class="absolute top-4 left-4 px-3 py-1 rounded-full bg-black/60 text-white text-[10px] uppercase tracking-wider font-semibold backdrop-blur-sm">
                 {{ item.tag }}
               </span>
+              }
             </div>
 
             <!-- Card Body -->
@@ -67,7 +72,7 @@
               {{ item.priceDisplay }}
             </span>
             <a
-              [routerLink]="['/experiences', item.slug]"
+              [routerLink]="[tenant.route('/experiences'), item.slug]"
               class="inline-flex items-center gap-1 text-xs sm:text-sm font-medium text-ink group-hover:translate-x-0.5 transition-transform"
             >
               <span>Discover</span>
@@ -75,6 +80,12 @@
             </a>
           </div>
         </div>
+      } @empty {
+        @if (error()) {
+          <p role="alert">Could not load services. <button type="button" class="underline" (click)="loadData()">Retry</button></p>
+        } @else {
+          <p role="status">{{ loading() ? 'Loading services...' : 'No services available yet.' }}</p>
+        }
       }
     </div>
   </div>

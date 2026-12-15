@@ -90,11 +90,15 @@ export class HotelAdminFeatureRooms {
     this.selectedRoom.set(null);
   }
 
-  updateSelectedRoomStatus(status: RoomStatus): void {
+  async updateSelectedRoomStatus(status: RoomStatus): Promise<void> {
     const current = this.selectedRoom();
     if (current) {
-      this.adminData.updateRoomStatus(current.roomNumber, status);
-      this.selectedRoom.set({ ...current, status });
+      try {
+        await this.adminData.updateRoomStatus(current.roomNumber, status);
+        this.selectedRoom.set({ ...current, status });
+      } catch (error) {
+        console.error('Unable to update room status:', error);
+      }
     }
   }
 

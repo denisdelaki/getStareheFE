@@ -123,6 +123,7 @@
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
       <!-- Card 1: Experience -->
+      @if (capability.has('experiences')) {
       <div class="bg-white rounded-2xl p-6 border border-[#E8E5DF]/60 shadow-sm flex flex-col justify-between">
         <div>
           <h3 class="font-serif text-lg text-[#1C1C1E]">
@@ -134,7 +135,7 @@
         </div>
         <div class="mt-6">
           <a
-            routerLink="/favorites"
+            [routerLink]="tenantConfigService.route('/experiences')"
             class="inline-flex items-center text-xs font-medium text-[#1C1C1E] hover:text-[#78716C] transition"
           >
             Explore →
@@ -142,6 +143,7 @@
         </div>
       </div>
 
+      }
       <!-- Card 2: Room Order or Digital Table Order -->
       <div class="bg-white rounded-2xl p-6 border border-[#E8E5DF]/60 shadow-sm flex flex-col justify-between">
         <div>

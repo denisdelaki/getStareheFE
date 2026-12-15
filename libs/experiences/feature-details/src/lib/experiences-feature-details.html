@@ -1,17 +1,17 @@
 <div class="w-full bg-page min-h-screen text-ink pb-24 sm:pb-32">
-  @if (notFound()) {
+  @if (notFound() || loadError()) {
     <div class="max-w-content mx-auto px-4 sm:px-8 py-20 text-center">
       <span class="block font-sans text-xs uppercase tracking-[0.2em] text-muted font-medium mb-3">
         EXPERIENCE
       </span>
       <h1 class="font-serif text-3xl sm:text-4xl text-ink font-normal mb-4">
-        Experience not found
+        {{ loadError() ? 'Unable to load this experience' : 'Experience not found' }}
       </h1>
       <p class="font-sans text-sm sm:text-base text-muted max-w-md mx-auto mb-8">
-        We could not locate this curated activity or service.
+        {{ loadError() ? 'Please try again later.' : 'This service is not available.' }}
       </p>
       <a
-        routerLink="/experiences"
+        [routerLink]="tenant.route('/experiences')"
         class="inline-flex items-center justify-center px-6 py-3 rounded-full bg-ink text-surface text-sm font-medium hover:bg-ink/90 transition-colors"
       >
         View all experiences & services →
@@ -22,9 +22,9 @@
       <!-- Breadcrumb -->
       <nav aria-label="Breadcrumb" class="mb-6 sm:mb-8 text-xs font-sans text-muted">
         <ol class="flex items-center space-x-2">
-          <li><a routerLink="/" class="hover:text-ink transition-colors">Home</a></li>
+          <li><a [routerLink]="tenant.route('/')" class="hover:text-ink transition-colors">Home</a></li>
           <li aria-hidden="true">/</li>
-          <li><a routerLink="/experiences" class="hover:text-ink transition-colors">Experiences</a></li>
+          <li><a [routerLink]="tenant.route('/experiences')" class="hover:text-ink transition-colors">Experiences</a></li>
           <li aria-hidden="true">/</li>
           <li class="text-ink font-medium" aria-current="page">{{ exp.title }}</li>
         </ol>
@@ -36,15 +36,29 @@
         <div class="lg:col-span-7 space-y-8">
           <!-- Hero Photo -->
           <div class="relative w-full aspect-[16/10] rounded-3xl overflow-hidden bg-stone-100 shadow-sm">
-            <img
-              [src]="exp.imageUrl"
-              [alt]="exp.imageAlt"
-              class="w-full h-full object-cover"
-            />
+            @if (mainPhoto(); as photo) {
+              <img [src]="photo" [alt]="exp.imageAlt" (error)="photoFailed(photo)"
+                class="w-full h-full object-cover" />
+            } @else {
+              <div class="grid h-full place-items-center text-muted">{{ failedPhotos().length ? 'Photos unavailable' : exp.title }}</div>
+            }
+            @if (exp.tag) {
             <span class="absolute top-4 left-4 px-3.5 py-1 rounded-full bg-black/60 text-white text-[11px] uppercase tracking-wider font-semibold backdrop-blur-sm">
               {{ exp.tag }}
             </span>
+            }
           </div>
+          @if (photos().length > 1) {
+            <div class="flex gap-3 overflow-x-auto p-1" role="group" aria-label="Experience photos">
+              @for (photo of photos(); track photo; let i = $index) {
+                <button type="button" (click)="selectedPhoto.set(photo)"
+                  [attr.aria-pressed]="mainPhoto() === photo" [attr.aria-label]="'Show photo ' + (i + 1) + ' of ' + photos().length"
+                  class="rounded-xl shrink-0 overflow-hidden aria-pressed:ring-2 ring-offset-2 ring-ink">
+                  <img [src]="photo" alt="" class="w-24 h-16 object-cover" (error)="photoFailed(photo)" />
+                </button>
+              }
+            </div>
+          }
 
           <!-- Title & Eyebrow -->
           <div class="border-b border-border/80 pb-6">
@@ -54,20 +68,23 @@
             <h1 class="font-serif text-3xl sm:text-4xl lg:text-5xl text-ink font-normal leading-tight">
               {{ exp.title }}
             </h1>
+            @if (exp.headline && exp.headline !== exp.title) {
             <p class="font-serif text-lg sm:text-xl text-ink/80 italic mt-3">
               "{{ exp.headline }}"
             </p>
+            }
           </div>
 
           <!-- Full Prose -->
           <div class="space-y-4 text-sm sm:text-base text-ink/85 leading-relaxed font-sans border-b border-border/80 pb-8">
             <p>{{ exp.description }}</p>
-            @if (exp.fullDescription) {
+            @if (exp.fullDescription && exp.fullDescription !== exp.description) {
               <p>{{ exp.fullDescription }}</p>
             }
           </div>
 
           <!-- What's Included -->
+          @if (exp.inclusions.length) {
           <div class="border-b border-border/80 pb-8">
             <h2 class="font-serif text-xl text-ink font-normal mb-4">What's included</h2>
             <ul class="space-y-3 text-xs sm:text-sm text-ink/85 font-sans">
@@ -81,6 +98,7 @@
           </div>
 
           <!-- Schedule & Location -->
+          }
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm font-sans">
             @if (exp.schedule) {
               <div class="p-4 rounded-2xl bg-surface border border-border/60">
@@ -111,35 +129,84 @@
               </span>
             </div>
 
-            @if (bookingSuccess()) {
-              <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 leading-relaxed">
-                <strong>Inquiry Sent!</strong> Our concierge team has received your request for {{ exp.title }} and will arrange your preferred timing.
-              </div>
-            }
-
             <div class="space-y-3">
-              <button
-                type="button"
-                (click)="bookExperience()"
-                class="w-full py-4 px-6 rounded-full bg-ink text-surface text-sm sm:text-base font-medium hover:bg-ink/90 transition-colors shadow-sm text-center"
+              @if (memberLink(); as link) {
+              <a
+                [href]="link"
+                class="block w-full py-4 px-6 rounded-full bg-ink text-surface text-sm sm:text-base font-medium hover:bg-ink/90 transition-colors shadow-sm text-center"
               >
-                Reserve experience →
-              </button>
+                Request a booking →
+              </a>
+              } @else {
+                <p>Online booking is unavailable for this property.</p>
+              }
 
               <a
-                routerLink="/concierge"
+                [routerLink]="tenant.route('/concierge')"
                 class="w-full py-3.5 px-6 rounded-full border border-border text-xs sm:text-sm font-medium text-ink hover:bg-page transition-colors text-center block"
               >
                 ✦ Inquire with Concierge
               </a>
             </div>
 
+            @if (memberLink()) {
             <p class="text-center text-[11px] text-muted leading-relaxed">
-              Charges can be added seamlessly to your villa invoice at check-out. 24-hour advance notice appreciated.
+              Sign in to choose a time. The property will confirm your request.
             </p>
+            }
           </div>
         </div>
       </div>
+      <section class="mt-12 border-t border-border pt-8 space-y-5">
+        <h2 class="font-serif text-3xl">Member reviews</h2>
+        @if (reviews(); as page) {
+          @if (page.count) {
+            <p>★ {{ page.average | number:'1.1-1' }} / 5 · {{ page.count }} verified {{ page.count === 1 ? 'visit' : 'visits' }}</p>
+            @for (review of page.items; track $index) {
+              <article class="rounded-2xl bg-surface border border-border p-5">
+                <p class="text-sm">★ {{ review.rating }} / 5 · Verified member · {{ review.reviewedAt | date:'mediumDate' }}</p>
+                <p class="mt-2 whitespace-pre-line break-words">{{ review.comment }}</p>
+              </article>
+            }
+          } @else {
+            <p>No reviews yet. Members can leave a review in the member portal after their visit.</p>
+          }
+        }
+        @if (reviewsLoading()) {
+          <p role="status">Loading reviews...</p>
+        } @else if (reviewsError()) {
+          <p role="alert">Could not load reviews. <button type="button" class="underline" (click)="moreReviews()">Retry</button></p>
+        } @else if (reviews()?.nextCursor) {
+          <button type="button" class="underline" (click)="moreReviews()">Show more reviews</button>
+        }
+      </section>
+      @if (related().length) {
+        <section class="mt-12 border-t border-border pt-8">
+          <h2 class="font-serif text-3xl mb-6">You may also book</h2>
+          <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            @for (service of related(); track service.id) {
+              <a [routerLink]="[tenant.route('/experiences'), service.slug]"
+                class="rounded-3xl overflow-hidden bg-surface border border-border hover:shadow-card">
+                <div class="relative grid place-items-center aspect-[16/10] bg-stone-100 text-muted">
+                  {{ service.category }}
+                  @if (service.imageUrl) {
+                    <img #cover [src]="service.imageUrl" (error)="cover.hidden = true" [alt]="service.imageAlt"
+                      loading="lazy" class="absolute inset-0 w-full h-full object-cover" />
+                  }
+                </div>
+                <div class="p-5">
+                  <h3 class="font-serif text-xl mb-2">{{ service.title }} →</h3>
+                  <p class="text-sm">{{ service.priceDisplay }} · {{ service.duration }}</p>
+                </div>
+              </a>
+            }
+          </div>
+        </section>
+      } @else if (relatedError()) {
+        <p role="alert" class="mt-8">Could not load other services. <a class="underline" [routerLink]="tenant.route('/experiences')">Browse services</a></p>
+      }
     </div>
+  } @else {
+    <p role="status" class="p-12 text-center">Loading experience...</p>
   }
 </div>

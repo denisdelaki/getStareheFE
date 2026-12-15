@@ -408,16 +408,17 @@
         </p>
       </div>
 
-      <div class="space-y-2">
-        @for (f of ['Bookings', 'Dining', 'CRM', 'AI', 'Inventory']; track f) {
+      <div class="space-y-2 max-h-64 overflow-y-auto">
+        @for (f of capabilities; track f.id) {
           <label class="flex items-center gap-2 p-2 rounded-xl hover:bg-[#FAF8F5] cursor-pointer">
             <input
               type="checkbox"
-              [checked]="selectedFeatures().includes(f)"
-              (change)="toggleFeatureItem(f)"
+              [checked]="selectedFeatures().includes(f.id)"
+              [disabled]="featureSaving()"
+              (change)="toggleFeatureItem(f.id)"
               class="rounded border-[#E8E5DF] text-[#1C1C1E] focus:ring-[#1C1C1E]"
             />
-            <span class="text-xs text-[#1C1C1E] font-medium">{{ f }}</span>
+            <span class="text-xs text-[#1C1C1E] font-medium">{{ f.label }}</span>
           </label>
         }
       </div>
@@ -433,11 +434,15 @@
           class="w-full text-xs p-3 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] text-[#1C1C1E] focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
         ></textarea>
       </div>
+      @if (featureError()) {
+        <p role="alert" class="text-xs text-rose-700">{{ featureError() }}</p>
+      }
 
       <div class="flex items-center justify-end gap-3 pt-3 border-t border-[#F0EFEB]">
         <button
           type="button"
           (click)="featuresModalOpen.set(false)"
+          [disabled]="featureSaving()"
           class="px-4 py-2 text-xs font-medium rounded-xl border border-[#E8E5DF] bg-white text-[#1C1C1E] hover:bg-[#FAF8F5]"
         >
           Cancel
@@ -445,7 +450,7 @@
         <button
           type="button"
           (click)="saveFeaturesChange()"
-          [disabled]="featureReason().trim().length < 5"
+          [disabled]="featureSaving() || featureReason().trim().length < 5"
           class="px-4 py-2 text-xs font-medium rounded-xl bg-[#1C1C1E] text-white hover:bg-black disabled:opacity-50"
         >
           Save Features
@@ -458,6 +463,8 @@
 <!-- Platform Audit Modal (Suspension / Reactivation) -->
 <lib-platform-audit-modal
   [isOpen]="auditModalOpen()"
+  [isSubmitting]="auditModalSaving()"
+  [errorMessage]="auditModalError()"
   [title]="auditModalTitle()"
   [description]="auditModalDescription()"
   [confirmLabel]="auditModalAction() === 'suspend' ? 'Suspend Tenant' : 'Reactivate Tenant'"

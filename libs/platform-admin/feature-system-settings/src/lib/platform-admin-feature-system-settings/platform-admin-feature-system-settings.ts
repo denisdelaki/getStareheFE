@@ -1,7 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { PlatformAdminDataService } from '@org/platform-admin-data-access';
+import {
+  getCapabilityError,
+  PlatformAdminDataService,
+  TENANT_CAPABILITIES,
+} from '@org/platform-admin-data-access';
+import { ApiError } from '@org/shared-api-client';
 import {
   AuditActionRequest,
   PlatformAuditModalComponent,
@@ -20,6 +25,7 @@ export class PlatformAdminFeatureSystemSettings {
   readonly dataService = inject(PlatformAdminDataService);
 
   readonly tenants = this.dataService.tenants;
+  readonly capabilities = TENANT_CAPABILITIES;
   readonly searchQuery = signal<string>('');
   readonly filterType = signal<string>('all');
 
@@ -29,6 +35,8 @@ export class PlatformAdminFeatureSystemSettings {
   readonly pendingFeature = signal<string | null>(null);
   readonly pendingNewFeaturesList = signal<string[]>([]);
   readonly modalDescription = signal<string>('');
+  readonly featureSaving = signal(false);
+  readonly featureError = signal('');
 
   readonly filteredTenants = computed(() => {
     const q = this.searchQuery().trim().toLowerCase();
@@ -54,7 +62,7 @@ export class PlatformAdminFeatureSystemSettings {
   }
 
   requestToggleFeature(tenant: PlatformTenantRecord, feature: string) {
-    if (feature === 'Bookings' && tenant.isDiningOnly) {
+    if (feature === 'lodging' && tenant.isDiningOnly) {
       alert('Room Bookings cannot be enabled for dining-only establishments without guest rooms.');
       return;
     }
@@ -66,6 +74,7 @@ export class PlatformAdminFeatureSystemSettings {
       : current.filter((f) => f !== feature);
 
     this.selectedTenant.set(tenant);
+    this.featureError.set('');
     this.pendingFeature.set(feature);
     this.pendingNewFeaturesList.set(updated);
     this.modalDescription.set(
@@ -74,13 +83,23 @@ export class PlatformAdminFeatureSystemSettings {
     this.auditModalOpen.set(true);
   }
 
-  handleAuditSubmit(req: AuditActionRequest) {
+  async handleAuditSubmit(req: AuditActionRequest) {
     const tenant = this.selectedTenant();
-    if (!tenant) return;
-
-    this.dataService.updateTenantFeatures(tenant.id, this.pendingNewFeaturesList(), req.reason);
-    this.auditModalOpen.set(false);
-    this.selectedTenant.set(null);
-    this.pendingFeature.set(null);
+    if (!tenant || this.featureSaving()) return;
+    this.featureSaving.set(true);
+    this.featureError.set('');
+    try {
+      await this.dataService.updateTenantFeatures(
+        tenant.id, this.pendingNewFeaturesList(), req.reason, tenant.features,
+      );
+      this.auditModalOpen.set(false);
+      this.selectedTenant.set(null);
+      this.pendingFeature.set(null);
+    } catch (error) {
+      const body: unknown = error instanceof ApiError ? error.body : null;
+      this.featureError.set(getCapabilityError(body) || 'Could not save capabilities. Please try again.');
+    } finally {
+      this.featureSaving.set(false);
+    }
   }
 }

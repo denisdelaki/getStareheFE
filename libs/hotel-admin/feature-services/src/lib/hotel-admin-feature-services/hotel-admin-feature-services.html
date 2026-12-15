@@ -1,4 +1,8 @@
 <div class="space-y-8 max-w-7xl">
+  @if (viewMode() === 'bookings') {
+    <button type="button" class="text-sm underline" (click)="viewMode.set('list')">Back to services</button>
+    <lib-service-bookings />
+  }
   <!-- VIEW 1: SERVICES LIST -->
   @if (viewMode() === 'list') {
     <!-- Page Header -->
@@ -12,7 +16,9 @@
         </p>
       </div>
 
-      <div>
+      <div class="flex gap-3">
+        <button type="button" (click)="viewMode.set('bookings')"
+          class="rounded-xl border bg-white px-5 py-2.5 text-xs font-medium">Service bookings</button>
         <button
           type="button"
           (click)="showAddForm()"
@@ -187,11 +193,31 @@
 
             <!-- Imagery Upload -->
             <div>
-              <label class="block text-xs font-medium text-[#525252] mb-1.5">Imagery</label>
-              <div class="h-36 rounded-xl border border-dashed border-[#D1CEC7] bg-[#FAF8F5] flex flex-col items-center justify-center p-4 text-center cursor-pointer hover:border-[#1C1C1E] transition-colors">
+              <span class="block text-xs font-medium text-[#525252] mb-1.5">Imagery</span>
+              <label class="h-36 rounded-xl border border-dashed border-[#D1CEC7] bg-[#FAF8F5] flex flex-col items-center justify-center p-4 text-center cursor-pointer hover:border-[#1C1C1E] transition-colors">
+                <input type="file" accept="image/jpeg,image/png" multiple class="sr-only"
+                  [disabled]="readingPhotos() || saving()" (change)="onPhotosSelected($event)" />
                 <span class="text-sm font-medium text-[#1C1C1E]">+ Upload photos</span>
-                <span class="text-[11px] text-[#A3A3A3] mt-1">JPG, PNG · Up to 10MB each</span>
-              </div>
+                <span class="text-[11px] text-[#A3A3A3] mt-1">JPG, PNG · Up to 10MB each · Maximum 5 photos</span>
+              </label>
+              @if (readingPhotos()) {
+                <p class="text-xs text-[#737373] mt-2">Reading photos...</p>
+              }
+              @if (photoError()) {
+                <p role="alert" class="text-xs text-red-700 mt-2">{{ photoError() }}</p>
+              }
+              @if (photos().length) {
+                <ul class="mt-3 space-y-2">
+                  @for (photo of photos(); track $index) {
+                    <li class="flex items-center gap-3 text-xs text-[#525252]">
+                      <img [src]="photo.data" [alt]="photo.name" class="w-12 h-12 rounded-lg object-cover" />
+                      <span class="flex-1 break-all">{{ photo.name }}</span>
+                      <button type="button" [disabled]="saving() || readingPhotos()"
+                        (click)="removePhoto($index)" class="text-red-700">Remove</button>
+                    </li>
+                  }
+                </ul>
+              }
             </div>
 
             <!-- Price & Capacity -->
@@ -275,9 +301,13 @@
             </div>
 
             <div class="space-y-3 pt-4 border-t border-[#F0EFEB]">
+              @if (saveError()) {
+                <p role="alert" class="text-xs text-red-700">{{ saveError() }}</p>
+              }
               <button
                 type="button"
                 (click)="publishService()"
+                [disabled]="saving() || readingPhotos()"
                 class="w-full py-3 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black transition-colors cursor-pointer shadow-sm text-center"
               >
                 Publish service →
@@ -285,6 +315,7 @@
               <button
                 type="button"
                 (click)="saveDraft()"
+                [disabled]="saving() || readingPhotos()"
                 class="w-full py-2.5 text-xs text-[#737373] hover:text-[#1C1C1E] transition-colors cursor-pointer text-center"
               >
                 Save draft

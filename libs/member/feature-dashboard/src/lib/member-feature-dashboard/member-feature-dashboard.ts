@@ -15,7 +15,7 @@ import { ProgressRingComponent } from '@org/member-ui';
 })
 export class MemberFeatureDashboard {
   private readonly memberStore = inject(MemberStoreService);
-  private readonly tenantConfigService = inject(TenantConfigService);
+  readonly tenantConfigService = inject(TenantConfigService);
   readonly capability = inject(CapabilityService);
   readonly terminology = inject(TerminologyService);
 

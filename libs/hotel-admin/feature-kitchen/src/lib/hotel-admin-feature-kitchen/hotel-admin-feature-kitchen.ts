@@ -128,8 +128,13 @@ export class HotelAdminFeatureKitchen {
     this.soundOn.update((s) => !s);
   }
 
-  advanceOrderStatus(orderId: string, nextStatus: KitchenOrderStatus): void {
-    this.adminData.updateKitchenOrderStatus(orderId, nextStatus);
+  async advanceOrderStatus(orderId: string, nextStatus: KitchenOrderStatus): Promise<void> {
+    try {
+      await this.adminData.updateKitchenOrderStatus(orderId, nextStatus);
+    } catch (error) {
+      console.error('Unable to update order status:', error);
+      return;
+    }
     if (this.soundOn() && typeof window !== 'undefined' && 'AudioContext' in window) {
       try {
         const ctx = new AudioContext();

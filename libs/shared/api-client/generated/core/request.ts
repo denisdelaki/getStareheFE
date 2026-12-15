@@ -8,6 +8,7 @@ import type { ApiResult } from './ApiResult';
 import { CancelablePromise } from './CancelablePromise';
 import type { OnCancel } from './CancelablePromise';
 import type { OpenAPIConfig } from './OpenAPI';
+import { reportPermissionDenied } from '../../src/lib/permission-notice';
 
 export const isDefined = <T>(value: T | null | undefined): value is Exclude<T, null | undefined> => {
     return value !== undefined && value !== null;
@@ -307,6 +308,9 @@ export const request = <T>(config: OpenAPIConfig, options: ApiRequestOptions): C
             if (!onCancel.isCancelled) {
                 const response = await sendRequest(config, options, url, body, formData, headers, onCancel);
                 const responseBody = await getResponseBody(response);
+                if (options.method !== 'GET' && options.method !== 'HEAD') {
+                    reportPermissionDenied(response.status, responseBody);
+                }
                 const responseHeader = getResponseHeader(response, options.responseHeader);
 
                 const result: ApiResult = {

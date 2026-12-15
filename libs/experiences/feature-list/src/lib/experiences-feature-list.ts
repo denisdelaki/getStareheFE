@@ -10,21 +10,12 @@ import {
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
+import { TenantConfigService } from '@org/shared-tenant';
 import {
   EXPERIENCES_API,
   ExperienceCategory,
   ExperienceItem,
 } from '@org/experiences-data-access';
-
-export const EXPERIENCE_CATEGORIES: readonly ExperienceCategory[] = [
-  'All services',
-  'Rooms',
-  'Dining',
-  'Spa',
-  'Experiences',
-  'Transfers',
-  'Essentials',
-];
 
 @Component({
   selector: 'lib-experiences-feature-list',
@@ -39,7 +30,11 @@ export class ExperiencesFeatureList implements OnInit {
   private readonly titleService = inject(Title);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly categories = EXPERIENCE_CATEGORIES;
+  readonly tenant = inject(TenantConfigService);
+  readonly error = signal(false);
+  readonly loading = signal(true);
+  readonly categories = computed(() =>
+    [...new Set(['All services', ...this.allItems().map(item => item.category).filter(Boolean)])]);
   readonly selectedCategory = signal<ExperienceCategory>('All services');
   readonly allItems = signal<readonly ExperienceItem[]>([]);
 
@@ -53,14 +48,22 @@ export class ExperiencesFeatureList implements OnInit {
   });
 
   ngOnInit(): void {
-    this.titleService.setTitle('Experiences & Services · Starehe House | Diani Beach');
+    this.titleService.setTitle(`Experiences & Services · ${this.tenant.tenant().name}`);
     this.loadData();
   }
 
   loadData(): void {
+    this.error.set(false);
+    this.loading.set(true);
     const sub = this.experiencesApi.getAll().subscribe({
-      next: (data) => this.allItems.set(data),
-      error: () => this.allItems.set([]),
+      next: (data) => {
+        this.allItems.set(data);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.error.set(true);
+        this.loading.set(false);
+      },
     });
     this.destroyRef.onDestroy(() => sub.unsubscribe());
   }

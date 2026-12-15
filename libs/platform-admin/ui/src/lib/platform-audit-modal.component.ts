@@ -25,6 +25,7 @@ export interface AuditActionRequest {
               <button
                 type="button"
                 (click)="onCancel()"
+                [disabled]="isSubmitting()"
                 class="text-[#737373] hover:text-[#1C1C1E] text-sm p-1 rounded transition-colors"
                 aria-label="Close dialog"
               >
@@ -72,10 +73,15 @@ export interface AuditActionRequest {
             </div>
           }
 
+          @if (errorMessage()) {
+            <p role="alert" class="text-xs text-rose-700">{{ errorMessage() }}</p>
+          }
+
           <div class="flex items-center justify-end gap-3 pt-3 border-t border-[#F0EFEB]">
             <button
               type="button"
               (click)="onCancel()"
+              [disabled]="isSubmitting()"
               class="px-4 py-2 text-xs font-medium rounded-xl border border-[#E8E5DF] bg-white text-[#1C1C1E] hover:bg-[#FAF8F5] transition-colors"
             >
               Cancel
@@ -110,6 +116,7 @@ export class PlatformAuditModalComponent {
   readonly isDangerous = input<boolean>(false);
   readonly requiresStepUp = input<boolean>(false);
   readonly isSubmitting = input<boolean>(false);
+  readonly errorMessage = input<string>('');
 
   readonly cancel = output<void>();
   readonly submitAction = output<AuditActionRequest>();

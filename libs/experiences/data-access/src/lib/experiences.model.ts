@@ -1,11 +1,11 @@
-export type ExperienceCategory =
-  | 'All services'
-  | 'Rooms'
-  | 'Dining'
-  | 'Spa'
-  | 'Experiences'
-  | 'Transfers'
-  | 'Essentials';
+export type ExperienceCategory = string;
+
+export interface ExperienceReviews {
+  items: { rating: number; comment: string; reviewedAt: string }[];
+  count: number;
+  average: number | null;
+  nextCursor: string | null;
+}
 
 export interface ExperienceItem {
   readonly id: string;
@@ -20,6 +20,7 @@ export interface ExperienceItem {
   readonly priceDisplay: string;
   readonly priceKes: number;
   readonly imageUrl: string;
+  readonly images: readonly string[];
   readonly imageAlt: string;
   readonly inclusions: readonly string[];
   readonly schedule?: string;

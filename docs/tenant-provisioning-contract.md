@@ -60,3 +60,15 @@ stateDiagram-v2
 1. **Starter**: KES 18,000/mo (`KES 18k/mo` compact) — Up to 15 rooms (or unlimited dining tables), Bookings, Core Menu & Orders.
 2. **Growth**: KES 38,000/mo (`KES 38k/mo` compact) — Up to 30 rooms, Bookings, Kitchen Kanban, AI Concierge, CRM.
 3. **Luxury**: KES 65,000/mo (`KES 65k/mo` compact) — Unlimited rooms, All Features (AI, Dining, CRM, Spa, Multi-outlet, Staff Roster).
+# Managing tenant capabilities
+
+The platform tenant directory's **Manage Features** modal and the capability matrix use the
+backend capability identifiers. Updates are persisted through
+`PATCH /api/v1/platform/tenants/{tenantId}/capabilities` with `capabilities`,
+`expectedCapabilities`, and an audit `reason` of at least five characters. The endpoint requires
+platform `tenants:write` permission and rejects stale edits rather than overwriting them.
+
+The backend validates the tenant's existing fulfillment rules: for example, dining-only venues
+must retain dining and cannot enable lodging; room service requires lodging and dining; table
+reservations and QR ordering require dine-in. Existing fulfillment is not changed automatically.
+Inventory is not currently a backend capability, so it is not shown as a capability toggle.

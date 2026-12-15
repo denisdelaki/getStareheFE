@@ -1,16 +1,27 @@
 import { Injectable, InjectionToken, Provider } from '@angular/core';
-import { Observable, from, of } from 'rxjs';
+import { Observable, from, of, throwError } from 'rxjs';
 import { map, catchError } from 'rxjs/operators';
-import { ApiService } from '@org/shared-api-client';
-import { ExperienceItem } from './experiences.model';
+import { ApiError, ApiService, apiRequest, OpenAPI, PublicExperience } from '@org/shared-api-client';
+import { ExperienceItem, ExperienceReviews } from './experiences.model';
 
 export abstract class ExperiencesApi {
   abstract getAll(): Observable<readonly ExperienceItem[]>;
   abstract getByCategory(category: string): Observable<readonly ExperienceItem[]>;
   abstract getBySlug(slug: string): Observable<ExperienceItem | null>;
+  abstract getReviews(id: string, cursor?: string): Observable<ExperienceReviews>;
 }
 
-function toExperienceItem(item: any): ExperienceItem {
+type ExperienceResponse = PublicExperience & {
+  images?: string[];
+  name?: string;
+  shortDescription?: string;
+  priceMinor?: number;
+  price?: number;
+};
+
+function toExperienceItem(item: ExperienceResponse): ExperienceItem {
+  const images = [...new Set([item.imageUrl, ...(item.images ?? [])].filter(Boolean))]
+    .map(url => url.startsWith('/api/') ? OpenAPI.BASE.replace(/\/$/, '') + url : url);
   const priceKes =
     item.priceKes != null
       ? Number(item.priceKes)
@@ -24,13 +35,14 @@ function toExperienceItem(item: any): ExperienceItem {
     title: item.title || item.name || '',
     category: item.category || '',
     tag: item.tag || '',
-    headline: item.headline || item.title || '',
+    headline: item.headline || '',
     description: item.shortDescription || item.description || '',
-    fullDescription: item.fullDescription || item.description || '',
+    fullDescription: item.fullDescription || '',
     duration: item.duration || '',
     priceDisplay: item.priceDisplay || `KES ${priceKes.toLocaleString()}`,
     priceKes,
-    imageUrl: item.imageUrl || '',
+    images,
+    imageUrl: images[0] || '',
     imageAlt: item.imageAlt || item.title || '',
     inclusions: Array.isArray(item.inclusions) ? item.inclusions : [],
     schedule: item.schedule || '',
@@ -44,12 +56,8 @@ function toExperienceItem(item: any): ExperienceItem {
 export class HttpExperiencesApi implements ExperiencesApi {
   getAll(): Observable<readonly ExperienceItem[]> {
     return from(ApiService.apiV1PublicExperiencesList()).pipe(
-      map((res: any) => {
-        const results = res?.results || res || [];
-        if (!Array.isArray(results)) return [];
-        return results.map(toExperienceItem);
-      }),
-      catchError(() => of([]))
+      map((res: ExperienceResponse[] | { results: ExperienceResponse[] }) =>
+        (Array.isArray(res) ? res : res.results).map(toExperienceItem))
     );
   }
 
@@ -64,12 +72,19 @@ export class HttpExperiencesApi implements ExperiencesApi {
 
   getBySlug(slug: string): Observable<ExperienceItem | null> {
     return from(ApiService.apiV1PublicExperiencesRetrieve(slug)).pipe(
-      map((item: any) => {
-        if (!item || !item.id) return null;
-        return toExperienceItem(item);
-      }),
-      catchError(() => of(null))
+      map(toExperienceItem),
+      catchError(error => error instanceof ApiError && error.status === 404
+        ? of(null) : throwError(() => error))
     );
+  }
+
+  getReviews(id: string, cursor?: string): Observable<ExperienceReviews> {
+    return from(apiRequest<ExperienceReviews>(OpenAPI, {
+      method: 'GET',
+      url: '/api/v1/public/experiences/{id}/reviews',
+      path: { id },
+      query: { cursor },
+    }));
   }
 }
 

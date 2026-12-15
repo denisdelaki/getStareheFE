@@ -1,8 +1,15 @@
 import { Route } from '@angular/router';
 import { authGuard, guestGuard, tenantMatchGuard } from '@org/shared-auth';
-import { tenantRouteSyncGuard } from '@org/shared-tenant';
+import { inject } from '@angular/core';
+import { CapabilityService, tenantRouteSyncGuard } from '@org/shared-tenant';
 import { MemberLayout } from './layouts/member-layout/member-layout';
 import { MinimalLayout } from './layouts/minimal-layout/minimal-layout';
+
+const experienceRoute: Route = {
+  path: 'experiences',
+  canMatch: [() => inject(CapabilityService).has('experiences')],
+  loadComponent: () => import('@org/member-feature-bookings').then(m => m.MemberExperiences),
+};
 
 const memberTenantRoutes: Route[] = [
   {
@@ -29,6 +36,8 @@ const memberTenantRoutes: Route[] = [
             (m) => m.MemberFeatureBookings,
           ),
       },
+      { ...experienceRoute, path: 'experiences/:experienceId' },
+      experienceRoute,
       {
         path: 'orders',
         loadComponent: () =>

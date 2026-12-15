@@ -1,17 +1,20 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
+  computed,
   inject,
-  OnInit,
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, Subject, catchError, merge, startWith, switchMap, tap } from 'rxjs';
+import { TenantConfigService } from '@org/shared-tenant';
 import {
   EXPERIENCES_API,
   ExperienceItem,
+  ExperienceReviews,
 } from '@org/experiences-data-access';
 
 @Component({
@@ -22,63 +25,110 @@ import {
   styleUrl: './experiences-feature-details.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ExperiencesFeatureDetails implements OnInit {
+export class ExperiencesFeatureDetails {
   private readonly route = inject(ActivatedRoute);
   private readonly experiencesApi = inject(EXPERIENCES_API);
   private readonly titleService = inject(Title);
   private readonly metaService = inject(Meta);
-  private readonly destroyRef = inject(DestroyRef);
+  readonly tenant = inject(TenantConfigService);
+  private readonly reviewRequests = new Subject<void>();
 
   readonly item = signal<ExperienceItem | null>(null);
   readonly notFound = signal<boolean>(false);
   readonly related = signal<readonly ExperienceItem[]>([]);
-  readonly bookingSuccess = signal<boolean>(false);
+  readonly loadError = signal(false);
+  readonly relatedError = signal(false);
+  readonly reviews = signal<ExperienceReviews | null>(null);
+  readonly reviewsLoading = signal(false);
+  readonly reviewsError = signal(false);
+  readonly selectedPhoto = signal('');
+  readonly failedPhotos = signal<string[]>([]);
+  readonly photos = computed(() =>
+    this.item()?.images.filter(url => !this.failedPhotos().includes(url)) ?? []);
+  readonly mainPhoto = computed(() =>
+    this.photos().includes(this.selectedPhoto()) ? this.selectedPhoto() : this.photos()[0]);
+  readonly memberLink = computed(() => {
+    const portal = this.tenant.tenant().urls.memberPortal?.replace(/\/$/, '');
+    return portal ? `${portal}/experiences/${this.item()?.id}` : null;
+  });
 
-  ngOnInit(): void {
-    const sub = this.route.paramMap.subscribe((params) => {
-      const slug = params.get('slug') || 'sunset-dhow-sailing';
-      this.loadExperience(slug);
-    });
-    this.destroyRef.onDestroy(() => sub.unsubscribe());
-  }
-
-  loadExperience(slug: string): void {
-    const sub = this.experiencesApi.getBySlug(slug).subscribe({
-      next: (exp) => {
-        if (!exp) {
-          this.notFound.set(true);
-          this.item.set(null);
-          return;
-        }
-        this.notFound.set(false);
-        this.item.set(exp);
-        this.setupSeo(exp);
-        this.loadRelated(exp.id);
-      },
-      error: () => {
-        this.notFound.set(true);
+  constructor() {
+    this.route.paramMap.pipe(
+      switchMap(params => {
         this.item.set(null);
-      },
-    });
-    this.destroyRef.onDestroy(() => sub.unsubscribe());
+        this.notFound.set(false);
+        this.loadError.set(false);
+        this.selectedPhoto.set('');
+        this.failedPhotos.set([]);
+        this.related.set([]);
+        this.relatedError.set(false);
+        this.reviews.set(null);
+        this.reviewsError.set(false);
+        this.reviewsLoading.set(false);
+        return this.experiencesApi.getBySlug(params.get('slug') ?? '').pipe(
+          catchError(() => {
+            this.loadError.set(true);
+            return EMPTY;
+          }),
+          switchMap(exp => {
+            if (!exp) {
+              this.notFound.set(true);
+              return EMPTY;
+            }
+            this.item.set(exp);
+            this.setupSeo(exp);
+            return merge(this.loadRelated(exp), this.loadReviews(exp.id));
+          }),
+        );
+      }),
+      takeUntilDestroyed(),
+    ).subscribe();
   }
 
-  private loadRelated(currentId: string): void {
-    const sub = this.experiencesApi.getAll().subscribe({
-      next: (all) => {
-        this.related.set(all.filter((i) => i.id !== currentId).slice(0, 2));
-      },
-    });
-    this.destroyRef.onDestroy(() => sub.unsubscribe());
+  private loadRelated(current: ExperienceItem) {
+    return this.experiencesApi.getAll().pipe(
+      tap(all => this.related.set(all.filter(item => item.id !== current.id)
+        .sort((a, b) => Number(b.category === current.category) - Number(a.category === current.category))
+        .slice(0, 3))),
+      catchError(() => {
+        this.relatedError.set(true);
+        return EMPTY;
+      }),
+    );
   }
 
-  bookExperience(): void {
-    this.bookingSuccess.set(true);
-    setTimeout(() => this.bookingSuccess.set(false), 5000);
+  private loadReviews(id: string) {
+    return this.reviewRequests.pipe(
+      startWith(undefined),
+      switchMap(() => {
+        this.reviewsLoading.set(true);
+        this.reviewsError.set(false);
+        const previous = this.reviews();
+        return this.experiencesApi.getReviews(id, previous?.nextCursor ?? undefined).pipe(
+          tap(page => {
+            this.reviews.set({ ...page, items: [...(previous?.items ?? []), ...page.items] });
+            this.reviewsLoading.set(false);
+          }),
+          catchError(() => {
+            this.reviewsLoading.set(false);
+            this.reviewsError.set(true);
+            return EMPTY;
+          }),
+        );
+      }),
+    );
+  }
+
+  moreReviews(): void {
+    this.reviewRequests.next();
+  }
+
+  photoFailed(url: string): void {
+    this.failedPhotos.update(failed => [...failed, url]);
   }
 
   private setupSeo(exp: ExperienceItem): void {
-    const title = `${exp.title} · Starehe House | Diani Beach, Kenya`;
+    const title = `${exp.title} · ${this.tenant.tenant().name}`;
     this.titleService.setTitle(title);
     this.metaService.updateTag({ name: 'description', content: exp.description });
     this.metaService.updateTag({ property: 'og:title', content: title });

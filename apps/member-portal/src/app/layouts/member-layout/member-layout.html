@@ -74,6 +74,14 @@
           }
         </a>
 
+        @if (capability.has('experiences')) {
+          <a
+            [routerLink]="navRoute('/experiences')"
+            routerLinkActive="bg-[#F4F1EA] text-[#1C1C1E] font-medium"
+            (click)="closeMobileMenu()"
+            class="px-4 py-2.5 text-xs font-medium text-[#6B6B6B] hover:text-[#1C1C1E] rounded-lg transition"
+          >Experiences & reviews</a>
+        }
         @if (tenant().features.orders) {
           <a
             [routerLink]="navRoute('/orders')"
