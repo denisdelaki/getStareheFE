@@ -43,9 +43,39 @@ export class HotelAdminFeatureRooms {
   readonly rooms = this.adminData.rooms;
   readonly roomTypes = this.adminData.roomTypes;
 
-  // Ocean wing floor 2 rooms
-  readonly oceanWingRooms = computed(() => {
-    return this.rooms().filter((r) => r.floor === 2 || r.roomNumber.startsWith('20'));
+  readonly floorGroups = computed(() => {
+    const groups = new Map<string, { key: string; label: string; floor: number; rooms: RoomInventoryItem[] }>();
+    for (const room of this.rooms()) {
+      const floorNum = Number(room.floor) || 1;
+      const wing = (room.wing || '').trim();
+      const key = `${floorNum}::${wing.toLowerCase()}`;
+      const label = wing ? `Floor ${floorNum} · ${wing}` : `Floor ${floorNum}`;
+      const existing = groups.get(key);
+      if (existing) {
+        existing.rooms.push(room);
+      } else {
+        groups.set(key, { key, label, floor: floorNum, rooms: [room] });
+      }
+    }
+    return Array.from(groups.values()).sort((a, b) => a.floor - b.floor || a.label.localeCompare(b.label));
+  });
+
+  readonly roomTypeRates = computed(() => {
+    const allRooms = this.rooms();
+    return this.roomTypes().map((rt) => {
+      const count = allRooms.filter(
+        (r) => (r.type || '').toLowerCase() === (rt.name || '').toLowerCase(),
+      ).length;
+      const rateMajor = Math.round((rt.basePriceMinor || 0) / 100);
+      return {
+        id: rt.id,
+        name: rt.name,
+        rateMajor,
+        currency: rt.currency || 'KES',
+        priceDisplay: rt.priceDisplay || `${rt.currency || 'KES'} ${rateMajor.toLocaleString()}`,
+        roomCount: count,
+      };
+    });
   });
 
   onTabChange(tabId: string): void {

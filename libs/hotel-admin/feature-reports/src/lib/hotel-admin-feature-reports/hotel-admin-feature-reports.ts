@@ -10,6 +10,19 @@ import { AdminDataService } from '@org/hotel-admin-data-access';
 import { CapabilityService } from '@org/shared-tenant';
 import { BarChartComponent, KpiCardComponent, StatusBadgeComponent } from '@org/hotel-admin-ui';
 
+function formatCompactMoney(amount: number, currency = 'KES'): string {
+  if (Math.abs(amount) >= 1_000_000) {
+    return `${currency} ${(amount / 1_000_000).toFixed(2)}M`;
+  }
+  return `${currency} ${Math.round(amount).toLocaleString()}`;
+}
+
+function formatAxisTick(value: number): string {
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
+  if (value >= 1_000) return `${Math.round(value / 1_000)}k`;
+  return String(Math.round(value));
+}
+
 @Component({
   selector: 'lib-hotel-admin-feature-reports',
   standalone: true,
@@ -29,6 +42,13 @@ export class HotelAdminFeatureReports {
   readonly endOfDayReport = this.adminData.endOfDayReport;
   readonly serverSales = this.adminData.serverSales;
   readonly inventoryDepletions = this.adminData.inventoryDepletions;
+  readonly bookings = this.adminData.bookings;
+  readonly rooms = this.adminData.rooms;
+
+  readonly currentPeriodLabel = new Date().toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
+  });
 
   readonly kpis = computed(() => {
     if (this.isDiningOnly()) {
@@ -36,48 +56,50 @@ export class HotelAdminFeatureReports {
       return [
         {
           label: 'F&B REVENUE TODAY',
-          value: `KES ${eod.totalRevenue.toLocaleString()}`,
-          delta: '↑ 11.4% vs last month',
+          value: formatCompactMoney(eod.totalRevenue),
+          sublabel: `${eod.ordersCount} order${eod.ordersCount === 1 ? '' : 's'} recorded`,
         },
         {
           label: 'AVG SPEND / COVER',
           value: `KES ${eod.averageSpendPerCover.toLocaleString()}`,
-          delta: '↑ 2.8% vs last month',
+          sublabel: `${eod.coversTotal} covers served`,
         },
         {
           label: 'COVERS SERVED',
-          value: `${eod.coversTotal} diners`,
-          delta: `${eod.ordersCount} tickets closed`,
+          value: `${eod.coversTotal}`,
+          sublabel: `${eod.ordersCount} ticket${eod.ordersCount === 1 ? '' : 's'}`,
         },
         {
           label: 'TIPS COLLECTED',
           value: `KES ${eod.totalTips.toLocaleString()}`,
-          delta: '100% server allocated',
+          sublabel: 'Recorded gratuities',
         },
       ];
     }
 
     const rep = this.reports();
+    const bookingsCount = this.bookings().length;
+    const roomsCount = this.rooms().length;
     return [
       {
         label: 'ROOM REVENUE',
-        value: `KES ${(rep.roomRevenue / 1000000).toFixed(2)}M`,
-        delta: '↑ 8.2% vs last month',
+        value: formatCompactMoney(rep.roomRevenue),
+        sublabel: `${bookingsCount} booking${bookingsCount === 1 ? '' : 's'} loaded`,
       },
       {
         label: 'REVPAR',
         value: `KES ${rep.revPar.toLocaleString()}`,
-        delta: '↑ 6.4% vs last month',
+        sublabel: `${roomsCount} room${roomsCount === 1 ? '' : 's'} in inventory`,
       },
       {
         label: 'AVERAGE STAY',
         value: `${rep.averageStayNights} nights`,
-        delta: '+0.4 vs last month',
+        sublabel: bookingsCount > 0 ? 'Across active stays' : 'No stays yet',
       },
       {
         label: 'DIRECT BOOKINGS',
         value: `${rep.directBookingsPercent}%`,
-        delta: '↑ 4% vs last month',
+        sublabel: bookingsCount > 0 ? 'Share of bookings' : 'No bookings yet',
       },
     ];
   });
@@ -89,4 +111,43 @@ export class HotelAdminFeatureReports {
       active: w.isCurrent,
     }));
   });
+
+  readonly chartMaxValue = computed(() => {
+    const maxVal = Math.max(0, ...this.weeklyBars().map((b) => b.value));
+    if (maxVal <= 0) return 100000;
+    return Math.ceil((maxVal * 1.15) / 10000) * 10000;
+  });
+
+  readonly chartYTicks = computed(() => {
+    const max = this.chartMaxValue();
+    return [formatAxisTick(max), formatAxisTick(max * 0.66), formatAxisTick(max * 0.33)];
+  });
+
+  readonly chartSubtitle = computed(() => {
+    const total = this.weeklyBars().reduce((sum, b) => sum + b.value, 0);
+    return `${this.currentPeriodLabel.toUpperCase()} / ${formatCompactMoney(total)}`;
+  });
+
+  downloadReport(): void {
+    const rep = this.reports();
+    const eod = this.endOfDayReport();
+    const lines = [
+      'Metric,Value',
+      `Period,"${this.currentPeriodLabel}"`,
+      `Room Revenue,KES ${rep.roomRevenue}`,
+      `RevPAR,KES ${rep.revPar}`,
+      `Average Stay,${rep.averageStayNights} nights`,
+      `Direct Bookings,${rep.directBookingsPercent}%`,
+      `Settled Payments Revenue,KES ${eod.totalRevenue}`,
+    ];
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `property_report_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
 }

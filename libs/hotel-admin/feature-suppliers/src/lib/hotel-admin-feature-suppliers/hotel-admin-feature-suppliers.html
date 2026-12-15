@@ -25,23 +25,23 @@
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
     <lib-kpi-card
       label="ACTIVE SUPPLIERS"
-      value="18"
-      sublabel="Across 6 categories"
+      [value]="suppliers().length.toString()"
+      [sublabel]="'Across ' + supplierCategoryCount() + ' ' + (supplierCategoryCount() === 1 ? 'category' : 'categories')"
     />
     <lib-kpi-card
       label="OPEN PURCHASE ORDERS"
-      value="7"
-      sublabel="KES 236,400 total"
+      [value]="openPoCount().toString()"
+      [sublabel]="openPoCount() === 0 ? 'No open orders' : 'Active vendor orders'"
     />
     <lib-kpi-card
       label="LOW-STOCK ITEMS"
-      value="4"
-      sublabel="Action recommended"
+      [value]="lowStockCount().toString()"
+      [sublabel]="lowStockCount() > 0 ? 'Action recommended' : 'All items stocked'"
     />
     <lib-kpi-card
-      label="INVOICES DUE"
-      value="3"
-      sublabel="Next payment: 19 Nov"
+      label="PENDING APPROVALS"
+      [value]="pendingPoCount().toString()"
+      [sublabel]="pendingPoCount() > 0 ? 'Awaiting confirmation' : 'Up to date'"
     />
   </div>
 
@@ -86,6 +86,12 @@
               </td>
               <td class="py-4 px-6 text-[#1C1C1E] font-medium text-xs">
                 {{ sup.rating }}
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="py-10 px-6 text-center text-xs text-[#737373]">
+                No suppliers registered for this property yet.
               </td>
             </tr>
           }
@@ -133,6 +139,12 @@
                 >
                   {{ inv.status }}
                 </span>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="py-10 px-6 text-center text-xs text-[#737373]">
+                No inventory stock items recorded for this property yet.
               </td>
             </tr>
           }

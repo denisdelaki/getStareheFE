@@ -6,13 +6,14 @@
         The bigger picture, beautifully clear.
       </h1>
       <p class="text-sm text-[#737373] mt-2">
-        Performance metrics, sales analysis, and operations reports · November 2026
+        Performance metrics, sales analysis, and operations reports · {{ currentPeriodLabel }}
       </p>
     </div>
 
     <div>
       <button
         type="button"
+        (click)="downloadReport()"
         class="inline-flex items-center gap-2 px-5 py-2.5 bg-white border border-[#E8E5DF] text-[#1C1C1E] text-xs font-medium rounded-xl hover:bg-[#FAF8F5] transition cursor-pointer shadow-xs"
       >
         <span>Download report ↓</span>
@@ -64,8 +65,7 @@
       <lib-kpi-card
         [label]="kpi.label"
         [value]="kpi.value"
-        [delta]="kpi.delta"
-        [deltaPositive]="true"
+        [sublabel]="kpi.sublabel"
       />
     }
   </div>
@@ -76,11 +76,11 @@
       <!-- Weekly Revenue Chart -->
       <div class="lg:col-span-2">
         <lib-bar-chart
-          title="Revenue by week"
-          subtitle="NOVEMBER 2026 / KES 6.84M"
+          title="Revenue by period"
+          [subtitle]="chartSubtitle()"
           [data]="weeklyBars()"
-          [yTicks]="['3.0M', '2.0M', '1.0M']"
-          [maxValue]="3000000"
+          [yTicks]="chartYTicks()"
+          [maxValue]="chartMaxValue()"
         />
       </div>
 
@@ -109,6 +109,8 @@
                   ></div>
                 </div>
               </div>
+            } @empty {
+              <p class="text-xs text-[#737373]">No channel breakdown recorded yet.</p>
             }
           </div>
         </div>

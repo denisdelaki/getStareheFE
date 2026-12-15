@@ -171,10 +171,10 @@
 
           <div>
             <h4 class="text-sm font-serif font-normal text-[#1C1C1E]">
-              Slow living on the Kenyan coast.
+              {{ brandConfig().heroHeadline || ('Welcome to ' + (brandForm.get('propertyName')?.value || 'your property')) }}
             </h4>
             <p class="text-[11px] text-[#737373] mt-1 leading-relaxed">
-              {{ brandForm.get('propertyName')?.value }} offers oceanfront suites and tailored culinary discoveries.
+              {{ brandConfig().heroSubtitle || ((brandForm.get('propertyName')?.value || 'Your property') + ' guest experience preview.') }}
             </p>
           </div>
 

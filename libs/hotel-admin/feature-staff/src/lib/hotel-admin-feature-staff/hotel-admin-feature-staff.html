@@ -64,6 +64,12 @@
                 </td>
               }
             </tr>
+          } @empty {
+            <tr>
+              <td [attr.colspan]="days.length + 1" class="py-8 px-6 text-center text-xs text-[#737373]">
+                No shift schedules published for this week yet.
+              </td>
+            </tr>
           }
         </tbody>
       </table>
@@ -158,7 +164,7 @@
     </div>
     @if (canViewPayroll()) {
       <div class="font-medium text-[#1C1C1E]">
-        Payroll total KES 1,840k
+        Payroll total KES {{ totalMonthlyPayroll().toLocaleString() }}
       </div>
     }
   </div>

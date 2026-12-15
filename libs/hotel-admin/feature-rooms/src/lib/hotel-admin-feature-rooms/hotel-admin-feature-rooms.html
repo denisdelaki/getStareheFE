@@ -6,7 +6,7 @@
         A home for every guest.
       </h1>
       <p class="text-sm text-[#737373] mt-2">
-        36 rooms · 3 room types · Rates, availability, and housekeeping
+        {{ rooms().length }} {{ rooms().length === 1 ? 'room' : 'rooms' }} · {{ roomTypes().length }} {{ roomTypes().length === 1 ? 'room type' : 'room types' }} · Rates, availability, and housekeeping
       </p>
     </div>
 
@@ -77,37 +77,45 @@
                   {{ room.nextArrival || '—' }}
                 </td>
               </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="py-12 px-6 text-center text-xs text-[#737373]">
+                  No rooms registered for this property yet. Click "+ Add room" to create your first room.
+                </td>
+              </tr>
             }
           </tbody>
         </table>
       </div>
     </div>
 
-    <!-- Floor 2 · Ocean wing -->
-    <div class="space-y-4 pt-4">
-      <h2 class="text-xl font-serif font-normal text-[#1C1C1E]">
-        Floor 2 · Ocean wing
-      </h2>
+    <!-- Dynamic Floor & Wing Groups -->
+    @for (group of floorGroups(); track group.key) {
+      <div class="space-y-4 pt-4">
+        <h2 class="text-xl font-serif font-normal text-[#1C1C1E]">
+          {{ group.label }}
+        </h2>
 
-      <!-- Room Tiles Grid -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-3">
-        @for (tile of oceanWingRooms(); track tile.roomNumber) {
-          <div
-            (click)="selectRoom(tile)"
-            class="rounded-2xl p-4 border transition-all cursor-pointer flex flex-col justify-between h-28"
-            [ngClass]="tile.status === 'Occupied' ? 'bg-[#1C1C1E] text-white border-[#1C1C1E]' : 'bg-white text-[#1C1C1E] border-[#E8E5DF] hover:border-[#1C1C1E] shadow-[0_1px_3px_rgba(0,0,0,0.02)]'"
-          >
-            <span class="text-lg font-serif font-normal">{{ tile.roomNumber }}</span>
-            <span
-              class="text-[11px] capitalize"
-              [ngClass]="tile.status === 'Occupied' ? 'text-white/70' : (tile.status === 'Cleaning' ? 'text-[#D97706]' : 'text-[#737373]')"
+        <!-- Room Tiles Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-3">
+          @for (tile of group.rooms; track tile.roomNumber) {
+            <div
+              (click)="selectRoom(tile)"
+              class="rounded-2xl p-4 border transition-all cursor-pointer flex flex-col justify-between h-28"
+              [ngClass]="tile.status === 'Occupied' ? 'bg-[#1C1C1E] text-white border-[#1C1C1E]' : 'bg-white text-[#1C1C1E] border-[#E8E5DF] hover:border-[#1C1C1E] shadow-[0_1px_3px_rgba(0,0,0,0.02)]'"
             >
-              {{ tile.status }}
-            </span>
-          </div>
-        }
+              <span class="text-lg font-serif font-normal">{{ tile.roomNumber }}</span>
+              <span
+                class="text-[11px] capitalize"
+                [ngClass]="tile.status === 'Occupied' ? 'text-white/70' : (tile.status === 'Cleaning' ? 'text-[#D97706]' : 'text-[#737373]')"
+              >
+                {{ tile.status }}
+              </span>
+            </div>
+          }
+        </div>
       </div>
-    </div>
+    }
   }
 
   <!-- TAB 3: RATE CALENDAR -->
@@ -117,25 +125,27 @@
         <h3 class="text-lg font-serif font-normal text-[#1C1C1E]">
           Seasonal & Nightly Rates
         </h3>
-        <span class="text-xs text-[#737373]">Base currency: KES</span>
+        <span class="text-xs text-[#737373]">
+          Base currency: {{ roomTypeRates()[0]?.currency || 'KES' }}
+        </span>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="p-4 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5]">
-          <div class="text-sm font-medium text-[#1C1C1E]">Ocean Suite</div>
-          <div class="text-2xl font-normal mt-2 text-[#1C1C1E]">KES 33,000</div>
-          <div class="text-xs text-[#737373] mt-1">Standard rate · 8 rooms</div>
+      @if (roomTypeRates().length === 0) {
+        <div class="py-10 text-center text-xs text-[#737373]">
+          No room types configured for this property yet.
         </div>
-        <div class="p-4 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5]">
-          <div class="text-sm font-medium text-[#1C1C1E]">Garden Retreat</div>
-          <div class="text-2xl font-normal mt-2 text-[#1C1C1E]">KES 22,000</div>
-          <div class="text-xs text-[#737373] mt-1">Standard rate · 12 rooms</div>
+      } @else {
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          @for (rt of roomTypeRates(); track rt.id) {
+            <div class="p-4 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5]">
+              <div class="text-sm font-medium text-[#1C1C1E]">{{ rt.name }}</div>
+              <div class="text-2xl font-normal mt-2 text-[#1C1C1E]">{{ rt.priceDisplay }}</div>
+              <div class="text-xs text-[#737373] mt-1">
+                Standard rate · {{ rt.roomCount }} {{ rt.roomCount === 1 ? 'room' : 'rooms' }}
+              </div>
+            </div>
+          }
         </div>
-        <div class="p-4 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5]">
-          <div class="text-sm font-medium text-[#1C1C1E]">Villa Mwambao</div>
-          <div class="text-2xl font-normal mt-2 text-[#1C1C1E]">KES 55,000</div>
-          <div class="text-xs text-[#737373] mt-1">Premium rate · 4 villas</div>
-        </div>
-      </div>
+      }
     </div>
   }
 

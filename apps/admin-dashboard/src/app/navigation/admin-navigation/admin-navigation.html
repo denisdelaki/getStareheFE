@@ -5,63 +5,16 @@
       GetStarehe
     </div>
 
-    <!-- Tenant Property Card with Switcher -->
+    <!-- Active Tenant Property Card -->
     <div class="relative mt-6">
-      <button
-        type="button"
-        (click)="toggleTenantSwitcher()"
-        class="w-full text-left rounded-xl bg-[#F4F1EA]/80 hover:bg-[#F4F1EA] p-3 border border-[#E8E5DF]/60 transition"
-      >
-        <div class="text-[10px] tracking-widest font-semibold uppercase text-[#1C1C1E]">
+      <div class="w-full text-left rounded-xl bg-[#F4F1EA]/80 p-3 border border-[#E8E5DF]/60">
+        <div class="text-[10px] tracking-widest font-semibold uppercase text-[#1C1C1E] truncate">
           {{ tenant().name.toUpperCase() }}
         </div>
-        <div class="text-xs text-[#78716C] mt-0.5 flex items-center justify-between">
-          <span>{{ tenantLocation() }} •</span>
-          <span class="text-[10px] text-[#78716C]">▾</span>
+        <div class="text-xs text-[#78716C] mt-0.5 truncate">
+          {{ tenantLocation() }}
         </div>
-      </button>
-
-      <!-- Tenant Switcher Dropdown (Dev & Operations) -->
-      @if (switcherOpen()) {
-        <div class="absolute left-0 right-0 top-full mt-1.5 z-50 rounded-xl bg-white p-2 shadow-lg border border-[#E8E5DF] text-xs space-y-1">
-          <div class="text-[10px] font-semibold text-[#78716C] uppercase px-2 py-1">
-            Properties
-          </div>
-          <button
-            type="button"
-            (click)="switchTenant('tenant-starehe')"
-            class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[#FAF8F5] transition flex items-center justify-between"
-            [class.font-semibold]="tenant().tenantId === 'tenant-starehe'"
-          >
-            <span>Starehe House (KES)</span>
-            @if (tenant().tenantId === 'tenant-starehe') {
-              <span>✓</span>
-            }
-          </button>
-          <button
-            type="button"
-            (click)="switchTenant('tenant-mara')"
-            class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[#FAF8F5] transition flex items-center justify-between"
-            [class.font-semibold]="tenant().tenantId === 'tenant-mara'"
-          >
-            <span>Mara Haven (USD)</span>
-            @if (tenant().tenantId === 'tenant-mara') {
-              <span>✓</span>
-            }
-          </button>
-          <button
-            type="button"
-            (click)="switchTenant('tenant-swahili-grill')"
-            class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[#FAF8F5] transition flex items-center justify-between"
-            [class.font-semibold]="tenant().tenantId === 'tenant-swahili-grill'"
-          >
-            <span>Swahili Ocean Grill (Dining)</span>
-            @if (tenant().tenantId === 'tenant-swahili-grill') {
-              <span>✓</span>
-            }
-          </button>
-        </div>
-      }
+      </div>
     </div>
 
     <!-- Navigation Items List -->

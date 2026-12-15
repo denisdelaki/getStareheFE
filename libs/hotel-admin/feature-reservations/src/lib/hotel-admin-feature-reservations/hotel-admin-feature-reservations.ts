@@ -42,10 +42,28 @@ export class HotelAdminFeatureReservations {
     { id: 'table', label: 'Table view' },
   ];
 
-  readonly timelineDates = ['15 NOV', '16 NOV', '17 NOV', '18 NOV', '19 NOV', '20 NOV', '21 NOV', '22 NOV'];
+  readonly currentPeriodLabel = new Date().toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
+  });
+
+  private readonly windowStartDate = (() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  })();
+
+  readonly timelineDates: string[] = Array.from({ length: 8 }, (_, idx) => {
+    const d = new Date(this.windowStartDate.getTime() + idx * 86400000);
+    const day = String(d.getDate()).padStart(2, '0');
+    const mon = d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase();
+    return `${day} ${mon}`;
+  });
 
   readonly bookings = this.adminData.bookings;
   readonly timeline = this.adminData.timeline;
+  readonly rooms = this.adminData.rooms;
+  readonly roomTypes = this.adminData.roomTypes;
 
   readonly selectedBooking = computed(() => {
     const list = this.bookings();
@@ -64,30 +82,41 @@ export class HotelAdminFeatureReservations {
     this.adminData.checkInBooking(id);
   }
 
+  private diffDaysFromWindowStart(dateStr: string): number {
+    const parsed = new Date(`${dateStr}T00:00:00`);
+    if (Number.isNaN(parsed.getTime())) return 0;
+    return Math.round((parsed.getTime() - this.windowStartDate.getTime()) / 86400000);
+  }
+
   getBarLeft(bar: { startDate: string }): string {
-    const day = parseInt(bar.startDate.split('-')[2], 10);
-    const startIdx = Math.max(0, day - 15);
+    const startIdx = Math.max(0, Math.min(7, this.diffDaysFromWindowStart(bar.startDate)));
     return `${startIdx * 12.5}%`;
   }
 
   getBarWidth(bar: { startDate: string; endDate: string }): string {
-    const startDay = parseInt(bar.startDate.split('-')[2], 10);
-    const endDay = parseInt(bar.endDate.split('-')[2], 10);
-    const span = Math.max(1, endDay - startDay);
+    const startIdx = this.diffDaysFromWindowStart(bar.startDate);
+    const endIdx = this.diffDaysFromWindowStart(bar.endDate);
+    const span = Math.max(1, Math.min(8, endIdx - startIdx));
     return `${span * 12.5}%`;
   }
 
   openManualBookingModal(): void {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const tomorrowIso = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    const firstRoom = this.rooms()[0];
+    const firstType = this.roomTypes()[0];
+    const defaultRate = firstRoom?.nightlyRate || (firstType ? Math.round((firstType.basePriceMinor || 0) / 100) : 0);
+
     this.newGuestName.set('');
     this.newGuestEmail.set('');
-    this.newRoomNumber.set('101');
-    this.newRoomTitle.set('The Ocean Suite');
-    this.newCheckIn.set('2026-11-20');
-    this.newCheckOut.set('2026-11-24');
-    this.newNights.set(4);
-    this.newAdults.set(2);
-    this.newAmount.set(180000);
-    this.newPaymentStatus.set('Paid');
+    this.newRoomNumber.set(firstRoom?.roomNumber || '');
+    this.newRoomTitle.set(firstRoom?.type || firstType?.name || '');
+    this.newCheckIn.set(todayIso);
+    this.newCheckOut.set(tomorrowIso);
+    this.newNights.set(1);
+    this.newAdults.set(1);
+    this.newAmount.set(defaultRate);
+    this.newPaymentStatus.set('Pending');
     this.showManualBookingModal.set(true);
   }
 

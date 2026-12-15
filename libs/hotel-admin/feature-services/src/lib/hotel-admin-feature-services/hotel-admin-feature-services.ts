@@ -33,6 +33,34 @@ export class HotelAdminFeatureServices {
 
   readonly services = this.adminData.services;
 
+  readonly liveCount = computed(
+    () =>
+      this.services().filter(
+        (s) => s.status === 'published' || (s.visibility || '').toLowerCase() === 'active',
+      ).length,
+  );
+
+  readonly draftCount = computed(
+    () =>
+      this.services().filter(
+        (s) => s.status === 'draft' || (s.visibility || '').toLowerCase() === 'draft',
+      ).length,
+  );
+
+  readonly seasonalCount = computed(
+    () =>
+      this.services().filter((s) => (s.visibility || '').toLowerCase() === 'seasonal').length,
+  );
+
+  readonly categories = computed(() => {
+    const unique = new Set<string>();
+    for (const s of this.services()) {
+      const cat = (s.category || '').trim();
+      if (cat) unique.add(cat);
+    }
+    return Array.from(unique).sort((a, b) => a.localeCompare(b));
+  });
+
   readonly filteredServices = computed(() => {
     let list = this.services();
     const cat = this.selectedCategory().toLowerCase();
@@ -51,17 +79,17 @@ export class HotelAdminFeatureServices {
     return list;
   });
 
-  // Reactive form for adding a service
+  // Reactive form for adding a service (empty defaults — no hardcoded sample data)
   readonly serviceForm = this.fb.group({
-    name: ['Coastal yoga', [Validators.required]],
-    category: ['Wellbeing', [Validators.required]],
-    duration: ['60 minutes', [Validators.required]],
-    description: ['A gentle oceanfront practice for all levels.', [Validators.required]],
-    price: ['2000', [Validators.required]],
-    capacity: ['12 guests', [Validators.required]],
-    availableDays: ['Monday — Friday', [Validators.required]],
-    timeSlots: ['07:00 · 08:30', [Validators.required]],
-    tags: ['Wellness, Outdoor, All levels'],
+    name: ['', [Validators.required]],
+    category: ['', [Validators.required]],
+    duration: ['', [Validators.required]],
+    description: ['', [Validators.required]],
+    price: ['', [Validators.required]],
+    capacity: [''],
+    availableDays: [''],
+    timeSlots: [''],
+    tags: [''],
     visibility: ['Visible on website'],
   });
 
@@ -89,37 +117,47 @@ export class HotelAdminFeatureServices {
 
   saveDraft(): void {
     const val = this.serviceForm.value;
+    const name = (val.name || '').trim();
+    if (!name) return;
     const numPrice = Number(String(val.price || '0').replace(/[^0-9.-]+/g, '')) || 0;
+    const availabilityParts = [val.availableDays?.trim(), val.timeSlots?.trim()].filter(Boolean);
     const newService = this.adminData.createService({
-      name: val.name || 'Untitled service',
-      category: val.category || 'Wellbeing',
+      name,
+      category: (val.category || '').trim() || 'General',
+      duration: (val.duration || '').trim(),
+      description: (val.description || '').trim(),
       price: numPrice,
       priceDisplay: `KES ${numPrice.toLocaleString()}`,
-      availability: `${val.availableDays || 'Daily'} · ${val.timeSlots || 'All day'}`,
+      availability: availabilityParts.join(' · ') || 'By appointment',
       status: 'draft',
       visibility: 'Draft',
     });
     this.publishedService.set(newService);
+    this.serviceForm.reset({ visibility: 'Visible on website' });
     this.backToList();
   }
 
   publishService(): void {
     const val = this.serviceForm.value;
-    const numPrice = Number(String(val.price || '2000').replace(/[^0-9.-]+/g, '')) || 2000;
+    const name = (val.name || '').trim();
+    if (!name) return;
+    const numPrice = Number(String(val.price || '0').replace(/[^0-9.-]+/g, '')) || 0;
+    const availabilityParts = [val.availableDays?.trim(), val.timeSlots?.trim()].filter(Boolean);
     const newService = this.adminData.createService({
-      name: val.name || 'Coastal yoga',
-      category: val.category || 'Wellbeing',
-      duration: val.duration || '60 minutes',
-      description: val.description || 'A gentle oceanfront practice for all levels.',
+      name,
+      category: (val.category || '').trim() || 'General',
+      duration: (val.duration || '').trim(),
+      description: (val.description || '').trim(),
       price: numPrice,
       priceDisplay: `KES ${numPrice.toLocaleString()}`,
-      capacity: val.capacity || '12 guests',
-      availableDays: val.availableDays || 'Monday — Friday',
-      availability: `${val.availableDays || 'Mon–Fri'} · 07:00`,
+      capacity: (val.capacity || '').trim(),
+      availableDays: (val.availableDays || '').trim(),
+      availability: availabilityParts.join(' · ') || 'Daily',
       status: 'published',
       visibility: 'Active',
     });
     this.publishedService.set(newService);
+    this.serviceForm.reset({ visibility: 'Visible on website' });
     this.viewMode.set('published');
   }
 }

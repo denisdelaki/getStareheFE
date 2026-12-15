@@ -8,6 +8,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminDataService } from '@org/hotel-admin-data-access';
+import { AuthService } from '@org/shared-auth';
 import { CapabilityService } from '@org/shared-tenant';
 import type {
   KitchenOrderRecord,
@@ -35,6 +36,7 @@ interface CartLine {
 export class HotelAdminFeatureKitchen {
   readonly Math = Math;
   private readonly adminData = inject(AdminDataService);
+  private readonly authService = inject(AuthService, { optional: true });
   private readonly capabilityService = inject(CapabilityService);
 
   readonly selectedOutlet = signal<string>('all');
@@ -45,8 +47,8 @@ export class HotelAdminFeatureKitchen {
   // POS Quick Billing Modal State
   readonly posModalOpen = signal<boolean>(false);
   readonly selectedCategory = signal<string>('All');
-  readonly selectedTableNumber = signal<string>('Table 4');
-  readonly selectedServer = signal<string>('Brian Njenga');
+  readonly selectedTableNumber = signal<string>('Takeaway Counter');
+  readonly selectedServer = signal<string>('');
   readonly fulfillmentType = signal<'dine_in' | 'takeaway'>('dine_in');
   readonly posCart = signal<CartLine[]>([]);
   readonly activePaymentMethod = signal<PosPaymentMethod>('M-Pesa');
@@ -63,6 +65,25 @@ export class HotelAdminFeatureKitchen {
   readonly orders = this.adminData.kitchenOrders;
   readonly menuItems = this.adminData.menuItems;
   readonly tables = this.adminData.tables;
+  readonly staffRoster = this.adminData.staffRoster;
+
+  readonly tableOptions = computed(() => {
+    const dynamic = this.tables().map((t) => ({
+      value: t.label || `Table ${t.tableNumber}`,
+      label: `${t.label || `Table ${t.tableNumber}`} (${t.capacity} guests)`,
+    }));
+    return [...dynamic, { value: 'Takeaway Counter', label: 'Takeaway Counter' }];
+  });
+
+  readonly serverOptions = computed(() => {
+    const names = new Set<string>();
+    for (const emp of this.staffRoster()) {
+      if (emp.name) names.add(emp.name);
+    }
+    const current = this.authService?.currentUser()?.displayName;
+    if (current) names.add(current);
+    return Array.from(names);
+  });
 
   readonly isDiningOnly = this.capabilityService.isDiningOnly;
 
@@ -180,6 +201,14 @@ export class HotelAdminFeatureKitchen {
 
   // POS Quick Billing
   openPosModal(): void {
+    const firstTable = this.tableOptions()[0]?.value || 'Takeaway Counter';
+    const firstServer = this.serverOptions()[0] || this.authService?.currentUser()?.displayName || 'Staff';
+    if (!this.selectedTableNumber() || this.selectedTableNumber() === 'Takeaway Counter') {
+      this.selectedTableNumber.set(firstTable);
+    }
+    if (!this.selectedServer()) {
+      this.selectedServer.set(firstServer);
+    }
     this.posModalOpen.set(true);
   }
 
@@ -228,12 +257,12 @@ export class HotelAdminFeatureKitchen {
 
   // One Touch Re-order
   oneTouchReorder(): void {
-    // Populate cart with top items from the latest order
+    // Populate cart with top items from the tenant's menu
     const menu = this.menuItems();
     if (menu.length === 0) return;
     this.posCart.set([
-      { dish: menu[0], quantity: 2, modifiers: ['Medium Spice'], unitPrice: menu[0].price },
-      { dish: menu[1] || menu[0], quantity: 1, modifiers: [], unitPrice: (menu[1] || menu[0]).price },
+      { dish: menu[0], quantity: 1, modifiers: [], unitPrice: menu[0].price },
+      ...(menu[1] ? [{ dish: menu[1], quantity: 1, modifiers: [], unitPrice: menu[1].price }] : []),
     ]);
   }
 

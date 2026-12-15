@@ -6,7 +6,7 @@
         Know the person, not just the booking.
       </h1>
       <p class="text-sm text-[#737373] mt-2">
-        1,248 guests · 286 returning members · Thoughtful, personal hospitality
+        {{ normalizedGuests().length.toLocaleString() }} {{ normalizedGuests().length === 1 ? 'guest' : 'guests' }} · {{ returningGuestsCount().toLocaleString() }} returning {{ returningGuestsCount() === 1 ? 'member' : 'members' }} · Thoughtful, personal hospitality
       </p>
     </div>
 
@@ -94,6 +94,12 @@
                   {{ guest.nextVisit }}
                 </td>
               </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="py-12 px-6 text-center text-xs text-[#737373]">
+                  {{ normalizedGuests().length === 0 ? 'No guests recorded for this property yet.' : 'No guests match your filter or search query.' }}
+                </td>
+              </tr>
             }
           </tbody>
         </table>
@@ -111,7 +117,7 @@
           <div>
             <h3 class="text-xl font-serif font-normal text-[#1C1C1E]">{{ g.name }}</h3>
             <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-[#F9F5EC] text-[#B89B5E] border border-[#EADBBD]">
-              {{ g.segment }} · 7,500 pts
+              {{ g.segment }}@if (g.points > 0) { · {{ g.points.toLocaleString() }} pts}
             </span>
           </div>
         </div>
@@ -143,7 +149,7 @@
           </h4>
           <div class="space-y-2 text-xs">
             <div class="py-1 border-b border-[#F5F4F0] text-[#525252]">
-              {{ g.preferences }}
+              {{ g.preferences || 'No stored preferences' }}
             </div>
           </div>
         </div>

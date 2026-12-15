@@ -402,14 +402,9 @@
             <div class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-[#E8E5DF]">
               <span class="text-[#737373]">Table:</span>
               <select [ngModel]="selectedTableNumber()" (ngModelChange)="selectedTableNumber.set($event)" class="font-medium focus:outline-none">
-                <option value="Table 1">Table 1 (2 guests)</option>
-                <option value="Table 2">Table 2 (2 guests)</option>
-                <option value="Table 3">Table 3 (4 guests)</option>
-                <option value="Table 4">Table 4 (4 guests)</option>
-                <option value="Table 5">Table 5 (6 guests)</option>
-                <option value="Table 8">Table 8 (4 guests · Terrace)</option>
-                <option value="Bar High-top 1">Bar High-top 1</option>
-                <option value="Takeaway Counter">Takeaway Counter</option>
+                @for (t of tableOptions(); track t.value) {
+                  <option [value]="t.value">{{ t.label }}</option>
+                }
               </select>
             </div>
 
@@ -417,10 +412,11 @@
             <div class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-[#E8E5DF]">
               <span class="text-[#737373]">Server:</span>
               <select [ngModel]="selectedServer()" (ngModelChange)="selectedServer.set($event)" class="font-medium focus:outline-none">
-                <option value="Brian Njenga">Brian Njenga</option>
-                <option value="Grace Mwangi">Grace Mwangi</option>
-                <option value="Amina Hassan">Amina Hassan</option>
-                <option value="Peter Omwamba">Peter Omwamba</option>
+                @for (srv of serverOptions(); track srv) {
+                  <option [value]="srv">{{ srv }}</option>
+                } @empty {
+                  <option value="Staff">Staff</option>
+                }
               </select>
             </div>
 

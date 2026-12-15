@@ -6,7 +6,7 @@
         Every arrival, a warm welcome.
       </h1>
       <p class="text-sm text-[#737373] mt-2">
-        November 2026 · Reservation calendar
+        {{ currentPeriodLabel }} · Reservation calendar
       </p>
     </div>
 
@@ -71,12 +71,16 @@
                 }
               </div>
             </div>
+          } @empty {
+            <div class="py-12 px-6 text-center text-xs text-[#737373]">
+              No room timeline entries for this property yet.
+            </div>
           }
         </div>
       </div>
     </div>
 
-    <!-- Selected Booking Action Card (Amelia Reed on Figma) -->
+    <!-- Selected Booking Action Card -->
     @if (selectedBooking(); as b) {
       <div class="bg-white rounded-2xl border border-[#E8E5DF] p-6 shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -85,7 +89,7 @@
               {{ b.guestName }} · {{ b.id }}
             </h3>
             <p class="text-xs text-[#737373] mt-1">
-              {{ b.roomTitle }} · {{ b.checkIn }} to {{ b.checkOut }} · {{ b.adults }} adults · Paid KES {{ b.amount.toLocaleString() }}
+              {{ b.roomTitle }} · {{ b.checkIn }} to {{ b.checkOut }} · {{ b.adults }} {{ b.adults === 1 ? 'adult' : 'adults' }} · {{ b.paymentStatus }} KES {{ b.amount.toLocaleString() }}
             </p>
           </div>
 
@@ -99,9 +103,7 @@
                 Check in
               </button>
             } @else {
-              <span class="px-3 py-1.5 bg-emerald-50 text-emerald-700 text-xs font-medium rounded-xl border border-emerald-200">
-                Checked in
-              </span>
+              <lib-status-badge [status]="b.status" />
             }
 
             <button
@@ -168,6 +170,12 @@
                   <lib-status-badge [status]="booking.status" />
                 </td>
               </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="py-12 px-6 text-center text-xs text-[#737373]">
+                  No bookings recorded for this property yet.
+                </td>
+              </tr>
             }
           </tbody>
         </table>
@@ -228,18 +236,28 @@
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-medium text-[#525252] mb-1">Room Title</label>
-              <select
-                name="roomTitle"
-                [ngModel]="newRoomTitle()"
-                (ngModelChange)="newRoomTitle.set($event)"
-                class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-xs text-[#1C1C1E] rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#1C1C1E]"
-              >
-                <option value="The Ocean Suite">The Ocean Suite</option>
-                <option value="The Garden Retreat">The Garden Retreat</option>
-                <option value="The Pool Villa">The Pool Villa</option>
-                <option value="Executive Beachfront">Executive Beachfront</option>
-              </select>
+              <label class="block text-xs font-medium text-[#525252] mb-1">Room Type</label>
+              @if (roomTypes().length > 0) {
+                <select
+                  name="roomTitle"
+                  [ngModel]="newRoomTitle()"
+                  (ngModelChange)="newRoomTitle.set($event)"
+                  class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-xs text-[#1C1C1E] rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#1C1C1E]"
+                >
+                  @for (rt of roomTypes(); track rt.id) {
+                    <option [value]="rt.name">{{ rt.name }}</option>
+                  }
+                </select>
+              } @else {
+                <input
+                  type="text"
+                  name="roomTitle"
+                  [ngModel]="newRoomTitle()"
+                  (ngModelChange)="newRoomTitle.set($event)"
+                  placeholder="Enter room type"
+                  class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-xs text-[#1C1C1E] rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#1C1C1E]"
+                />
+              }
             </div>
             <div>
               <label class="block text-xs font-medium text-[#525252] mb-1">Room Number</label>

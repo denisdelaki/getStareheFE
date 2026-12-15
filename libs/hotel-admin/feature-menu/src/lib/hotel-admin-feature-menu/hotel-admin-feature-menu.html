@@ -6,7 +6,7 @@
         From your kitchen, with care.
       </h1>
       <p class="text-sm text-[#737373] mt-2">
-        {{ menuItems().length }} dishes · 5 categories · {{ comboOffers().length }} curated combos · {{ happyHourOffers().length }} active promotions
+        {{ menuItems().length }} {{ menuItems().length === 1 ? 'dish' : 'dishes' }} · {{ categoryCount() }} {{ categoryCount() === 1 ? 'category' : 'categories' }} · {{ comboOffers().length }} curated combos · {{ happyHourOffers().length }} active promotions
       </p>
     </div>
 
@@ -60,12 +60,10 @@
           (ngModelChange)="selectedCategory.set($event)"
           class="appearance-none bg-white border border-[#E8E5DF] text-[#1C1C1E] text-xs rounded-xl px-4 py-2.5 pr-8 focus:outline-none cursor-pointer"
         >
-          <option value="all">Categories ▾</option>
-          <option value="lunch">Lunch</option>
-          <option value="dinner">Dinner</option>
-          <option value="breakfast">Breakfast</option>
-          <option value="combos">Combos</option>
-          <option value="drinks">Drinks</option>
+          <option value="all">All categories</option>
+          @for (cat of categoryNames(); track cat) {
+            <option [value]="cat.toLowerCase()">{{ cat }}</option>
+          }
         </select>
         <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-[#737373]">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -135,6 +133,12 @@
                   </div>
                 </td>
               </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="py-12 px-6 text-center text-xs text-[#737373]">
+                  {{ menuItems().length === 0 ? 'No dishes on this property’s menu yet. Click "+ Add dish" to add one.' : 'No dishes match the selected category.' }}
+                </td>
+              </tr>
             }
           </tbody>
         </table>
@@ -142,19 +146,21 @@
     </div>
 
     <!-- Ingredients & availability Section -->
-    <div class="space-y-3 pt-2">
-      <h2 class="text-xl font-serif font-normal text-[#1C1C1E]">
-        Ingredients & availability
-      </h2>
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#737373]">
-        @for (ing of ingredients(); track ing.name; let isLast = $last) {
-          <span>{{ ing.name }} · {{ ing.quantityRemaining }}</span>
-          @if (!isLast) {
-            <span class="text-[#D1CEC7]">/</span>
+    @if (ingredients().length > 0) {
+      <div class="space-y-3 pt-2">
+        <h2 class="text-xl font-serif font-normal text-[#1C1C1E]">
+          Ingredients & availability
+        </h2>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#737373]">
+          @for (ing of ingredients(); track ing.name; let isLast = $last) {
+            <span>{{ ing.name }} · {{ ing.quantityRemaining }}</span>
+            @if (!isLast) {
+              <span class="text-[#D1CEC7]">/</span>
+            }
           }
-        }
+        </div>
       </div>
-    </div>
+    }
   } @else {
     <!-- Happy Hour & Promotions View -->
     <div class="space-y-6">

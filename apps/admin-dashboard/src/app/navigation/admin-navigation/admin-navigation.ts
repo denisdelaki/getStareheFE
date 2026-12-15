@@ -47,11 +47,11 @@ export class AdminNavigation {
   });
 
   readonly tenantLocation = computed(() => {
-    const id = this.tenant().tenantId;
-    if (id === 'tenant-starehe') return 'Diani, Kenya';
-    if (id === 'tenant-mara') return 'Maasai Mara, Kenya';
-    if (id === 'tenant-swahili-grill') return 'Diani Beach, Kenya';
-    return 'Kenya';
+    const t: any = this.tenant();
+    const addr = t?.contact?.address || t?.location;
+    if (addr) return String(addr);
+    const currency = t?.currency || 'KES';
+    return t?.subdomain ? `${t.subdomain} · ${currency}` : currency;
   });
 
   readonly navItems: NavItem[] = [

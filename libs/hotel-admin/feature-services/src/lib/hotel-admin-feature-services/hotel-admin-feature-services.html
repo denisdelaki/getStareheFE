@@ -8,7 +8,7 @@
           Every experience, thoughtfully managed.
         </h1>
         <p class="text-sm text-[#737373] mt-2">
-          12 services · 8 live · 3 draft · 1 seasonal
+          {{ services().length }} {{ services().length === 1 ? 'service' : 'services' }} · {{ liveCount() }} live · {{ draftCount() }} draft@if (seasonalCount() > 0) { · {{ seasonalCount() }} seasonal}
         </p>
       </div>
 
@@ -34,14 +34,9 @@
             class="appearance-none bg-white border border-[#E8E5DF] text-[#1C1C1E] text-xs rounded-xl px-4 py-2.5 pr-8 focus:outline-none focus:ring-1 focus:ring-[#1C1C1E] cursor-pointer"
           >
             <option value="all">All categories</option>
-            <option value="spa">Spa</option>
-            <option value="tours">Tours</option>
-            <option value="rooms">Rooms</option>
-            <option value="restaurant">Restaurant</option>
-            <option value="transfer">Transfer</option>
-            <option value="events">Events</option>
-            <option value="essentials">Essentials</option>
-            <option value="wellbeing">Wellbeing</option>
+            @for (cat of categories(); track cat) {
+              <option [value]="cat.toLowerCase()">{{ cat }}</option>
+            }
           </select>
           <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-[#737373]">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -110,6 +105,12 @@
                   </div>
                 </td>
               </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="py-12 px-6 text-center text-xs text-[#737373]">
+                  {{ services().length === 0 ? 'No services created for this property yet. Click "+ Add service" to add one.' : 'No services match your current filter.' }}
+                </td>
+              </tr>
             }
           </tbody>
         </table>
@@ -117,7 +118,7 @@
 
       <!-- Table Footer -->
       <div class="py-3.5 px-6 border-t border-[#E8E5DF] bg-[#FAF8F5]/30 text-xs text-[#737373]">
-        Showing {{ filteredServices().length }} of 12 services
+        Showing {{ filteredServices().length }} of {{ services().length }} {{ services().length === 1 ? 'service' : 'services' }}
       </div>
     </div>
   }
@@ -145,7 +146,8 @@
               <label class="block text-xs font-medium text-[#525252] mb-1.5">Service name</label>
               <input
                 type="text"
-                formControlName="title"
+                formControlName="name"
+                placeholder="e.g. Sunset Dhow Cruise"
                 class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-sm text-[#1C1C1E] rounded-xl px-4 py-3 focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
               />
             </div>
@@ -157,6 +159,7 @@
                 <input
                   type="text"
                   formControlName="category"
+                  placeholder="e.g. Spa, Tours, Wellbeing"
                   class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-sm text-[#1C1C1E] rounded-xl px-4 py-3 focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
                 />
               </div>
@@ -165,6 +168,7 @@
                 <input
                   type="text"
                   formControlName="duration"
+                  placeholder="e.g. 60 minutes"
                   class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-sm text-[#1C1C1E] rounded-xl px-4 py-3 focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
                 />
               </div>
@@ -176,25 +180,17 @@
               <textarea
                 rows="3"
                 formControlName="description"
+                placeholder="Describe what guests can expect from this experience..."
                 class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-sm text-[#1C1C1E] rounded-xl px-4 py-3 focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
               ></textarea>
             </div>
 
-            <!-- Imagery Upload Preview -->
+            <!-- Imagery Upload -->
             <div>
               <label class="block text-xs font-medium text-[#525252] mb-1.5">Imagery</label>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div class="h-40 rounded-xl overflow-hidden border border-[#E8E5DF] relative bg-neutral-100">
-                  <img
-                    src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80"
-                    alt="Coastal yoga preview"
-                    class="w-full h-full object-cover"
-                  />
-                </div>
-                <div class="h-40 rounded-xl border border-dashed border-[#D1CEC7] bg-[#FAF8F5] flex flex-col items-center justify-center p-4 text-center cursor-pointer hover:border-[#1C1C1E] transition-colors">
-                  <span class="text-sm font-medium text-[#1C1C1E]">+ Upload photos</span>
-                  <span class="text-[11px] text-[#A3A3A3] mt-1">JPG, PNG · Up to 10MB each</span>
-                </div>
+              <div class="h-36 rounded-xl border border-dashed border-[#D1CEC7] bg-[#FAF8F5] flex flex-col items-center justify-center p-4 text-center cursor-pointer hover:border-[#1C1C1E] transition-colors">
+                <span class="text-sm font-medium text-[#1C1C1E]">+ Upload photos</span>
+                <span class="text-[11px] text-[#A3A3A3] mt-1">JPG, PNG · Up to 10MB each</span>
               </div>
             </div>
 
@@ -205,6 +201,7 @@
                 <input
                   type="text"
                   formControlName="price"
+                  placeholder="e.g. 2000"
                   class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-sm text-[#1C1C1E] rounded-xl px-4 py-3 focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
                 />
               </div>
@@ -213,6 +210,7 @@
                 <input
                   type="text"
                   formControlName="capacity"
+                  placeholder="e.g. 12 guests"
                   class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-sm text-[#1C1C1E] rounded-xl px-4 py-3 focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
                 />
               </div>
@@ -225,6 +223,7 @@
                 <input
                   type="text"
                   formControlName="availableDays"
+                  placeholder="e.g. Monday — Friday"
                   class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-sm text-[#1C1C1E] rounded-xl px-4 py-3 focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
                 />
               </div>
@@ -233,6 +232,7 @@
                 <input
                   type="text"
                   formControlName="timeSlots"
+                  placeholder="e.g. 07:00 · 08:30"
                   class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-sm text-[#1C1C1E] rounded-xl px-4 py-3 focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
                 />
               </div>
@@ -240,12 +240,13 @@
 
             <!-- Tags -->
             <div>
-              <label class="block text-xs font-medium text-[#525252] mb-1.5">Tags</label>
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="px-3 py-1 bg-[#F5F4F0] text-[#1C1C1E] text-xs rounded-lg border border-[#E8E5DF]">Wellness</span>
-                <span class="px-3 py-1 bg-[#F5F4F0] text-[#1C1C1E] text-xs rounded-lg border border-[#E8E5DF]">Outdoor</span>
-                <span class="px-3 py-1 bg-[#F5F4F0] text-[#1C1C1E] text-xs rounded-lg border border-[#E8E5DF]">All levels</span>
-              </div>
+              <label class="block text-xs font-medium text-[#525252] mb-1.5">Tags (comma separated)</label>
+              <input
+                type="text"
+                formControlName="tags"
+                placeholder="e.g. Wellness, Outdoor, All levels"
+                class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-sm text-[#1C1C1E] rounded-xl px-4 py-3 focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
+              />
             </div>
           </form>
         </div>
@@ -309,10 +310,10 @@
           SERVICE PUBLISHED
         </span>
         <h1 class="text-3xl font-serif font-normal text-[#1C1C1E] mt-2">
-          {{ publishedService()?.name || 'Coastal yoga' }} is now live.
+          {{ publishedService()?.name || 'Service' }} is now live.
         </h1>
         <p class="text-sm text-[#737373] mt-2 leading-relaxed">
-          Guests can discover and book this experience directly through your hotel site and AI concierge.
+          Guests can discover and book this experience directly through your property site and AI concierge.
         </p>
       </div>
 
@@ -320,11 +321,11 @@
       <div class="bg-white rounded-2xl p-6 border border-[#E8E5DF] text-left text-xs space-y-3 shadow-sm">
         <div class="flex justify-between items-center pb-2 border-b border-[#F0EFEB]">
           <span class="text-[#737373]">Category</span>
-          <span class="font-medium text-[#1C1C1E]">{{ publishedService()?.category || 'Wellbeing' }}</span>
+          <span class="font-medium text-[#1C1C1E]">{{ publishedService()?.category || '—' }}</span>
         </div>
         <div class="flex justify-between items-center pb-2 border-b border-[#F0EFEB]">
           <span class="text-[#737373]">Price</span>
-          <span class="font-medium text-[#1C1C1E]">{{ publishedService()?.price || 'KES 2,000' }}</span>
+          <span class="font-medium text-[#1C1C1E]">{{ publishedService()?.priceDisplay || ('KES ' + (publishedService()?.price || 0).toLocaleString()) }}</span>
         </div>
         <div class="flex justify-between items-center">
           <span class="text-[#737373]">Status</span>

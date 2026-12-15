@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -23,23 +24,45 @@ export class HotelAdminFeatureSuppliers {
   readonly suppliers = this.adminData.suppliers;
   readonly inventory = this.adminData.inventory;
 
+  readonly supplierCategoryCount = computed(() => {
+    const cats = new Set(
+      this.suppliers()
+        .map((s) => (s.category || '').trim().toLowerCase())
+        .filter(Boolean),
+    );
+    return cats.size;
+  });
+
+  readonly openPoCount = computed(
+    () => this.suppliers().filter((s) => Boolean(s.openPoId) && s.openPoStatus !== 'Delivered').length,
+  );
+
+  readonly pendingPoCount = computed(
+    () => this.suppliers().filter((s) => s.openPoStatus === 'Pending').length,
+  );
+
+  readonly lowStockCount = computed(
+    () => this.inventory().filter((i) => (i.status || '').toLowerCase().includes('low')).length,
+  );
+
   // Purchase Order Form state
   readonly showPurchaseOrderModal = signal<boolean>(false);
   readonly selectedSupplierId = signal<string>('');
   readonly poDescription = signal<string>('');
-  readonly poCategory = signal<string>('Produce');
-  readonly poAmount = signal<number>(45000);
-  readonly poExpectedDelivery = signal<string>('2026-11-25');
+  readonly poCategory = signal<string>('');
+  readonly poAmount = signal<number>(0);
+  readonly poExpectedDelivery = signal<string>('');
   readonly poFeedback = signal<string | null>(null);
 
   openPurchaseOrderModal(): void {
     const list = this.suppliers();
     const first = list[0];
+    const nextWeek = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
     this.selectedSupplierId.set(first ? first.id : '');
-    this.poCategory.set(first ? first.category : 'Produce');
+    this.poCategory.set(first ? first.category : '');
     this.poDescription.set('');
-    this.poAmount.set(45000);
-    this.poExpectedDelivery.set('2026-11-25');
+    this.poAmount.set(0);
+    this.poExpectedDelivery.set(nextWeek);
     this.showPurchaseOrderModal.set(true);
   }
 

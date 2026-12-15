@@ -6,20 +6,43 @@
         Clarity in every transaction.
       </h1>
       <p class="text-sm text-[#737373] mt-2">
-        Payments, refunds, and payouts · November 2026
+        Payments, refunds, and payouts · {{ currentPeriodLabel }}
       </p>
     </div>
 
-    <div>
+    <div class="flex items-center gap-2.5">
+      <button
+        type="button"
+        (click)="refreshPayments()"
+        [disabled]="isLoading()"
+        class="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-[#E8E5DF] text-[#1C1C1E] text-xs font-medium rounded-xl hover:bg-[#FAF8F5] disabled:opacity-50 transition-colors cursor-pointer shadow-sm"
+      >
+        <span>{{ isLoading() ? 'Refreshing…' : 'Refresh' }}</span>
+      </button>
       <button
         type="button"
         (click)="exportCsv()"
-        class="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-[#E8E5DF] text-[#1C1C1E] text-xs font-medium rounded-xl hover:bg-[#FAF8F5] transition-colors cursor-pointer shadow-sm"
+        [disabled]="filteredTransactions().length === 0"
+        class="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-[#E8E5DF] text-[#1C1C1E] text-xs font-medium rounded-xl hover:bg-[#FAF8F5] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-sm"
       >
         <span>Export CSV</span>
       </button>
     </div>
   </div>
+
+  <!-- Error Banner -->
+  @if (errorMessage(); as error) {
+    <div class="rounded-2xl border border-rose-200 bg-rose-50 px-5 py-3.5 flex items-center justify-between gap-4 text-xs text-rose-800">
+      <span>{{ error }}</span>
+      <button
+        type="button"
+        (click)="refreshPayments()"
+        class="px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-rose-800 font-medium hover:bg-rose-100 cursor-pointer"
+      >
+        Retry
+      </button>
+    </div>
+  }
 
   <!-- KPI Cards Grid -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -27,7 +50,6 @@
       <lib-kpi-card
         [label]="kpi.label"
         [value]="kpi.value"
-        [delta]="kpi.delta"
         [sublabel]="kpi.sublabel"
         [deltaPositive]="kpi.positive"
       />
@@ -48,6 +70,7 @@
           <option value="paid">Paid</option>
           <option value="pending">Pending</option>
           <option value="refunded">Refunded</option>
+          <option value="failed">Failed</option>
         </select>
         <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-[#737373]">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -71,75 +94,98 @@
 
   <!-- Transactions Table -->
   <div class="bg-white rounded-2xl border border-[#E8E5DF] overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
-    <div class="overflow-x-auto">
-      <table class="w-full text-left border-collapse">
-        <thead>
-          <tr class="border-b border-[#E8E5DF] bg-[#FAF8F5]/50">
-            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
-              TRANSACTION ID
-            </th>
-            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
-              GUEST
-            </th>
-            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
-              DESCRIPTION
-            </th>
-            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
-              METHOD
-            </th>
-            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
-              AMOUNT
-            </th>
-            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
-              STATUS
-            </th>
-            <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
-              DATE
-            </th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-[#F0EFEB] text-sm">
-          @for (tx of filteredTransactions(); track tx.id) {
-            <tr
-              (click)="openRefundModal(tx)"
-              class="hover:bg-[#FAF8F5]/40 transition-colors cursor-pointer"
-            >
-              <td class="py-4 px-6 font-medium text-[#1C1C1E] text-xs">
-                {{ tx.id }}
-              </td>
-              <td class="py-4 px-6 font-medium text-[#1C1C1E]">
-                {{ tx.guestName }}
-              </td>
-              <td class="py-4 px-6 text-[#525252] text-xs">
-                {{ tx.description }}
-              </td>
-              <td class="py-4 px-6 text-[#737373] text-xs">
-                {{ tx.method }}
-              </td>
-              <td class="py-4 px-6 text-[#1C1C1E] font-medium text-xs">
-                KES {{ tx.amount.toLocaleString() }}
-              </td>
-              <td class="py-4 px-6">
-                <lib-status-badge [status]="tx.status" />
-              </td>
-              <td class="py-4 px-6 text-[#737373] text-xs">
-                {{ tx.date }}
-              </td>
+    @if (isLoading() && transactions().length === 0) {
+      <div class="py-16 px-6 text-center text-sm text-[#737373]">
+        Loading payment transactions…
+      </div>
+    } @else if (filteredTransactions().length === 0) {
+      <div class="py-16 px-6 text-center space-y-2">
+        <p class="text-sm font-medium text-[#1C1C1E]">
+          {{ transactions().length === 0 ? 'No payment transactions yet' : 'No matching transactions' }}
+        </p>
+        <p class="text-xs text-[#737373]">
+          {{
+            transactions().length === 0
+              ? 'Booking checkouts and dining payments for this property will appear here automatically.'
+              : 'Try adjusting your status filter or search query.'
+          }}
+        </p>
+      </div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-[#E8E5DF] bg-[#FAF8F5]/50">
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                TRANSACTION ID
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                GUEST
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                DESCRIPTION
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                METHOD
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                AMOUNT
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                STATUS
+              </th>
+              <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                DATE
+              </th>
             </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody class="divide-y divide-[#F0EFEB] text-sm">
+            @for (tx of filteredTransactions(); track tx.id) {
+              <tr
+                (click)="openRefundModal(tx)"
+                class="hover:bg-[#FAF8F5]/40 transition-colors cursor-pointer"
+              >
+                <td class="py-4 px-6 font-medium text-[#1C1C1E] text-xs font-mono">
+                  {{ tx.reference || tx.id }}
+                </td>
+                <td class="py-4 px-6 font-medium text-[#1C1C1E]">
+                  {{ tx.guestName }}
+                </td>
+                <td class="py-4 px-6 text-[#525252] text-xs">
+                  {{ tx.description || '—' }}
+                </td>
+                <td class="py-4 px-6 text-[#737373] text-xs">
+                  {{ tx.methodDisplay || tx.method }}
+                </td>
+                <td class="py-4 px-6 text-[#1C1C1E] font-medium text-xs">
+                  {{ tx.currency || currency() }} {{ tx.amount.toLocaleString() }}
+                </td>
+                <td class="py-4 px-6">
+                  <lib-status-badge [status]="tx.status" />
+                </td>
+                <td class="py-4 px-6 text-[#737373] text-xs">
+                  {{ tx.date || '—' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
   </div>
 
-  <!-- Refund Review Dialog -->
+  <!-- Transaction Detail / Refund Review Dialog -->
   @if (refundModalTx(); as tx) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div class="bg-white rounded-2xl p-6 max-w-sm w-full border border-[#E8E5DF] shadow-xl space-y-5">
         <div class="flex items-center justify-between">
           <div>
-            <h3 class="text-xl font-serif font-normal text-[#1C1C1E]">Transaction {{ tx.id }}</h3>
-            <p class="text-xs text-[#737373]">{{ tx.guestName }} · KES {{ tx.amount.toLocaleString() }}</p>
+            <h3 class="text-xl font-serif font-normal text-[#1C1C1E]">
+              Transaction {{ tx.reference || tx.id }}
+            </h3>
+            <p class="text-xs text-[#737373]">
+              {{ tx.guestName }} · {{ tx.currency || currency() }} {{ tx.amount.toLocaleString() }}
+            </p>
           </div>
           <button
             type="button"
@@ -153,27 +199,44 @@
         <div class="space-y-3 text-xs">
           <div class="flex justify-between py-1 border-b border-[#F0EFEB]">
             <span class="text-[#737373]">Method</span>
-            <span class="font-medium text-[#1C1C1E]">{{ tx.method }}</span>
+            <span class="font-medium text-[#1C1C1E]">{{ tx.methodDisplay || tx.method }}</span>
           </div>
           <div class="flex justify-between py-1 border-b border-[#F0EFEB]">
             <span class="text-[#737373]">Description</span>
-            <span class="font-medium text-[#1C1C1E]">{{ tx.description }}</span>
+            <span class="font-medium text-[#1C1C1E] text-right">{{ tx.description || '—' }}</span>
           </div>
           <div class="flex justify-between py-1 border-b border-[#F0EFEB]">
             <span class="text-[#737373]">Status</span>
             <span class="font-medium text-[#1C1C1E]">{{ tx.status }}</span>
           </div>
+          @if (tx.gatewayReference) {
+            <div class="flex justify-between py-1 border-b border-[#F0EFEB]">
+              <span class="text-[#737373]">Gateway Ref</span>
+              <span class="font-mono text-[11px] text-[#1C1C1E]">{{ tx.gatewayReference }}</span>
+            </div>
+          }
+          @if (tx.status === 'Refunded' && tx.refundReason) {
+            <div class="flex justify-between py-1 border-b border-[#F0EFEB]">
+              <span class="text-[#737373]">Refund Reason</span>
+              <span class="font-medium text-[#1C1C1E] text-right">{{ tx.refundReason }}</span>
+            </div>
+          }
 
-          @if (tx.status !== 'Refunded') {
+          @if (tx.status === 'Paid') {
             <div class="pt-2">
               <label class="block text-xs font-medium text-[#525252] mb-1.5">Refund Reason</label>
               <input
                 type="text"
                 [ngModel]="refundReason()"
                 (ngModelChange)="refundReason.set($event)"
+                placeholder="Enter reason for refund..."
                 class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-xs text-[#1C1C1E] rounded-xl px-3 py-2 focus:outline-none"
               />
             </div>
+          }
+
+          @if (refundError(); as err) {
+            <p class="text-xs text-rose-700">{{ err }}</p>
           }
         </div>
 
@@ -181,17 +244,19 @@
           <button
             type="button"
             (click)="closeRefundModal()"
-            class="px-4 py-2 border border-[#E8E5DF] text-xs rounded-xl hover:bg-[#FAF8F5] cursor-pointer"
+            [disabled]="refundSubmitting()"
+            class="px-4 py-2 border border-[#E8E5DF] text-xs rounded-xl hover:bg-[#FAF8F5] disabled:opacity-50 cursor-pointer"
           >
-            Cancel
+            Close
           </button>
-          @if (tx.status !== 'Refunded') {
+          @if (tx.status === 'Paid') {
             <button
               type="button"
               (click)="processRefund()"
-              class="px-4 py-2 bg-rose-700 text-white text-xs font-medium rounded-xl hover:bg-rose-800 cursor-pointer shadow-sm"
+              [disabled]="refundSubmitting() || !refundReason().trim()"
+              class="px-4 py-2 bg-rose-700 text-white text-xs font-medium rounded-xl hover:bg-rose-800 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-sm"
             >
-              Issue refund
+              {{ refundSubmitting() ? 'Issuing…' : 'Issue refund' }}
             </button>
           }
         </div>

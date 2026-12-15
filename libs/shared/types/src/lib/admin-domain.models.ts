@@ -318,17 +318,36 @@ export interface IngredientStockItem {
 }
 
 export interface TransactionRecord {
-  id: string; // e.g. 'TX-20481'
+  id: string; // UUID or public reference
+  reference?: string; // e.g. 'PAY-8F3A21C9D0'
   tenantId: TenantId;
-  date: string; // e.g. '13 Nov'
+  date: string; // e.g. '15 Dec 2026'
+  createdAt?: string; // ISO timestamp
   guestName: string;
   method: 'Visa' | 'M-Pesa' | 'PayPal' | 'Apple Pay' | string;
-  methodDisplay: string; // e.g. 'Visa •4242'
+  methodDisplay: string; // e.g. 'M-Pesa' or 'Card'
   amount: number;
+  currency?: string; // e.g. 'KES'
   status: 'Paid' | 'Refunded' | 'Pending' | 'Failed';
   description?: string;
   type?: string;
   payoutAccount?: string;
+  gatewayReference?: string;
+  phoneNumber?: string;
+  refundReason?: string;
+}
+
+export interface PaymentsSummary {
+  currency: string;
+  collectedMinor: number;
+  succeededCount: number;
+  pendingMinor: number;
+  pendingCount: number;
+  refundedMinor: number;
+  refundedCount: number;
+  failedCount: number;
+  totalCount: number;
+  successRate: number;
 }
 
 export interface GuestCrmProfile {

@@ -22,6 +22,8 @@ import type {
   InventoryStockRecord,
   KitchenOrderRecord,
   MenuItemRecord,
+  PaymentsSummary,
+  PosPaymentMethod,
   PosReceiptRecord,
   RoomInventoryItem,
   RoomStatus,
@@ -131,6 +133,20 @@ export class AdminDataService {
   private readonly _comboOffers = signal<ComboOffer[]>([]);
   private readonly _ingredients = signal<any[]>([]);
   private readonly _transactions = signal<TransactionRecord[]>([]);
+  private readonly _paymentsSummary = signal<PaymentsSummary>({
+    currency: 'KES',
+    collectedMinor: 0,
+    succeededCount: 0,
+    pendingMinor: 0,
+    pendingCount: 0,
+    refundedMinor: 0,
+    refundedCount: 0,
+    failedCount: 0,
+    totalCount: 0,
+    successRate: 0,
+  });
+  private readonly _paymentsLoading = signal<boolean>(false);
+  private readonly _paymentsError = signal<string | null>(null);
   private readonly _guests = signal<GuestCrmProfile[]>([]);
   private readonly _suppliers = signal<SupplierRecord[]>([]);
   private readonly _inventory = signal<InventoryStockRecord[]>([]);
@@ -188,10 +204,14 @@ export class AdminDataService {
   readonly tableReservations = this._tableReservations.asReadonly();
   readonly kitchenOrders = this._kitchenOrders.asReadonly();
   readonly menuItems = this._menuItems.asReadonly();
+  readonly menuCategories = this._menuCategories.asReadonly();
   readonly happyHourOffers = this._happyHourOffers.asReadonly();
   readonly comboOffers = this._comboOffers.asReadonly();
   readonly ingredients = this._ingredients.asReadonly();
   readonly transactions = this._transactions.asReadonly();
+  readonly paymentsSummary = this._paymentsSummary.asReadonly();
+  readonly paymentsLoading = this._paymentsLoading.asReadonly();
+  readonly paymentsError = this._paymentsError.asReadonly();
   readonly guests = this._guests.asReadonly();
   readonly suppliers = this._suppliers.asReadonly();
   readonly inventory = this._inventory.asReadonly();
@@ -233,6 +253,8 @@ export class AdminDataService {
         menuCatsRes,
         roomTypesRes,
         staffRes,
+        paymentsRes,
+        guestsRes,
       ] = await Promise.allSettled([
         ApiService.apiV1AdminRoomsList(),
         ApiService.apiV1AdminBookingsList(),
@@ -249,7 +271,38 @@ export class AdminDataService {
           method: 'GET',
           url: '/api/v1/admin/staff',
         }),
+        apiRequest<any>(OpenAPI, {
+          method: 'GET',
+          url: '/api/v1/admin/payments',
+        }),
+        apiRequest<any>(OpenAPI, {
+          method: 'GET',
+          url: '/api/v1/admin/guests',
+        }),
       ]);
+
+      if (paymentsRes.status === 'fulfilled' && paymentsRes.value) {
+        this.applyPaymentsResponse(paymentsRes.value);
+      }
+
+      if (guestsRes.status === 'fulfilled' && guestsRes.value) {
+        const guestList = extractList(guestsRes.value);
+        const mappedGuests: GuestCrmProfile[] = guestList.map((g: any) => ({
+          id: String(g.id || g.email),
+          tenantId: this.tenantId(),
+          name: String(g.name || g.email || 'Guest'),
+          country: String(g.country || ''),
+          lifetimeValue: Number(g.lifetimeValue ?? 0),
+          stays: String(g.stays || '0 stays'),
+          nextVisit: String(g.nextVisit || '—'),
+          nextVisitDetails: String(g.nextVisitDetails || ''),
+          preferences: String(g.preferences || ''),
+          segment: String(g.segment || 'Guest'),
+          email: String(g.email || ''),
+          marketingConsent: Boolean(g.marketingConsent),
+        }));
+        this._guests.set(mappedGuests);
+      }
 
       if (staffRes.status === 'fulfilled' && staffRes.value) {
         const staffList = extractList(staffRes.value);
@@ -404,15 +457,21 @@ export class AdminDataService {
       }
 
       if (tenantCfgRes.status === 'fulfilled' && tenantCfgRes.value) {
-        const cfg = tenantCfgRes.value;
+        const cfg: any = tenantCfgRes.value;
         this._brandConfig.set({
-          propertyName: cfg.name,
-          wordmarkText: cfg.name,
-          domain: cfg.subdomain,
-          primaryColor: cfg.branding?.primaryColor || '',
-          accentColor: cfg.branding?.accentColor || '',
+          propertyName: cfg.name || '',
+          wordmarkText: cfg.branding?.wordmarkText || cfg.name || '',
+          domain: cfg.subdomain || cfg.domain || '',
+          primaryColor: cfg.branding?.primaryColor || '#1C1C1E',
+          accentColor: cfg.branding?.accentColor || '#B89B5E',
+          headlineFont: cfg.branding?.headlineFont || 'Newsreader',
+          bodyFont: cfg.branding?.bodyFont || 'Plus Jakarta Sans',
+          heroHeadline: cfg.branding?.heroTitle || cfg.branding?.heroHeadline || '',
+          heroSubtitle: cfg.branding?.heroSubtitle || cfg.branding?.tagline || '',
+          ctaText: cfg.branding?.ctaText || 'Reserve your stay',
+          imageUrl: cfg.branding?.heroImageUrl || cfg.branding?.imageUrl || '',
           appearance: 'Light',
-        } as unknown as AdminBrandConfig);
+        });
       }
 
       // Compute overview stats solely from real API data
@@ -484,6 +543,93 @@ export class AdminDataService {
         todayArrivalsCount,
         kitchenPendingCount: pendingKitchen,
         dailyRevenueTotal: totalRev,
+      });
+
+      // Compute tenant-scoped reports & EOD figures dynamically from real API data
+      const avgStay =
+        loadedBookings.length > 0
+          ? Math.round(
+              (loadedBookings.reduce((sum, b) => sum + (b.nights || 1), 0) /
+                loadedBookings.length) *
+                10,
+            ) / 10
+          : 0;
+      const revPar = totalRooms > 0 ? Math.round(totalRev / totalRooms) : 0;
+      const directCount = loadedBookings.filter(
+        (b) => (b.bookingSource || 'direct').toLowerCase() === 'direct',
+      ).length;
+      const directPercent =
+        loadedBookings.length > 0 ? Math.round((directCount / loadedBookings.length) * 100) : 0;
+
+      const sourceCounts = new Map<string, number>();
+      for (const b of loadedBookings) {
+        const key = b.bookingSource ? String(b.bookingSource) : 'Direct';
+        const label = key.charAt(0).toUpperCase() + key.slice(1);
+        sourceCounts.set(label, (sourceCounts.get(label) || 0) + 1);
+      }
+      const bookingSources = Array.from(sourceCounts.entries()).map(([source, count]) => ({
+        source,
+        percent:
+          loadedBookings.length > 0 ? Math.round((count / loadedBookings.length) * 100) : 0,
+      }));
+
+      const weekBuckets = new Map<string, number>();
+      for (const b of loadedBookings) {
+        const label = b.checkIn ? b.checkIn.slice(5, 10) : 'Recent';
+        weekBuckets.set(label, (weekBuckets.get(label) || 0) + (b.amount || 0));
+      }
+      const revenueByWeek = Array.from(weekBuckets.entries())
+        .slice(0, 7)
+        .map(([week, amount], idx, arr) => ({
+          week,
+          amount,
+          isCurrent: idx === arr.length - 1,
+        }));
+
+      this._reports.set({
+        roomRevenue: totalRev,
+        revPar,
+        averageStayNights: avgStay,
+        directBookingsPercent: directPercent,
+        revenueByWeek,
+        bookingSources,
+      });
+
+      const settledTxs = this._transactions().filter((t) => t.status === 'Paid');
+      const txTotal = settledTxs.reduce((sum, t) => sum + (t.amount || 0), 0);
+      const methodMap = new Map<string, { amount: number; count: number }>();
+      for (const tx of settledTxs) {
+        const m = tx.methodDisplay || tx.method || 'Payment';
+        const cur = methodMap.get(m) || { amount: 0, count: 0 };
+        methodMap.set(m, { amount: cur.amount + (tx.amount || 0), count: cur.count + 1 });
+      }
+      const taxEstimate = Math.round(txTotal * (16 / 116));
+      this._endOfDayReport.set({
+        reportDate: todayIso,
+        generatedAt: new Date().toISOString(),
+        tenantId: String(this.tenantId()),
+        totalRevenue: txTotal,
+        netSales: Math.max(0, txTotal - taxEstimate),
+        totalTaxes: taxEstimate,
+        totalTips: 0,
+        totalDiscounts: 0,
+        coversTotal: loadedKitchen.length,
+        ordersCount: loadedKitchen.length,
+        averageSpendPerCover:
+          loadedKitchen.length > 0 ? Math.round(txTotal / loadedKitchen.length) : 0,
+        paymentMethodBreakdown: Array.from(methodMap.entries()).map(([method, v]) => ({
+          method: method as PosPaymentMethod,
+          amount: v.amount,
+          count: v.count,
+        })),
+        serverBreakdown: [],
+        categorySales: [],
+        cashDrawer: {
+          openingFloat: 0,
+          cashSales: methodMap.get('Cash')?.amount || 0,
+          cashPaidOut: 0,
+          expectedInDrawer: methodMap.get('Cash')?.amount || 0,
+        },
       });
     } catch {
       // Keep current state on network error
@@ -762,10 +908,115 @@ export class AdminDataService {
     return created;
   }
 
-  approveRefund(id: string, reason: string): void {
+  private mapApiPayment(p: any): TransactionRecord {
+    const rawStatus = String(p.displayStatus || p.status || 'pending').toLowerCase();
+    let status: TransactionRecord['status'] = 'Pending';
+    if (rawStatus === 'paid' || rawStatus === 'succeeded') status = 'Paid';
+    else if (rawStatus === 'refunded') status = 'Refunded';
+    else if (rawStatus === 'failed' || rawStatus === 'cancelled') status = 'Failed';
+
+    const createdAt = typeof p.createdAt === 'string' ? p.createdAt : '';
+    let formattedDate = '';
+    if (createdAt) {
+      const d = new Date(createdAt);
+      if (!Number.isNaN(d.getTime())) {
+        formattedDate = d.toLocaleDateString('en-GB', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        });
+      }
+    }
+
+    const amount =
+      typeof p.amount === 'number'
+        ? p.amount
+        : p.amountMinor != null
+          ? Math.round((Number(p.amountMinor) / 100) * 100) / 100
+          : 0;
+
+    return {
+      id: String(p.id),
+      reference: String(p.reference || p.id),
+      tenantId: (p.tenantId || this.tenantId()) as TenantId,
+      date: formattedDate || String(p.date || ''),
+      createdAt,
+      guestName: String(p.guestName || 'Guest'),
+      method: String(p.method || p.paymentMethod || p.gateway || 'Payment'),
+      methodDisplay: String(p.methodDisplay || p.method || p.paymentMethod || 'Payment'),
+      amount,
+      currency: String(p.currency || 'KES'),
+      status,
+      description: String(p.description || ''),
+      gatewayReference: String(p.gatewayReference || ''),
+      phoneNumber: String(p.phoneNumber || ''),
+      refundReason: String(p.refundReason || ''),
+    };
+  }
+
+  private applyPaymentsResponse(res: any): void {
+    const items = extractList(res).map((p: any) => this.mapApiPayment(p));
+    this._transactions.set(items);
+    if (res && typeof res === 'object' && res.summary) {
+      const s = res.summary;
+      this._paymentsSummary.set({
+        currency: String(s.currency || 'KES'),
+        collectedMinor: Number(s.collectedMinor ?? 0),
+        succeededCount: Number(s.succeededCount ?? 0),
+        pendingMinor: Number(s.pendingMinor ?? 0),
+        pendingCount: Number(s.pendingCount ?? 0),
+        refundedMinor: Number(s.refundedMinor ?? 0),
+        refundedCount: Number(s.refundedCount ?? 0),
+        failedCount: Number(s.failedCount ?? 0),
+        totalCount: Number(s.totalCount ?? items.length),
+        successRate: Number(s.successRate ?? 0),
+      });
+    }
+  }
+
+  async loadPayments(params?: { status?: string; search?: string }): Promise<void> {
+    this._paymentsLoading.set(true);
+    this._paymentsError.set(null);
+    try {
+      const query: Record<string, string> = {};
+      if (params?.status && params.status !== 'all') {
+        query['status'] = params.status;
+      }
+      if (params?.search?.trim()) {
+        query['search'] = params.search.trim();
+      }
+      const res = await apiRequest<any>(OpenAPI, {
+        method: 'GET',
+        url: '/api/v1/admin/payments',
+        query: Object.keys(query).length ? query : undefined,
+      });
+      this.applyPaymentsResponse(res);
+    } catch (err: any) {
+      const msg =
+        err?.body?.error?.message ||
+        err?.message ||
+        'Unable to load payment transactions for this property.';
+      this._paymentsError.set(msg);
+    } finally {
+      this._paymentsLoading.set(false);
+    }
+  }
+
+  async approveRefund(id: string, reason: string): Promise<TransactionRecord> {
+    const res = await apiRequest<{ payment: any; summary?: PaymentsSummary }>(OpenAPI, {
+      method: 'POST',
+      url: `/api/v1/admin/payments/${encodeURIComponent(id)}/refund`,
+      body: { reason },
+      mediaType: 'application/json',
+    });
+    const updated = this.mapApiPayment(res.payment);
     this._transactions.update((txs) =>
-      txs.map((tx) => (tx.id === id ? { ...tx, status: 'Refunded', description: reason } : tx))
+      txs.map((tx) => (tx.id === updated.id ? updated : tx))
     );
+    if (res.summary) {
+      this._paymentsSummary.set(res.summary);
+    }
+    return updated;
   }
 
   updateBrandSettings(updates: Partial<AdminBrandConfig>): void {

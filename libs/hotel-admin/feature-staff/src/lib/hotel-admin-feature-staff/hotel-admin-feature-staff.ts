@@ -34,10 +34,24 @@ export class HotelAdminFeatureStaff {
     { id: 'payroll', label: 'Payroll' },
   ];
 
-  readonly days = ['MON 16', 'TUE 17', 'WED 18', 'THU 19', 'FRI 20', 'SAT 21', 'SUN 22'];
+  readonly days: string[] = (() => {
+    const now = new Date();
+    const dayOfWeek = now.getDay();
+    const diffToMon = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon);
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(monday.getTime() + i * 86400000);
+      const wk = d.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
+      return `${wk} ${String(d.getDate()).padStart(2, '0')}`;
+    });
+  })();
 
   readonly shifts = this.adminData.staffShifts;
   readonly roster = this.adminData.staffRoster;
+
+  readonly totalMonthlyPayroll = computed(() =>
+    this.roster().reduce((sum, emp) => sum + (Number(emp.monthlyPay) || 0), 0),
+  );
 
   readonly canViewPayroll = computed(() => {
     return this.authService.hasPermission('payroll:read') || this.authService.hasPermission('*');

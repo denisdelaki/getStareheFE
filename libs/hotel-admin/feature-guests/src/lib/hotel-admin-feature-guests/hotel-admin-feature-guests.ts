@@ -23,7 +23,7 @@ export class HotelAdminFeatureGuests {
 
   readonly activeTab = signal<string>('all');
   readonly searchQuery = signal<string>('');
-  readonly selectedGuestEmail = signal<string>('amelia.reed@example.com');
+  readonly selectedGuestEmail = signal<string>('');
 
   readonly tabs: TabItem[] = [
     { id: 'all', label: 'All guests' },
@@ -39,14 +39,15 @@ export class HotelAdminFeatureGuests {
     return this.rawGuests().map((g) => {
       const gAny = g as unknown as Record<string, unknown>;
       const totalSpend = Number(gAny['lifetimeValue'] ?? gAny['totalSpend'] ?? 0);
-      const segment = String(gAny['segment'] ?? gAny['tier'] ?? 'Member');
-      const stays = String(gAny['stays'] ?? `${gAny['totalStays'] ?? 1} stays`);
-      const preferences = String(gAny['preferences'] ?? gAny['preferencesSummary'] ?? 'No special preferences');
-      const country = String(gAny['country'] ?? 'International');
-      const email = String(gAny['email'] ?? `${g.name.toLowerCase().replace(/\s+/g, '.')}@example.com`);
+      const segment = String(gAny['segment'] ?? gAny['tier'] ?? 'Guest');
+      const stays = String(gAny['stays'] ?? `${gAny['totalStays'] ?? 0} stays`);
+      const preferences = String(gAny['preferences'] ?? gAny['preferencesSummary'] ?? '');
+      const country = String(gAny['country'] ?? '');
+      const email = String(gAny['email'] ?? '');
       const nextVisit = String(gAny['nextVisit'] ?? gAny['lastStay'] ?? '—');
       const nextVisitDetails = String(gAny['nextVisitDetails'] ?? '');
-      const notes = String(gAny['notes'] ?? 'Loves sunset dhow sailing. Prefers second floor.');
+      const notes = String(gAny['notes'] ?? '');
+      const points = Number(gAny['loyaltyPoints'] ?? gAny['points'] ?? 0);
 
       return {
         id: String(gAny['id'] ?? email),
@@ -55,8 +56,11 @@ export class HotelAdminFeatureGuests {
         country,
         segment,
         isGold: segment.toLowerCase().includes('gold'),
+        isReturning:
+          segment.toLowerCase().includes('returning') || segment.toLowerCase().includes('gold'),
         stays,
         totalSpend,
+        points,
         nextVisit,
         nextVisitDetails,
         preferences,
@@ -64,6 +68,10 @@ export class HotelAdminFeatureGuests {
       };
     });
   });
+
+  readonly returningGuestsCount = computed(
+    () => this.normalizedGuests().filter((g) => g.isReturning).length,
+  );
 
   readonly filteredGuests = computed(() => {
     let list = this.normalizedGuests();
