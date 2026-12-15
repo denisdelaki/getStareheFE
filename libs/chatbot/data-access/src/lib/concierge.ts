@@ -6,7 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { Observable, delay, of } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import type {
   ConciergeMessage,
   ConciergeQuickAction,
@@ -20,81 +20,34 @@ export abstract class ConciergeApi {
 
 export const CONCIERGE_REPLY_DELAY_MS = new InjectionToken<number>(
   'CONCIERGE_REPLY_DELAY_MS',
-  { providedIn: 'root', factory: () => 700 }
+  { providedIn: 'root', factory: () => 0 }
 );
 
-const OCEAN_SUITE_OFFER = {
-  slug: 'the-ocean-suite',
-  title: 'The Ocean Suite',
-  guests: 2,
-  nights: 3,
-  totalIncludingTaxes: 97440,
-  imageUrl: '/assets/images/home/room-ocean-suite.webp',
-  imageAlt: 'The Ocean Suite with a canopy bed and sea views',
-} as const;
-
-/** Placeholder until the concierge backend / generated client is available. */
 @Injectable({ providedIn: 'root' })
-export class MockConciergeApi implements ConciergeApi {
-  private readonly delayMs = inject(CONCIERGE_REPLY_DELAY_MS);
+export class HttpConciergeApi implements ConciergeApi {
   private counter = 0;
 
   getTranscript(): Observable<readonly ConciergeMessage[]> {
-    return of<readonly ConciergeMessage[]>([
-      {
-        id: 'seed-1',
-        kind: 'text',
-        sender: 'concierge',
-        text: 'Karibu, Amelia. How can I make your stay a little more special?',
-      },
-      {
-        id: 'seed-2',
-        kind: 'text',
-        sender: 'guest',
-        text: 'An ocean-view suite for 20–23 Nov?',
-      },
-      {
-        id: 'seed-3',
-        kind: 'offer',
-        sender: 'concierge',
-        text: 'I found something you’ll love.',
-        offer: OCEAN_SUITE_OFFER,
-      },
-    ]);
+    return of([]);
   }
 
   getQuickActions(): Observable<readonly ConciergeQuickAction[]> {
-    return of([
-      { id: 'availability', label: 'Check room availability' },
-      { id: 'menu', label: 'View menu' },
-      { id: 'spa', label: 'Book a spa session' },
-      { id: 'reception', label: 'Talk to reception' },
-    ]);
+    return of([]);
   }
 
-  reply(text: string): Observable<ConciergeMessage> {
-    const id = `reply-${++this.counter}`;
-    const message: ConciergeMessage = /room|suite|availab|stay|ocean/i.test(text)
-      ? {
-          id,
-          kind: 'offer',
-          sender: 'concierge',
-          text: 'I found something you’ll love.',
-          offer: OCEAN_SUITE_OFFER,
-        }
-      : {
-          id,
-          kind: 'text',
-          sender: 'concierge',
-          text: 'Of course. I’ve passed this to our team, and someone will be in touch shortly.',
-        };
-    return of(message).pipe(delay(this.delayMs));
+  reply(_text: string): Observable<ConciergeMessage> {
+    return of({
+      id: `reply-${++this.counter}`,
+      kind: 'text',
+      sender: 'concierge',
+      text: 'Concierge service is currently connecting to our reception desk.',
+    });
   }
 }
 
 export const CONCIERGE_API = new InjectionToken<ConciergeApi>('CONCIERGE_API', {
   providedIn: 'root',
-  factory: () => new MockConciergeApi(),
+  factory: () => new HttpConciergeApi(),
 });
 
 @Injectable({ providedIn: 'root' })

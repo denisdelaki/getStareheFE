@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, NgOptimizedImage } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '@org/shared-auth';
@@ -10,7 +10,7 @@ export type SocialProvider = 'google' | 'apple';
 @Component({
   selector: 'lib-member-login',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, NgOptimizedImage],
   templateUrl: './member-login.component.html',
   styleUrl: './member-login.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,7 +53,7 @@ export class MemberLoginComponent {
     return (
       this.tenant().branding.authImageUrl ??
       this.tenant().branding.heroImageUrl ??
-      '/assets/images/auth/room-ocean-suite.webp'
+      '/assets/images/auth/login-hero-suite.webp'
     );
   });
 

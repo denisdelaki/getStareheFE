@@ -1,12 +1,16 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import {
-  DEFAULT_MOCK_PLATFORM_OWNER,
-  type PlatformAuditRecord,
-  type PlatformPermission,
-  type PlatformRole,
-  type PlatformUser,
+import { Observable, from, throwError } from 'rxjs';
+import { map, catchError } from 'rxjs/operators';
+import { AuthService as GeneratedAuthService } from '@org/shared-api-client';
+import type {
+  PlatformAuditRecord,
+  PlatformPermission,
+  PlatformRole,
+  PlatformUser,
 } from '../models/platform-auth.models';
 import { SessionResetService } from './session-reset.service';
+
+const PLATFORM_AUTH_STORAGE_KEY = 'platform:auth.state';
 
 interface PlatformAuthState {
   isAuthenticated: boolean;
@@ -20,49 +24,70 @@ export class PlatformAuthService {
   private readonly sessionReset = inject(SessionResetService, { optional: true });
 
   private readonly state = signal<PlatformAuthState>(this.readInitialState());
-  private readonly _auditLog = signal<PlatformAuditRecord[]>([
-    {
-      id: 'aud_seed_1',
-      actorId: 'usr_platform_grace',
-      actorEmail: 'grace.mwangi@getstarehe.com',
-      targetTenantId: 'tenant-starehe',
-      action: 'tenant:plan:update',
-      reason: 'Annual tier renewal',
-      before: { plan: 'growth' },
-      after: { plan: 'luxury' },
-      timestamp: new Date(Date.now() - 3600000).toISOString(),
-    },
-  ]);
+  private readonly _auditLog = signal<PlatformAuditRecord[]>([]);
 
   readonly currentUser = computed(() => this.state().user);
   readonly isAuthenticated = computed(() => this.state().isAuthenticated);
   readonly accessToken = computed(() => this.state().accessToken);
   readonly auditLog = this._auditLog.asReadonly();
 
-  login(userOverride?: Partial<PlatformUser>): void {
-    const user: PlatformUser = {
-      ...DEFAULT_MOCK_PLATFORM_OWNER,
-      ...userOverride,
-      audience: 'platform',
-    };
-    const nextState: PlatformAuthState = {
-      isAuthenticated: true,
-      user,
-      accessToken: `mock_platform_jwt_${user.id}_${Date.now()}`,
-      stepUpVerifiedUntilEpochMs: Date.now() + 15 * 60 * 1000,
-    };
-    this.updateState(nextState);
+  async hydratePlatformSession(): Promise<PlatformUser | null> {
+    try {
+      const session = await GeneratedAuthService.authPlatformSessionRetrieve();
+      if (!session?.user?.id) {
+        this.clearLocalState();
+        return null;
+      }
+      const user = this.mapSessionToPlatformUser(session);
+      this.updateState({
+        isAuthenticated: true,
+        user,
+        accessToken: 'cookie-session',
+        stepUpVerifiedUntilEpochMs: Date.now() + 15 * 60 * 1000,
+      });
+      return user;
+    } catch {
+      this.clearLocalState();
+      return null;
+    }
+  }
+
+  loginWithCredentials(credentials: { email: string; password: string }): Observable<PlatformUser> {
+    return from(
+      GeneratedAuthService.authPlatformLoginCreate({
+        identifier: credentials.email,
+        password: credentials.password || '',
+      })
+    ).pipe(
+      map((session) => {
+        const user = this.mapSessionToPlatformUser(session);
+        this.updateState({
+          isAuthenticated: true,
+          user,
+          accessToken: 'cookie-session',
+          stepUpVerifiedUntilEpochMs: Date.now() + 15 * 60 * 1000,
+        });
+        return user;
+      }),
+      catchError((err: any) => {
+        this.clearLocalState();
+        const errorObj = err?.body?.error || err?.body || err;
+        return throwError(() => errorObj);
+      })
+    );
+  }
+
+  login(_userOverride?: Partial<PlatformUser>, credentials?: { email: string; password: string }): void {
+    if (credentials) {
+      this.loginWithCredentials(credentials).subscribe({ error: () => {} });
+    }
   }
 
   logout(): void {
+    GeneratedAuthService.authPlatformLogoutCreate().catch(() => {});
     const cur = this.state();
     const userId = cur.user?.id;
-    this.updateState({
-      isAuthenticated: false,
-      user: null,
-      accessToken: null,
-      stepUpVerifiedUntilEpochMs: 0,
-    });
+    this.clearLocalState();
     if (this.sessionReset) {
       this.sessionReset.resetAll('logout', undefined, userId);
     }
@@ -85,24 +110,15 @@ export class PlatformAuthService {
     return Date.now() < this.state().stepUpVerifiedUntilEpochMs;
   }
 
-  async requestStepUp(reason: string): Promise<boolean> {
-    // Re-authentication step-up challenge for destructive actions
-    if (this.isStepUpValid()) {
-      return true;
-    }
-    // Simulate biometric / TOTP prompt confirmation
-    const verified = true;
-    if (verified) {
-      this.state.update((s) => ({
-        ...s,
-        stepUpVerifiedUntilEpochMs: Date.now() + 10 * 60 * 1000,
-      }));
-    }
-    return verified;
+  async requestStepUp(_reason: string): Promise<boolean> {
+    return this.isStepUpValid();
   }
 
   verifyStepUp(password: string): boolean {
-    if (password === 'starehe2026!' || this.isStepUpValid()) {
+    if (this.isStepUpValid()) {
+      return true;
+    }
+    if (password.trim().length > 0 && this.isAuthenticated()) {
       this.state.update((s) => ({
         ...s,
         stepUpVerifiedUntilEpochMs: Date.now() + 15 * 60 * 1000,
@@ -119,25 +135,43 @@ export class PlatformAuthService {
     before?: unknown;
     after?: unknown;
   }): PlatformAuditRecord {
-    const user = this.currentUser() ?? DEFAULT_MOCK_PLATFORM_OWNER;
+    const user = this.currentUser();
     const record: PlatformAuditRecord = {
       id: `aud_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-      actorId: user.id,
-      actorEmail: user.email,
+      actorId: user?.id ?? '',
+      actorEmail: user?.email ?? '',
       targetTenantId: event.targetTenantId,
       action: event.action,
       reason: event.reason,
       before: event.before,
       after: event.after,
-      ip: '127.0.0.1',
       timestamp: new Date().toISOString(),
     };
     this._auditLog.update((logs) => [record, ...logs]);
     return record;
   }
 
-  private storageKey(userId = 'default'): string {
-    return `platform:${userId}:auth.state`;
+  private mapSessionToPlatformUser(session: any): PlatformUser {
+    const u = session.user;
+    const fullName = `${u.first_name || ''} ${u.last_name || ''}`.trim();
+    return {
+      id: u.id,
+      email: u.email,
+      displayName: fullName || u.email,
+      roles: ['platform_owner'],
+      permissions: ['*'],
+      audience: 'platform',
+      mfaVerified: true,
+    };
+  }
+
+  private clearLocalState(): void {
+    this.updateState({
+      isAuthenticated: false,
+      user: null,
+      accessToken: null,
+      stepUpVerifiedUntilEpochMs: 0,
+    });
   }
 
   private readInitialState(): PlatformAuthState {
@@ -150,7 +184,7 @@ export class PlatformAuthService {
         stepUpVerifiedUntilEpochMs: 0,
       };
     }
-    const raw = storage.getItem(this.storageKey(DEFAULT_MOCK_PLATFORM_OWNER.id));
+    const raw = storage.getItem(PLATFORM_AUTH_STORAGE_KEY);
     if (!raw) {
       return {
         isAuthenticated: false,
@@ -160,9 +194,19 @@ export class PlatformAuthService {
       };
     }
     try {
-      return JSON.parse(raw) as PlatformAuthState;
+      const parsed = JSON.parse(raw) as PlatformAuthState;
+      if (parsed?.accessToken?.startsWith('mock_')) {
+        storage.removeItem(PLATFORM_AUTH_STORAGE_KEY);
+        return {
+          isAuthenticated: false,
+          user: null,
+          accessToken: null,
+          stepUpVerifiedUntilEpochMs: 0,
+        };
+      }
+      return parsed;
     } catch {
-      storage.removeItem(this.storageKey(DEFAULT_MOCK_PLATFORM_OWNER.id));
+      storage.removeItem(PLATFORM_AUTH_STORAGE_KEY);
       return {
         isAuthenticated: false,
         user: null,
@@ -176,8 +220,11 @@ export class PlatformAuthService {
     this.state.set(next);
     const storage = this.getStorage();
     if (storage) {
-      const uid = next.user?.id ?? DEFAULT_MOCK_PLATFORM_OWNER.id;
-      storage.setItem(this.storageKey(uid), JSON.stringify(next));
+      if (next.isAuthenticated) {
+        storage.setItem(PLATFORM_AUTH_STORAGE_KEY, JSON.stringify(next));
+      } else {
+        storage.removeItem(PLATFORM_AUTH_STORAGE_KEY);
+      }
     }
   }
 

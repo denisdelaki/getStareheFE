@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, NgOptimizedImage } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '@org/shared-auth';
@@ -8,7 +8,7 @@ import { CapabilityService, TenantConfigService } from '@org/shared-tenant';
 @Component({
   selector: 'lib-member-join',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, NgOptimizedImage],
   templateUrl: './member-join.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -32,7 +32,7 @@ export class MemberJoinComponent {
     return (
       this.tenant().branding.authImageUrl ??
       this.tenant().branding.heroImageUrl ??
-      '/assets/images/auth/room-ocean-suite.webp'
+      '/assets/images/auth/login-hero-suite.webp'
     );
   });
 

@@ -36,7 +36,7 @@ export interface BarChartItem {
 
         <!-- Bars container -->
         <div class="flex-1 flex items-end justify-between h-full gap-2 sm:gap-4 pb-6 border-b border-[#F0EFEB]">
-          @for (bar of normalizedBars(); track bar.label) {
+          @for (bar of normalizedBars(); track $index) {
             <div class="flex-1 flex flex-col items-center h-full justify-end group">
               <div
                 class="w-full max-w-[42px] transition-all duration-300 rounded-t-md"

@@ -29,7 +29,15 @@ export class HotelAdminFeatureDashboard {
 
   readonly overview = this.adminData.overview;
 
-  readonly overviewSubtitle = computed(() => `Friday, 13 November 2026 · ${this.terminology.overviewSubtitle()}`);
+  readonly overviewSubtitle = computed(() => {
+    const today = new Date().toLocaleDateString('en-GB', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+    return `${today} · ${this.terminology.overviewSubtitle()}`;
+  });
   readonly arrivalsTitle = this.terminology.arrivalsSectionTitle;
   readonly unitHeader = this.terminology.unitNounCapitalized;
   readonly customerHeader = this.terminology.customerNounCapitalized;

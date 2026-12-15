@@ -99,6 +99,7 @@ export const appRoutes: Route[] = [
         path: 'login',
         title: 'Sign In · Platform Control Plane | Starehe',
         component: AuthLoginComponent,
+        data: { audience: 'platform' },
       },
     ],
   },

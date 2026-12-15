@@ -22,20 +22,20 @@ export class HotelAdminFeatureReservations {
   private readonly adminData = inject(AdminDataService);
 
   readonly activeTab = signal<'timeline' | 'table'>('timeline');
-  readonly selectedBookingId = signal<string>('SH-2026-0482');
+  readonly selectedBookingId = signal<string>('');
   readonly showManualBookingModal = signal<boolean>(false);
 
   // Manual Booking Form state
   readonly newGuestName = signal<string>('');
   readonly newGuestEmail = signal<string>('');
-  readonly newRoomNumber = signal<string>('101');
-  readonly newRoomTitle = signal<string>('The Ocean Suite');
-  readonly newCheckIn = signal<string>('2026-11-20');
-  readonly newCheckOut = signal<string>('2026-11-24');
-  readonly newNights = signal<number>(4);
-  readonly newAdults = signal<number>(2);
-  readonly newAmount = signal<number>(180000);
-  readonly newPaymentStatus = signal<'Paid' | 'Pending'>('Paid');
+  readonly newRoomNumber = signal<string>('');
+  readonly newRoomTitle = signal<string>('');
+  readonly newCheckIn = signal<string>('');
+  readonly newCheckOut = signal<string>('');
+  readonly newNights = signal<number>(1);
+  readonly newAdults = signal<number>(1);
+  readonly newAmount = signal<number>(0);
+  readonly newPaymentStatus = signal<'Paid' | 'Pending'>('Pending');
 
   readonly tabs: TabItem[] = [
     { id: 'timeline', label: 'Timeline' },

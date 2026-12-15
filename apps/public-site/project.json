@@ -60,6 +60,9 @@
       },
       "executor": "@angular/build:dev-server",
       "defaultConfiguration": "development",
+      "options": {
+        "proxyConfig": "apps/public-site/proxy.conf.json"
+      },
       "configurations": {
         "production": {
           "buildTarget": "public-site:build:production"

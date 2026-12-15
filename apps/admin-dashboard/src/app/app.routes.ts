@@ -142,12 +142,18 @@ export const appRoutes: Route[] = [
     ],
   },
   {
+    path: 'login',
+    redirectTo: 'auth/login',
+    pathMatch: 'full',
+  },
+  {
     path: 'auth',
     component: MinimalLayout,
     children: [
       {
         path: 'login',
         component: AuthLoginComponent,
+        data: { audience: 'admin' },
       },
     ],
   },

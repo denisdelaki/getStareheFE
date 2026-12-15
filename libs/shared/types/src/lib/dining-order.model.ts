@@ -13,6 +13,7 @@ export interface OrderLine {
 
 export interface DiningOrder {
   readonly id: string;
+  readonly trackingToken?: string;
   readonly lines: readonly OrderLine[];
   readonly deliveryMode: string;
   readonly deliveryLocation: string;

@@ -118,16 +118,16 @@
           @if (!isDiningOnly()) {
             <div class="flex justify-between">
               <span>Rooms</span>
-              <span class="font-medium text-[#1C1C1E]">KES 6,840,000</span>
+              <span class="font-medium text-[#1C1C1E]">KES {{ reports().roomRevenue.toLocaleString() }}</span>
             </div>
           }
           <div class="flex justify-between">
             <span>Food & Beverage</span>
-            <span class="font-medium text-[#1C1C1E]">KES 1,280,000</span>
+            <span class="font-medium text-[#1C1C1E]">KES {{ endOfDayReport().totalRevenue.toLocaleString() }}</span>
           </div>
           <div class="flex justify-between">
             <span>Experiences & Events</span>
-            <span class="font-medium text-[#1C1C1E]">KES 500,000</span>
+            <span class="font-medium text-[#1C1C1E]">KES 0</span>
           </div>
         </div>
       </div>

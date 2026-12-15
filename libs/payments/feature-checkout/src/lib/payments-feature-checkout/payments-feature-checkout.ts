@@ -76,7 +76,7 @@ export class PaymentsFeatureCheckout {
   );
 
   protected readonly method = signal<PaymentMethod>('mpesa');
-  protected readonly phone = signal('+254 712 345 678');
+  protected readonly phone = signal('');
   protected readonly promoInput = signal('');
   protected readonly promo = signal<PromoResult | null>(null);
   protected readonly submitting = signal(false);
@@ -139,7 +139,7 @@ export class PaymentsFeatureCheckout {
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => void this.router.navigate(['/order', order.id, 'tracking']),
+        next: () => void this.router.navigate(['/order', order.trackingToken || order.id, 'tracking']),
         error: () => {
           this.submitting.set(false);
           this.error.set('We couldn’t complete the payment. Please try again.');

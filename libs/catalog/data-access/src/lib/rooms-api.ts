@@ -1,249 +1,14 @@
 import { Injectable, InjectionToken, Provider } from '@angular/core';
-import { Observable, of } from 'rxjs';
-import type {
+import { Observable, from, of } from 'rxjs';
+import { map, catchError } from 'rxjs/operators';
+import { ApiService } from '@org/shared-api-client';
+import {
   RoomDetail,
   RoomListing,
   RoomSummary,
 } from '@org/catalog-util';
 
-export type {
-  RoomDetail,
-  RoomGalleryImage,
-  RoomListing,
-  RoomPolicies,
-  RoomSummary,
-} from '@org/catalog-util';
-
-export const MOCK_ROOM_DETAILS: readonly RoomDetail[] = [
-  {
-    id: 'room-1',
-    slug: 'the-ocean-suite',
-    title: 'The Ocean Suite',
-    pricePerNight: 28000,
-    area: 60,
-    bed: 'King bed',
-    feature: 'Ocean view',
-    view: 'Ocean',
-    imageUrl: '/assets/images/home/room-ocean-suite.webp',
-    imageAlt: 'The Ocean Suite bedroom with canopy bed and panoramic ocean views',
-    description:
-      'Perched directly above the Indian Ocean, The Ocean Suite offers an expansive private terrace, custom hand-carved king canopy bed, and floor-to-ceiling glass doors framing sun-drenched coastal sunrises.',
-    fullDescription:
-      'Wake to the gentle rhythm of coastal tides. The Ocean Suite features sustainable mvule timber finishes, an open-concept en-suite bathroom with a freestanding stone soaking tub, artisanal brass fixtures, and a shaded daybed on the private terrace. Designed for unhurried contemplation and barefoot elegance.',
-    amenities: [
-      'Terrace',
-      'Breakfast',
-      'Wi-Fi',
-      'Freestanding tub',
-      'Air conditioning',
-      'Espresso bar',
-      'Artisanal robes',
-      'Outdoor shower',
-    ],
-    availability: 'available',
-    capacity: {
-      adults: 2,
-      children: 1,
-      totalGuests: 3,
-    },
-    galleryImages: [
-      {
-        url: '/assets/images/home/room-ocean-suite.webp',
-        alt: 'The Ocean Suite canopy bed facing the turquoise ocean waters',
-        caption: 'Master bedroom with panoramic ocean views',
-      },
-      {
-        url: '/assets/images/home/hero-coastal-sanctuary.jpg',
-        alt: 'Terrace lounge overlooking Diani coral reef and palm canopy',
-        caption: 'Private sunset terrace with ocean breeze',
-      },
-      {
-        url: '/assets/images/home/room-pool-villa.jpg',
-        alt: 'En-suite bathroom with natural stone soaking tub and outdoor shower',
-        caption: 'Freestanding soaking tub with artisanal botanical toiletries',
-      },
-    ],
-    highlights: [
-      'Panoramic 180° Indian Ocean views',
-      'Direct private access to cliffside sun lounge',
-      'Daily curated coastal breakfast included',
-      'Evening turndown ritual with indigenous botanical scents',
-    ],
-    policies: {
-      checkInTime: '14:00',
-      checkOutTime: '11:00',
-      cancellation: 'Free until 17 Nov',
-      smoking: 'Non-smoking suites throughout',
-      pets: 'Service animals welcome upon prior notice',
-    },
-    priceBreakdown: {
-      nightlyRate: 28000,
-      taxRate: 0.16,
-    },
-  },
-  {
-    id: 'room-2',
-    slug: 'the-garden-retreat',
-    title: 'The Garden Retreat',
-    pricePerNight: 22000,
-    area: 45,
-    bed: 'King bed',
-    feature: 'Garden view',
-    view: 'Garden',
-    imageUrl: '/assets/images/home/room-garden-retreat.jpg',
-    imageAlt: 'The Garden Retreat carved stone room opening to lush coastal gardens',
-    description:
-      'Immersed in indigenous coastal flora and birdsong, The Garden Retreat provides a cool, shaded oasis featuring natural coral-rag stone walls and a secluded garden patio.',
-    fullDescription:
-      'A peaceful haven sheltered under towering baobabs and flowering bougainvillea. Handcrafted Swahili carvings, a lavish king bed, woven palm mats, and indoor-outdoor living spaces that invite the fragrance of jasmine and ocean mist.',
-    amenities: [
-      'Patio',
-      'Breakfast',
-      'Wi-Fi',
-      'Rain shower',
-      'Air conditioning',
-      'Botanical garden views',
-      'Artisanal tea bar',
-      'Organic amenities',
-    ],
-    availability: 'available',
-    capacity: {
-      adults: 2,
-      children: 1,
-      totalGuests: 3,
-    },
-    galleryImages: [
-      {
-        url: '/assets/images/home/room-garden-retreat.jpg',
-        alt: 'The Garden Retreat bedroom with natural wood furnishings and garden terrace',
-        caption: 'Serene interior framed by vibrant tropical gardens',
-      },
-      {
-        url: '/assets/images/home/experience-spa.jpg',
-        alt: 'Private garden veranda with lounge seating and shade canopy',
-        caption: 'Private veranda surrounded by indigenous palms',
-      },
-      {
-        url: '/assets/images/home/hero-coastal-sanctuary.jpg',
-        alt: 'Pathways connecting garden retreats through flowering flora',
-        caption: 'Lush tropical estate grounds',
-      },
-    ],
-    highlights: [
-      'Secluded private garden patio with hammock',
-      'Calm, shaded environment ideal for restorative stays',
-      'Artisanal tea & coffee ritual replenished daily',
-      'Breakfast served in garden or on private patio',
-    ],
-    policies: {
-      checkInTime: '14:00',
-      checkOutTime: '11:00',
-      cancellation: 'Free until 17 Nov',
-      smoking: 'Non-smoking suites throughout',
-      pets: 'Service animals welcome upon prior notice',
-    },
-    priceBreakdown: {
-      nightlyRate: 22000,
-      taxRate: 0.16,
-    },
-  },
-  {
-    id: 'room-3',
-    slug: 'the-pool-villa',
-    title: 'The Pool Villa',
-    pricePerNight: 48000,
-    area: 110,
-    bed: '2 bedrooms',
-    feature: 'Private pool',
-    view: 'Private pool',
-    imageUrl: '/assets/images/home/room-pool-villa.jpg',
-    imageAlt: 'The Pool Villa with private lap pool, sun terrace, and evening lighting',
-    description:
-      'The pinnacle of private luxury at Starehe House. A two-bedroom sanctuary complete with its own private infinity pool, sundowner terrace, dedicated butler service, and generous entertaining pavilion.',
-    fullDescription:
-      'Crafted for families or intimate travel companions desiring absolute privacy. Includes two master en-suite bedrooms, a shaded outdoor dining boma, a private 12-meter pool overlooking coconut groves, and personalized dining experiences curated by our resident private chef.',
-    amenities: [
-      'Private pool',
-      '2 bedrooms',
-      'Breakfast',
-      'Wi-Fi',
-      'Butler service',
-      'Private chef on request',
-      'Full kitchen & bar',
-      'Air conditioning',
-    ],
-    availability: 'available',
-    capacity: {
-      adults: 4,
-      children: 2,
-      totalGuests: 6,
-    },
-    galleryImages: [
-      {
-        url: '/assets/images/home/room-pool-villa.jpg',
-        alt: 'The Pool Villa infinity pool at dusk with illuminated deck',
-        caption: 'Private lap pool and open-air sunset deck',
-      },
-      {
-        url: '/assets/images/home/room-ocean-suite.webp',
-        alt: 'Primary master bedroom suite with pool access',
-        caption: 'Primary bedroom opening directly to pool terrace',
-      },
-      {
-        url: '/assets/images/home/hero-coastal-sanctuary.jpg',
-        alt: 'Covered Swahili dining pavilion with timber dining table',
-        caption: 'Alfresco dining pavilion for private meals',
-      },
-    ],
-    highlights: [
-      'Dedicated 12m private pool and sundeck',
-      'Two master suites with king beds and private en-suites',
-      'Dedicated host & butler throughout your stay',
-      'Private poolside breakfast & sundowners included',
-    ],
-    policies: {
-      checkInTime: '14:00',
-      checkOutTime: '11:00',
-      cancellation: 'Free until 17 Nov',
-      smoking: 'Non-smoking indoor areas',
-      pets: 'Service animals welcome upon prior notice',
-    },
-    priceBreakdown: {
-      nightlyRate: 48000,
-      taxRate: 0.16,
-    },
-  },
-];
-
-export const MOCK_FEATURED_ROOMS: readonly RoomSummary[] = MOCK_ROOM_DETAILS.map(
-  (r) => ({
-    id: r.id,
-    slug: r.slug,
-    title: r.title,
-    pricePerNight: r.pricePerNight,
-    area: r.area,
-    bed: r.bed,
-    feature: r.feature,
-    imageUrl: r.imageUrl,
-    imageAlt: r.imageAlt,
-  })
-);
-
-export const MOCK_ROOM_LISTINGS: readonly RoomListing[] = MOCK_ROOM_DETAILS.map(
-  (r) => ({
-    id: r.id,
-    slug: r.slug,
-    title: r.title,
-    pricePerNight: r.pricePerNight,
-    area: r.area,
-    bed: r.bed,
-    feature: r.feature,
-    imageUrl: r.imageUrl,
-    imageAlt: r.imageAlt,
-    amenities: r.amenities,
-    availability: r.availability,
-  })
-);
+export type { RoomDetail, RoomListing, RoomSummary };
 
 export abstract class RoomsApi {
   abstract getFeaturedRooms(): Observable<readonly RoomSummary[]>;
@@ -264,26 +29,157 @@ export abstract class RoomsApi {
   }>;
 }
 
+function firstRoomImage(item: any): string {
+  if (typeof item.imageUrl === 'string' && item.imageUrl) return item.imageUrl;
+  if (Array.isArray(item.images) && item.images.length > 0) {
+    const first = item.images[0];
+    if (typeof first === 'string') return first;
+    if (first?.url) return first.url;
+  }
+  if (Array.isArray(item.photos) && item.photos.length > 0 && item.photos[0]?.url) {
+    return item.photos[0].url;
+  }
+  return '';
+}
+
+function toGalleryImages(item: any): { url: string; alt: string; caption: string }[] {
+  if (Array.isArray(item.images) && item.images.length > 0) {
+    return item.images.map((img: any) =>
+      typeof img === 'string'
+        ? { url: img, alt: item.name || '', caption: item.name || '' }
+        : { url: img.url || '', alt: img.alt || img.caption || item.name || '', caption: img.caption || item.name || '' }
+    );
+  }
+  if (Array.isArray(item.photos) && item.photos.length > 0) {
+    return item.photos.map((p: any) => ({
+      url: p.url || '',
+      alt: p.caption || item.name || '',
+      caption: p.caption || item.name || '',
+    }));
+  }
+  return [];
+}
+
+function toRoomDetail(item: any): RoomDetail {
+  const pricePerNight = item.basePriceMinor != null
+    ? Math.round(item.basePriceMinor / 100)
+    : Number(item.basePrice ?? item.pricePerNight ?? 0);
+  const maxOccupancy = Number(item.maxOccupancy ?? item.maxAdults ?? 2);
+  const baseOccupancy = Number(item.baseOccupancy ?? maxOccupancy);
+  const children = Math.max(0, maxOccupancy - baseOccupancy);
+
+  return {
+    id: item.id,
+    slug: item.slug || item.id,
+    title: item.name || item.title || '',
+    pricePerNight,
+    area: Number(item.areaSquareMeters ?? item.area ?? 0),
+    bed: item.bedConfiguration || item.bed || '',
+    feature: item.viewType || item.feature || '',
+    view: item.viewType || item.view || '',
+    imageUrl: firstRoomImage(item),
+    imageAlt: item.imageAlt || item.name || '',
+    description: item.shortDescription || item.description || '',
+    fullDescription: item.fullDescription || item.description || '',
+    amenities: Array.isArray(item.amenities) ? item.amenities : [],
+    availability: item.isPublished === false ? 'unavailable' : 'available',
+    capacity: {
+      adults: baseOccupancy,
+      children,
+      totalGuests: maxOccupancy,
+    },
+    galleryImages: toGalleryImages(item),
+    highlights: Array.isArray(item.highlights) ? item.highlights : [],
+    policies: {
+      checkInTime: item.policies?.checkInTime || '14:00',
+      checkOutTime: item.policies?.checkOutTime || '11:00',
+      cancellation: item.policies?.cancellation || '',
+      smoking: item.policies?.smoking || '',
+      pets: item.policies?.pets || '',
+    },
+    priceBreakdown: {
+      nightlyRate: pricePerNight,
+      taxRate: 0.16,
+    },
+  } as RoomDetail;
+}
+
 @Injectable({
   providedIn: 'root',
 })
-export class MockRoomsApi implements RoomsApi {
+export class HttpRoomsApi implements RoomsApi {
   getFeaturedRooms(): Observable<readonly RoomSummary[]> {
-    return of(MOCK_FEATURED_ROOMS);
+    return from(ApiService.apiV1PublicRoomsList()).pipe(
+      map((res: any) => {
+        const results = res?.results || res || [];
+        if (!Array.isArray(results)) return [];
+        return results.map((item: any) => {
+          const detail = toRoomDetail(item);
+          return {
+            id: detail.id,
+            slug: detail.slug,
+            title: detail.title,
+            pricePerNight: detail.pricePerNight,
+            area: detail.area,
+            bed: detail.bed,
+            feature: detail.feature,
+            imageUrl: detail.imageUrl,
+            imageAlt: detail.imageAlt,
+          };
+        });
+      }),
+      catchError(() => of([]))
+    );
   }
 
   getListings(): Observable<readonly RoomListing[]> {
-    return of(MOCK_ROOM_LISTINGS);
+    return from(ApiService.apiV1PublicRoomsList()).pipe(
+      map((res: any) => {
+        const results = res?.results || res || [];
+        if (!Array.isArray(results)) return [];
+        return results.map((item: any) => {
+          const detail = toRoomDetail(item);
+          return {
+            id: detail.id,
+            slug: detail.slug,
+            title: detail.title,
+            pricePerNight: detail.pricePerNight,
+            area: detail.area,
+            bed: detail.bed,
+            feature: detail.feature,
+            imageUrl: detail.imageUrl,
+            imageAlt: detail.imageAlt,
+            amenities: detail.amenities,
+            availability: detail.availability,
+          };
+        });
+      }),
+      catchError(() => of([]))
+    );
   }
 
   getRoomBySlug(slug: string): Observable<RoomDetail | null> {
-    const room = MOCK_ROOM_DETAILS.find((r) => r.slug === slug || r.id === slug) ?? null;
-    return of(room);
+    return from(ApiService.apiV1PublicRoomsRetrieve(slug)).pipe(
+      map((item: any) => {
+        if (!item || !item.id) return null;
+        return toRoomDetail(item);
+      }),
+      catchError(() => of(null))
+    );
   }
 
   getRoomsByIds(ids: readonly string[]): Observable<readonly RoomDetail[]> {
-    const rooms = MOCK_ROOM_DETAILS.filter((r) => ids.includes(r.id) || ids.includes(r.slug));
-    return of(rooms);
+    if (!ids || ids.length === 0) return of([]);
+    return from(ApiService.apiV1PublicRoomsList()).pipe(
+      map((res: any) => {
+        const results = res?.results || res || [];
+        if (!Array.isArray(results)) return [];
+        return results
+          .filter((item: any) => ids.includes(item.id) || ids.includes(item.slug))
+          .map((item: any) => toRoomDetail(item));
+      }),
+      catchError(() => of([]))
+    );
   }
 
   checkAvailability(
@@ -298,31 +194,41 @@ export class MockRoomsApi implements RoomsApi {
     taxes: number;
     total: number;
   }> {
-    const room = MOCK_ROOM_DETAILS.find((r) => r.id === roomId || r.slug === roomId);
-    const rate = room ? room.pricePerNight : 28000;
-    // Default 3 nights if diff is invalid
-    const nights = 3;
-    const subtotal = rate * nights;
-    const taxes = Math.round(subtotal * 0.16);
-    const total = subtotal + taxes;
-
-    return of({
-      available: true,
-      nightlyRate: rate,
-      nights,
-      subtotal,
-      taxes,
-      total,
-    });
+    return from(
+      ApiService.apiV1PublicBookingsQuoteCreate({
+        roomSlug: roomId,
+        checkIn,
+        checkOut,
+      })
+    ).pipe(
+      map((quote) => ({
+        available: true,
+        nightlyRate: Math.round((quote.pricing?.nightlyRateMinor ?? 0) / 100),
+        nights: quote.nights ?? quote.pricing?.nights ?? 0,
+        subtotal: Math.round((quote.pricing?.roomTotalMinor ?? 0) / 100),
+        taxes: Math.round((quote.pricing?.taxMinor ?? 0) / 100),
+        total: Math.round((quote.pricing?.totalAmountMinor ?? 0) / 100),
+      })),
+      catchError(() =>
+        of({
+          available: false,
+          nightlyRate: 0,
+          nights: 0,
+          subtotal: 0,
+          taxes: 0,
+          total: 0,
+        })
+      )
+    );
   }
 }
 
 export const ROOMS_API = new InjectionToken<RoomsApi>('ROOMS_API', {
   providedIn: 'root',
-  factory: () => new MockRoomsApi(),
+  factory: () => new HttpRoomsApi(),
 });
 
-export function provideRoomsApi(impl = MockRoomsApi): Provider {
+export function provideRoomsApi(impl: new () => RoomsApi = HttpRoomsApi): Provider {
   return {
     provide: ROOMS_API,
     useClass: impl,

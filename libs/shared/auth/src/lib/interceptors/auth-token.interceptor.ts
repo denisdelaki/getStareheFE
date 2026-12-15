@@ -26,6 +26,16 @@ export const authTokenInterceptor: HttpInterceptorFn = (req, next) => {
     headers['X-Tenant-Id'] = tenantId;
   }
 
+  // Attach XSRF-TOKEN on mutating requests
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method.toUpperCase())) {
+    if (typeof document !== 'undefined') {
+      const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
+      if (match) {
+        headers['X-XSRF-TOKEN'] = decodeURIComponent(match[1]);
+      }
+    }
+  }
+
   const modifiedReq = req.clone({
     setHeaders: headers,
     withCredentials: true,
@@ -35,7 +45,7 @@ export const authTokenInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((err: unknown) => {
       if (err instanceof HttpErrorResponse) {
         // Handle 401 Unauthorized - Session Expiration
-        if (err.status === 401 && !req.url.includes('/auth/login')) {
+        if (err.status === 401 && !req.url.includes('/auth/')) {
           authService.logout();
           if (router) {
             const currentUrl = router.url || '/';

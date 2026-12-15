@@ -1,5 +1,94 @@
-/**
- * Generated API client entrypoint.
- * This file is overwritten by the OpenAPI generation script.
- */
-export {};
+/* generated using openapi-typescript-codegen -- do not edit */
+/* istanbul ignore file */
+/* tslint:disable */
+/* eslint-disable */
+export { ApiError } from './core/ApiError';
+export { CancelablePromise, CancelError } from './core/CancelablePromise';
+export { OpenAPI } from './core/OpenAPI';
+export type { OpenAPIConfig } from './core/OpenAPI';
+
+export type { AdminBookingCheckInRequest } from './models/AdminBookingCheckInRequest';
+export type { AdminBookingListItem } from './models/AdminBookingListItem';
+export type { AdminKitchenOrder } from './models/AdminKitchenOrder';
+export type { AdminKitchenOrderItem } from './models/AdminKitchenOrderItem';
+export type { AdminMenuItem } from './models/AdminMenuItem';
+export type { AdminMenuItemCreateUpdateRequest } from './models/AdminMenuItemCreateUpdateRequest';
+export type { AdminRoomCreateRequest } from './models/AdminRoomCreateRequest';
+export type { AdminRoomListItem } from './models/AdminRoomListItem';
+export type { AdminRoomType } from './models/AdminRoomType';
+export type { AdminServiceCreateRequest } from './models/AdminServiceCreateRequest';
+export type { AdminServiceCreateStatusEnum } from './models/AdminServiceCreateStatusEnum';
+export type { AdminServiceListItem } from './models/AdminServiceListItem';
+export type { AdminServicePublishRequest } from './models/AdminServicePublishRequest';
+export type { AdminTableListItem } from './models/AdminTableListItem';
+export type { AdminTableReservationCreateRequest } from './models/AdminTableReservationCreateRequest';
+export type { AdminTableReservationListItem } from './models/AdminTableReservationListItem';
+export type { AdminTableStatusUpdateStatusEnum } from './models/AdminTableStatusUpdateStatusEnum';
+export type { AdminTimelineBar } from './models/AdminTimelineBar';
+export type { AdminTimelineBarStatusEnum } from './models/AdminTimelineBarStatusEnum';
+export type { AdminTimelineRow } from './models/AdminTimelineRow';
+export type { AuthSessionResponse } from './models/AuthSessionResponse';
+export type { AuthUserResponse } from './models/AuthUserResponse';
+export type { ColorEnum } from './models/ColorEnum';
+export type { FulfillmentEnum } from './models/FulfillmentEnum';
+export type { KitchenOrderStatusEnum } from './models/KitchenOrderStatusEnum';
+export type { LoginRequestRequest } from './models/LoginRequestRequest';
+export type { MemberConsent } from './models/MemberConsent';
+export type { MemberFavorite } from './models/MemberFavorite';
+export type { MemberFavoriteCreateRequest } from './models/MemberFavoriteCreateRequest';
+export type { MemberNotification } from './models/MemberNotification';
+export type { MemberPreferences } from './models/MemberPreferences';
+export type { MemberPreferencesRequest } from './models/MemberPreferencesRequest';
+export type { MemberProfile } from './models/MemberProfile';
+export type { MemberReferral } from './models/MemberReferral';
+export type { MemberRegisterRequestRequest } from './models/MemberRegisterRequestRequest';
+export type { MethodEnum } from './models/MethodEnum';
+export type { PatchedAdminKitchenOrderStatusUpdateRequest } from './models/PatchedAdminKitchenOrderStatusUpdateRequest';
+export type { PatchedAdminRoomStatusUpdateRequest } from './models/PatchedAdminRoomStatusUpdateRequest';
+export type { PatchedAdminTableStatusUpdateRequest } from './models/PatchedAdminTableStatusUpdateRequest';
+export type { PatchedMemberConsentUpdateRequest } from './models/PatchedMemberConsentUpdateRequest';
+export type { PatchedMemberProfileUpdateRequest } from './models/PatchedMemberProfileUpdateRequest';
+export type { PatchedPlatformTenantStatusUpdateRequestRequest } from './models/PatchedPlatformTenantStatusUpdateRequestRequest';
+export type { PillowEnum } from './models/PillowEnum';
+export type { PlatformPlan } from './models/PlatformPlan';
+export type { PlatformTenantDetail } from './models/PlatformTenantDetail';
+export type { PlatformTenantItem } from './models/PlatformTenantItem';
+export type { PlatformTenantStatusUpdateRequestStatusEnum } from './models/PlatformTenantStatusUpdateRequestStatusEnum';
+export type { PlatformTenantStatusUpdateResponse } from './models/PlatformTenantStatusUpdateResponse';
+export type { PublicBookingCreateRequest } from './models/PublicBookingCreateRequest';
+export type { PublicBookingDetail } from './models/PublicBookingDetail';
+export type { PublicBookingGuestsInputRequest } from './models/PublicBookingGuestsInputRequest';
+export type { PublicBookingQuoteInputRequest } from './models/PublicBookingQuoteInputRequest';
+export type { PublicBookingQuoteOutput } from './models/PublicBookingQuoteOutput';
+export type { PublicExperience } from './models/PublicExperience';
+export type { PublicGuestDetailsRequest } from './models/PublicGuestDetailsRequest';
+export type { PublicMenuCategory } from './models/PublicMenuCategory';
+export type { PublicMenuItem } from './models/PublicMenuItem';
+export type { PublicOrderCreateRequest } from './models/PublicOrderCreateRequest';
+export type { PublicOrderDetail } from './models/PublicOrderDetail';
+export type { PublicOrderItemDetail } from './models/PublicOrderItemDetail';
+export type { PublicOrderItemInputRequest } from './models/PublicOrderItemInputRequest';
+export type { PublicPaymentInitiateRequestRequest } from './models/PublicPaymentInitiateRequestRequest';
+export type { PublicPaymentInitiateResponse } from './models/PublicPaymentInitiateResponse';
+export type { PublicPaymentStatusResponse } from './models/PublicPaymentStatusResponse';
+export type { PublicRoomDetail } from './models/PublicRoomDetail';
+export type { PublicRoomListItem } from './models/PublicRoomListItem';
+export type { PublicStayPricing } from './models/PublicStayPricing';
+export type { PublicTableReservationCreateRequest } from './models/PublicTableReservationCreateRequest';
+export type { PublicTableReservationDetail } from './models/PublicTableReservationDetail';
+export type { PublicTableResolve } from './models/PublicTableResolve';
+export type { PublicTenantBranding } from './models/PublicTenantBranding';
+export type { PublicTenantConfig } from './models/PublicTenantConfig';
+export type { PublicTenantContact } from './models/PublicTenantContact';
+export type { PublicTenantTheme } from './models/PublicTenantTheme';
+export type { RoomLocationEnum } from './models/RoomLocationEnum';
+export type { RoomStatusEnum } from './models/RoomStatusEnum';
+export type { SignedUploadRequestRequest } from './models/SignedUploadRequestRequest';
+export type { SignedUploadResponse } from './models/SignedUploadResponse';
+export type { StationEnum } from './models/StationEnum';
+
+export { ApiService } from './services/ApiService';
+export { AuthService } from './services/AuthService';
+export { HealthzService } from './services/HealthzService';
+export { ReadyzService } from './services/ReadyzService';
+export { WebhooksService } from './services/WebhooksService';

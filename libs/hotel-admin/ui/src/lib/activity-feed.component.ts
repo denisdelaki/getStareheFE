@@ -21,7 +21,7 @@ export interface ActivityItem {
         </h3>
 
         <div class="space-y-5">
-          @for (item of items(); track item.title + item.subtitle) {
+          @for (item of items(); track item.id ?? $index) {
             <div class="border-b border-[#F5F4F0] pb-4 last:border-b-0 last:pb-0">
               <div class="text-sm font-medium text-[#1C1C1E]">
                 {{ item.title }}

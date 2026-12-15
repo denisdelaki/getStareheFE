@@ -1,5 +1,6 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
-import { SessionResetService } from '@org/shared-auth';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { ApiService } from '@org/shared-api-client';
+import { AuthService, SessionResetService } from '@org/shared-auth';
 import {
   MemberBooking,
   MemberInvoice,
@@ -13,252 +14,43 @@ import {
   SupportTicketItem,
 } from '../models/member.models';
 
-const INITIAL_PROFILE: MemberProfile = {
-  id: 'usr_amelia_reed',
-  firstName: 'Amelia',
-  lastName: 'Reed',
-  email: 'amelia.reed@example.com',
-  pillowPreference: 'Feather-free',
-  dietaryNeeds: 'No peanuts',
+const EMPTY_PROFILE: MemberProfile = {
+  id: '',
+  firstName: '',
+  lastName: '',
+  email: '',
+  pillowPreference: '',
+  dietaryNeeds: '',
   preferredLanguage: 'English',
-  communication: 'Email & WhatsApp',
-  rememberPreferences: true,
+  communication: 'Email',
+  rememberPreferences: false,
   notifyBookingsOrders: true,
   sendOccasionalOffers: false,
-  tier: 'Gold member',
-  tierId: 'gold',
-  points: 7500,
-  nextTierPoints: 10000,
-  pointsToNextTier: 2500,
-  memberSince: 'July 2024',
-  referralCode: 'AMELIA25',
+  tier: 'Member',
+  tierId: 'member',
+  points: 0,
+  nextTierPoints: 1000,
+  pointsToNextTier: 1000,
+  memberSince: '',
+  referralCode: '',
 };
-
-const INITIAL_BOOKINGS: MemberBooking[] = [
-  {
-    id: 'SH-2026-0482',
-    roomTitle: 'The Ocean Suite',
-    roomSlug: 'ocean-suite',
-    imageUrl:
-      'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1200&q=80',
-    datesDisplay: '20–23 Nov 2026',
-    nights: 3,
-    guests: '2 adults',
-    totalAmount: 97440,
-    status: 'confirmed',
-    freeCancellationUntil: '17 Nov',
-    daysUntilStay: 7,
-    isUpcoming: true,
-  },
-  {
-    id: 'SH-2026-0176',
-    roomTitle: 'The Garden Retreat',
-    roomSlug: 'garden-retreat',
-    imageUrl:
-      'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1200&q=80',
-    datesDisplay: '12–15 Jul 2026',
-    nights: 3,
-    guests: '2 adults',
-    totalAmount: 76560,
-    status: 'past',
-    freeCancellationUntil: '9 Jul',
-    daysUntilStay: 0,
-    isUpcoming: false,
-    lastStay: true,
-  },
-];
-
-const INITIAL_ORDERS: MemberOrder[] = [
-  {
-    id: 'SH-1048',
-    roomNumber: 'Suite 204',
-    status: 'preparing',
-    statusStep: 2, // 1: Received, 2: Preparing, 3: On the way, 4: Delivered
-    estimatedArrival: 'Arriving in 15–20 minutes · Suite 204',
-    itemsSummary: 'Swahili grilled catch × 1 · Garden harvest bowl × 1',
-    totalAmount: 5040,
-    paymentMethod: 'M-Pesa',
-    orderDate: '13 Nov 2026',
-  },
-  {
-    id: 'SH-1022',
-    roomNumber: 'Suite 204',
-    status: 'delivered',
-    statusStep: 4,
-    estimatedArrival: 'Delivered',
-    itemsSummary: 'Coastal breakfast for two',
-    historicalDescription: 'Coastal breakfast for two',
-    totalAmount: 3480,
-    paymentMethod: 'Room charge',
-    orderDate: '10 Nov 2026',
-  },
-];
-
-const INITIAL_REWARDS: MemberReward[] = [
-  {
-    id: 'rew_spa',
-    title: 'Redeem a spa ritual',
-    pointsCost: 5000,
-    canRedeem: true,
-  },
-  {
-    id: 'rew_dhow',
-    title: 'Sunset dhow for two',
-    pointsCost: 7000,
-    canRedeem: true,
-  },
-  {
-    id: 'rew_room',
-    title: 'A room on us',
-    pointsCost: 12000,
-    canRedeem: false,
-  },
-];
-
-const INITIAL_POINTS_JOURNEY: PointsHistoryItem[] = [
-  {
-    date: '12 Jul',
-    description: 'Stay at Starehe House',
-    pointsDelta: 2200,
-  },
-  {
-    date: '09 Nov',
-    description: 'Referral · Sophie W.',
-    pointsDelta: 1000,
-  },
-];
-
-const INITIAL_INVOICES: MemberInvoice[] = [
-  {
-    date: '13 Nov 2026',
-    description: 'Ocean Suite · SH-2026-0482',
-    amount: 97440,
-    status: 'Paid',
-  },
-  {
-    date: '13 Nov 2026',
-    description: 'Dining · SH-1048',
-    amount: 5040,
-    status: 'Paid',
-  },
-  {
-    date: '12 Jul 2026',
-    description: 'Garden Retreat · SH-2026-0176',
-    amount: 76560,
-    status: 'Paid',
-  },
-];
-
-const INITIAL_PAYMENT_METHODS: SavedPaymentMethod[] = [
-  {
-    id: 'pm_visa_4242',
-    brand: 'VISA',
-    last4: '4242',
-    expires: '11/29',
-    isDefault: true,
-  },
-];
-
-const INITIAL_FAVORITES: SavedFavoriteItem[] = [
-  {
-    id: 'fav_ocean',
-    category: 'stays',
-    title: 'The Ocean Suite',
-    subtitle: 'King bed · Ocean front · 60 m²',
-    imageUrl:
-      'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80',
-    rate: 'KES 28,000 / night',
-    link: '/stay/the-ocean-suite',
-  },
-  {
-    id: 'fav_dhow',
-    category: 'experiences',
-    title: 'Sunset Dhow Sailing',
-    subtitle: 'Private sail with coastal sundowners · 2.5 hrs',
-    imageUrl:
-      'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80',
-    rate: 'KES 14,000 / couple',
-    link: '/experiences/sunset-dhow-sailing',
-  },
-  {
-    id: 'fav_comp',
-    category: 'comparisons',
-    title: 'Ocean Suite vs Garden Retreat',
-    subtitle: 'Differences highlighted · 60 m² vs 45 m²',
-    imageUrl:
-      'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80',
-    link: '/compare',
-  },
-];
-
-const INITIAL_NOTIFICATIONS: MemberNotificationItem[] = [
-  {
-    id: 'notif_1',
-    title: 'Your stay is confirmed',
-    message: 'Ocean Suite · 20–23 Nov 2026',
-    timeAgo: 'Just now',
-    read: false,
-    type: 'booking',
-  },
-  {
-    id: 'notif_2',
-    title: 'Your order is being prepared',
-    message: 'Our kitchen is making something delicious.',
-    timeAgo: '2 min ago',
-    read: false,
-    type: 'order',
-  },
-  {
-    id: 'notif_3',
-    title: 'Welcome to Gold',
-    message: "You've unlocked late checkout and more.",
-    timeAgo: 'Yesterday',
-    read: true,
-    type: 'loyalty',
-  },
-];
-
-const INITIAL_SUPPORT_TICKETS: SupportTicketItem[] = [
-  {
-    id: 'Ticket #208',
-    subject: 'Airport arrival request',
-    status: 'in_progress',
-    lastUpdated: 'Reception replied 20 minutes ago.',
-    snippet: 'Airport arrival request · Reception replied 20 minutes ago.',
-    messages: [
-      {
-        id: 'msg_1',
-        sender: 'member',
-        senderName: 'Amelia Reed',
-        text: 'Hello, could you please arrange a private airport transfer from Mombasa Moi International Airport for my arrival on 20 November at 3:15 PM? Thank you.',
-        timestamp: 'Today at 1:45 PM',
-      },
-      {
-        id: 'msg_2',
-        sender: 'concierge',
-        senderName: 'Reception Desk',
-        text: 'Jambo Amelia! It would be our absolute pleasure. Our private chauffeur will be waiting for you in the arrivals hall with a chilled towel and refreshments. We look forward to welcoming you.',
-        timestamp: '20 minutes ago',
-      },
-    ],
-  },
-];
 
 @Injectable({ providedIn: 'root' })
 export class MemberStoreService {
+  private readonly authService = inject(AuthService, { optional: true });
   private readonly sessionReset = inject(SessionResetService, { optional: true });
 
-  // Signals
-  readonly profile = signal<MemberProfile>(INITIAL_PROFILE);
-  readonly bookings = signal<MemberBooking[]>(INITIAL_BOOKINGS);
-  readonly orders = signal<MemberOrder[]>(INITIAL_ORDERS);
-  readonly rewards = signal<MemberReward[]>(INITIAL_REWARDS);
-  readonly pointsJourney = signal<PointsHistoryItem[]>(INITIAL_POINTS_JOURNEY);
-  readonly invoices = signal<MemberInvoice[]>(INITIAL_INVOICES);
-  readonly paymentMethods = signal<SavedPaymentMethod[]>(INITIAL_PAYMENT_METHODS);
-  readonly favorites = signal<SavedFavoriteItem[]>(INITIAL_FAVORITES);
-  readonly notifications = signal<MemberNotificationItem[]>(INITIAL_NOTIFICATIONS);
-  readonly supportTickets = signal<SupportTicketItem[]>(INITIAL_SUPPORT_TICKETS);
+  // Signals — initialized empty; populated solely from backend APIs
+  readonly profile = signal<MemberProfile>(EMPTY_PROFILE);
+  readonly bookings = signal<MemberBooking[]>([]);
+  readonly orders = signal<MemberOrder[]>([]);
+  readonly rewards = signal<MemberReward[]>([]);
+  readonly pointsJourney = signal<PointsHistoryItem[]>([]);
+  readonly invoices = signal<MemberInvoice[]>([]);
+  readonly paymentMethods = signal<SavedPaymentMethod[]>([]);
+  readonly favorites = signal<SavedFavoriteItem[]>([]);
+  readonly notifications = signal<MemberNotificationItem[]>([]);
+  readonly supportTickets = signal<SupportTicketItem[]>([]);
 
   // Computeds
   readonly upcomingBooking = computed(() =>
@@ -287,10 +79,121 @@ export class MemberStoreService {
         this.resetState();
       });
     }
+
+    if (this.authService) {
+      effect(() => {
+        if (this.authService?.isAuthenticated()) {
+          this.loadFromApi().catch(() => {});
+        }
+      });
+    } else {
+      this.loadFromApi().catch(() => {});
+    }
+  }
+
+  async loadFromApi(): Promise<void> {
+    try {
+      const [profileRes, referralRes, consentRes, favoritesRes, notifsRes] =
+        await Promise.allSettled([
+          ApiService.apiV1MemberProfileRetrieve(),
+          ApiService.apiV1MemberReferralRetrieve(),
+          ApiService.apiV1MemberConsentRetrieve(),
+          ApiService.apiV1MemberFavoritesList(),
+          ApiService.apiV1MemberNotificationsList(),
+        ]);
+
+      if (profileRes.status === 'fulfilled' && profileRes.value) {
+        const p: any = profileRes.value;
+        const prefs = p.preferences || {};
+        this.profile.update((prev) => ({
+          ...prev,
+          id: p.id || prev.id,
+          firstName: p.firstName ?? prev.firstName,
+          lastName: p.lastName ?? prev.lastName,
+          email: p.email || prev.email,
+          pillowPreference: prefs.pillow || p.pillowPreference || prev.pillowPreference,
+          dietaryNeeds: Array.isArray(prefs.dietary)
+            ? prefs.dietary.join(', ')
+            : p.dietaryRestrictions || prev.dietaryNeeds,
+          preferredLanguage: prefs.newspaper || p.preferredLanguage || prev.preferredLanguage,
+          communication: prefs.specialRequests || prev.communication,
+          points: p.pointsBalance ?? prev.points,
+          tier: p.tier || prev.tier,
+        }));
+      }
+
+      if (referralRes.status === 'fulfilled' && referralRes.value) {
+        const r = referralRes.value;
+        this.profile.update((prev) => ({
+          ...prev,
+          referralCode: r.referralCode || prev.referralCode,
+        }));
+      }
+
+      if (consentRes.status === 'fulfilled' && consentRes.value) {
+        const c: any = consentRes.value;
+        this.profile.update((prev) => ({
+          ...prev,
+          sendOccasionalOffers: c.marketingEmail ?? c.marketingConsent ?? prev.sendOccasionalOffers,
+          notifyBookingsOrders: c.transactionalNotifications ?? prev.notifyBookingsOrders,
+        }));
+      }
+
+      if (favoritesRes.status === 'fulfilled' && favoritesRes.value) {
+        const favList: any = favoritesRes.value;
+        const results = Array.isArray(favList) ? favList : favList.results || [];
+        const mapped: SavedFavoriteItem[] = results.map((f: any) => ({
+          id: f.id,
+          category: (f.category || (f.itemType === 'room' ? 'stays' : 'experiences')) as any,
+          title: f.title || f.itemId || '',
+          subtitle: f.subtitle || f.metadata?.subtitle || '',
+          imageUrl: f.imageUrl || f.metadata?.imageUrl || '',
+          rate: f.rate || f.metadata?.rate || '',
+          link: f.link || f.metadata?.link || (f.itemId ? `/stay/${f.itemId}` : '/stay'),
+        }));
+        this.favorites.set(mapped);
+      }
+
+      if (notifsRes.status === 'fulfilled' && notifsRes.value) {
+        const nList: any = notifsRes.value;
+        const results = Array.isArray(nList) ? nList : nList.results || [];
+        const mapped: MemberNotificationItem[] = results.map((n: any) => ({
+          id: n.id,
+          title: n.title || '',
+          message: n.message || '',
+          timeAgo: n.createdAt ? new Date(n.createdAt).toLocaleDateString() : '',
+          read: Boolean(n.isRead),
+          type: (n.notificationType || n.category || 'booking') as any,
+        }));
+        this.notifications.set(mapped);
+      }
+    } catch {
+      // Leave state cleanly reflecting what was fetched
+    }
   }
 
   updateProfile(partial: Partial<MemberProfile>): void {
     this.profile.update((prev) => ({ ...prev, ...partial }));
+    const preferences: any = {};
+    if (partial.pillowPreference) {
+      preferences.pillow = partial.pillowPreference.toLowerCase();
+    }
+    if (partial.dietaryNeeds !== undefined) {
+      preferences.dietary = partial.dietaryNeeds
+        ? partial.dietaryNeeds.split(',').map((s) => s.trim()).filter(Boolean)
+        : [];
+    }
+    if (partial.preferredLanguage) {
+      preferences.newspaper = partial.preferredLanguage;
+    }
+    if (partial.communication) {
+      preferences.specialRequests = partial.communication;
+    }
+    ApiService.apiV1MemberProfilePartialUpdate({
+      firstName: partial.firstName,
+      lastName: partial.lastName,
+      preferences,
+    }).catch(() => {});
   }
 
   cancelBooking(id: string): void {
@@ -299,13 +202,12 @@ export class MemberStoreService {
     );
   }
 
-  modifyBooking(id: string, notes?: string): void {
-    // Add notification / ticket for modification
+  modifyBooking(id: string, _notes?: string): void {
     this.notifications.update((prev) => [
       {
         id: `notif_${Date.now()}`,
         title: 'Modification requested',
-        message: `Your concierge was notified of your booking change request for ${id}.`,
+        message: `Your request for booking ${id} has been recorded.`,
         timeAgo: 'Just now',
         read: false,
         type: 'booking',
@@ -314,23 +216,8 @@ export class MemberStoreService {
     ]);
   }
 
-  reorderItem(orderId: string): void {
-    const historical = this.orders().find((o) => o.id === orderId);
-    if (!historical) return;
-
-    const newOrder: MemberOrder = {
-      id: `SH-${Math.floor(1000 + Math.random() * 9000)}`,
-      roomNumber: 'Suite 204',
-      status: 'received',
-      statusStep: 1,
-      estimatedArrival: 'Arriving in 20–25 minutes · Suite 204',
-      itemsSummary: historical.itemsSummary,
-      totalAmount: historical.totalAmount,
-      paymentMethod: 'Room charge',
-      orderDate: 'Today',
-    };
-
-    this.orders.update((prev) => [newOrder, ...prev]);
+  reorderItem(_orderId: string): void {
+    // Reorder flows must be initiated via the live dining checkout API
   }
 
   redeemReward(rewardId: string): boolean {
@@ -339,34 +226,13 @@ export class MemberStoreService {
     if (!reward || prof.points < reward.pointsCost) return false;
 
     const newPoints = prof.points - reward.pointsCost;
-    const pointsToPlatinum = Math.max(0, prof.nextTierPoints - newPoints);
+    const pointsToNext = Math.max(0, prof.nextTierPoints - newPoints);
 
     this.profile.update((p) => ({
       ...p,
       points: newPoints,
-      pointsToNextTier: pointsToPlatinum,
+      pointsToNextTier: pointsToNext,
     }));
-
-    this.pointsJourney.update((prev) => [
-      {
-        date: 'Today',
-        description: `Redeemed: ${reward.title}`,
-        pointsDelta: -reward.pointsCost,
-      },
-      ...prev,
-    ]);
-
-    this.notifications.update((prev) => [
-      {
-        id: `notif_${Date.now()}`,
-        title: 'Reward redeemed',
-        message: `You successfully redeemed ${reward.title}. Your voucher is ready.`,
-        timeAgo: 'Just now',
-        read: false,
-        type: 'loyalty',
-      },
-      ...prev,
-    ]);
 
     return true;
   }
@@ -377,6 +243,7 @@ export class MemberStoreService {
 
   removeFavorite(id: string): void {
     this.favorites.update((prev) => prev.filter((f) => f.id !== id));
+    ApiService.apiV1MemberFavoritesDestroy(id).catch(() => {});
   }
 
   addTicketMessage(ticketId: string, text: string): void {
@@ -386,7 +253,7 @@ export class MemberStoreService {
     const newMsg = {
       id: `msg_${Date.now()}`,
       sender: 'member' as const,
-      senderName: this.profile().firstName + ' ' + this.profile().lastName,
+      senderName: `${this.profile().firstName} ${this.profile().lastName}`.trim() || 'Member',
       text: trimmed,
       timestamp: 'Just now',
     };
@@ -403,32 +270,10 @@ export class MemberStoreService {
           : t,
       ),
     );
-
-    // Auto-respond from concierge after brief pause
-    setTimeout(() => {
-      const autoReply = {
-        id: `msg_reply_${Date.now()}`,
-        sender: 'concierge' as const,
-        senderName: 'Starehe Concierge',
-        text: 'Thank you, Amelia. We have updated your reservation notes with this detail. Is there anything else we can arrange for you?',
-        timestamp: 'Just now',
-      };
-      this.supportTickets.update((prev) =>
-        prev.map((t) =>
-          t.id === ticketId
-            ? {
-                ...t,
-                lastUpdated: 'Just now',
-                messages: [...t.messages, autoReply],
-              }
-            : t,
-        ),
-      );
-    }, 1200);
   }
 
   createTicket(subject: string, initialMessage: string): void {
-    const id = `Ticket #${Math.floor(200 + Math.random() * 800)}`;
+    const id = `Ticket #${Date.now()}`;
     const newTicket = {
       id,
       subject: subject.trim() || 'General Inquiry',
@@ -439,15 +284,8 @@ export class MemberStoreService {
         {
           id: `msg_${Date.now()}`,
           sender: 'member' as const,
-          senderName: this.profile().firstName + ' ' + this.profile().lastName,
+          senderName: `${this.profile().firstName} ${this.profile().lastName}`.trim() || 'Member',
           text: initialMessage.trim(),
-          timestamp: 'Just now',
-        },
-        {
-          id: `msg_ack_${Date.now()}`,
-          sender: 'concierge' as const,
-          senderName: 'Starehe Concierge Team',
-          text: 'Karibu Amelia! Your request has been received by our on-duty team. We are tending to it immediately.',
           timestamp: 'Just now',
         },
       ],
@@ -457,19 +295,23 @@ export class MemberStoreService {
   }
 
   markAllNotificationsRead(): void {
+    const unread = this.notifications().filter((n) => !n.read);
     this.notifications.update((prev) => prev.map((n) => ({ ...n, read: true })));
+    for (const n of unread) {
+      ApiService.apiV1MemberNotificationsReadPartialUpdate(n.id).catch(() => {});
+    }
   }
 
   resetState(): void {
-    this.profile.set(INITIAL_PROFILE);
-    this.bookings.set(INITIAL_BOOKINGS);
-    this.orders.set(INITIAL_ORDERS);
-    this.rewards.set(INITIAL_REWARDS);
-    this.pointsJourney.set(INITIAL_POINTS_JOURNEY);
-    this.invoices.set(INITIAL_INVOICES);
-    this.paymentMethods.set(INITIAL_PAYMENT_METHODS);
-    this.favorites.set(INITIAL_FAVORITES);
-    this.notifications.set(INITIAL_NOTIFICATIONS);
-    this.supportTickets.set(INITIAL_SUPPORT_TICKETS);
+    this.profile.set(EMPTY_PROFILE);
+    this.bookings.set([]);
+    this.orders.set([]);
+    this.rewards.set([]);
+    this.pointsJourney.set([]);
+    this.invoices.set([]);
+    this.paymentMethods.set([]);
+    this.favorites.set([]);
+    this.notifications.set([]);
+    this.supportTickets.set([]);
   }
 }

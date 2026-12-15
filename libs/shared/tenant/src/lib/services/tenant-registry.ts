@@ -6,7 +6,7 @@ export const TENANT_STAREHE: TenantConfig = {
   name: 'Starehe House',
   branding: {
     wordmarkText: 'starehe',
-    authImageUrl: '/assets/images/auth/room-ocean-suite.webp',
+   // authImageUrl: '/assets/images/auth/login-hero-suite.webp',
     heroImageUrl: '/assets/images/auth/hero-coastal-sanctuary.jpg',
     programName: 'CIRCLE',
     secondaryHeaderLabel: 'YOUR PERSONAL RETREAT',

@@ -1,23 +1,16 @@
 import { computed, Injectable, signal } from '@angular/core';
 import { DiningCartItem, DiningMenuItem } from './dining-menu.model';
-import { MOCK_DINING_ITEMS } from './dining-menu.api';
 
 @Injectable({
   providedIn: 'root',
 })
 export class DiningCartStore {
-  // Pre-seed with the 2 items from Figma design (Swahili catch & Garden bowl)
-  readonly items = signal<DiningCartItem[]>([
-    { item: MOCK_DINING_ITEMS[0], quantity: 1 },
-    { item: MOCK_DINING_ITEMS[1], quantity: 1 },
-  ]);
+  readonly items = signal<DiningCartItem[]>([]);
 
-  readonly specialInstructions = signal<string>(
-    'No peanuts, please. Sauce on the side.'
-  );
+  readonly specialInstructions = signal<string>('');
 
   readonly fulfillmentType = signal<'room' | 'dine-in' | 'pickup'>('room');
-  readonly roomNumber = signal<string>('Suite 204');
+  readonly roomNumber = signal<string>('');
 
   // Meal comparison items
   readonly comparedMealIds = signal<readonly string[]>([]);

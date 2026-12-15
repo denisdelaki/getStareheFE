@@ -249,15 +249,15 @@
           <div>
             <label class="block text-xs font-medium text-[#525252] mb-1">Room Type</label>
             <select
-              name="roomType"
-              [ngModel]="newRoomType()"
-              (ngModelChange)="newRoomType.set($event)"
+              name="roomTypeId"
+              [ngModel]="newRoomTypeId()"
+              (ngModelChange)="onRoomTypeChange($event)"
+              required
               class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-xs text-[#1C1C1E] rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#1C1C1E]"
             >
-              <option value="The Ocean Suite">The Ocean Suite</option>
-              <option value="The Garden Retreat">The Garden Retreat</option>
-              <option value="The Pool Villa">The Pool Villa</option>
-              <option value="Executive Beachfront">Executive Beachfront</option>
+              @for (rt of roomTypes(); track rt.id) {
+                <option [value]="rt.id">{{ rt.name }} ({{ rt.priceDisplay }})</option>
+              }
             </select>
           </div>
 

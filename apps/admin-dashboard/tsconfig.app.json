@@ -11,52 +11,5 @@
     "jest.config.ts",
     "jest.config.cts",
     "src/test-setup.ts"
-  ],
-  "references": [
-    {
-      "path": "../../libs/shared/tenant"
-    },
-    {
-      "path": "../../libs/hotel-admin/feature-settings"
-    },
-    {
-      "path": "../../libs/hotel-admin/feature-reports"
-    },
-    {
-      "path": "../../libs/hotel-admin/feature-guests"
-    },
-    {
-      "path": "../../libs/hotel-admin/feature-payments"
-    },
-    {
-      "path": "../../libs/hotel-admin/feature-inventory"
-    },
-    {
-      "path": "../../libs/hotel-admin/feature-suppliers"
-    },
-    {
-      "path": "../../libs/hotel-admin/feature-staff"
-    },
-    {
-      "path": "../../libs/hotel-admin/feature-menu"
-    },
-    {
-      "path": "../../libs/hotel-admin/feature-kitchen"
-    },
-    {
-      "path": "../../libs/hotel-admin/feature-reservations"
-    },
-    {
-      "path": "../../libs/hotel-admin/feature-rooms"
-    },
-    {
-      "path": "../../libs/hotel-admin/feature-services"
-    },
-    {
-      "path": "../../libs/hotel-admin/feature-dashboard"
-    },
-    {
-      "path": "../../libs/shared/auth"
-    }
   ]
 }

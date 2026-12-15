@@ -1,4 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
+import { ApiService } from '@org/shared-api-client';
 import type { TenantConfig, TenantContext, TenantId } from '../models/tenant.models';
 import { TENANT_STAREHE } from './tenant-registry';
 
@@ -35,6 +36,73 @@ export class TenantConfigService {
 
   setTenant(config: TenantConfig): void {
     this.currentTenantSignal.set(config);
+  }
+
+  async loadRemoteConfig(): Promise<void> {
+    try {
+      const remote = await ApiService.apiV1PublicTenantConfigRetrieve();
+      if (remote) {
+        const cur = this.currentTenantSignal();
+        let mappedCapabilities = cur.capabilities;
+        if (Array.isArray(remote.capabilities)) {
+          const capSet = new Set(remote.capabilities);
+          mappedCapabilities = {
+            lodging: capSet.has('lodging'),
+            dining: capSet.has('dining'),
+            tableReservations: capSet.has('tableReservations') || capSet.has('table_reservations'),
+            qrTableOrdering: capSet.has('qrTableOrdering') || capSet.has('qr_table_ordering'),
+            posQuickBilling: capSet.has('posQuickBilling') || capSet.has('pos_quick_billing'),
+            happyHourOffers: capSet.has('happyHourOffers') || capSet.has('happy_hour_offers'),
+            splitBill: capSet.has('splitBill') || capSet.has('split_bill'),
+            printerRouting: capSet.has('printerRouting') || capSet.has('printer_routing'),
+            experiences: capSet.has('experiences'),
+            loyalty: capSet.has('loyalty'),
+            crm: capSet.has('crm'),
+            aiConcierge: capSet.has('aiConcierge') || capSet.has('ai_concierge'),
+          };
+        } else if (remote.capabilities && typeof remote.capabilities === 'object') {
+          mappedCapabilities = remote.capabilities as any;
+        }
+
+        const remoteColorTokens = { ...cur.branding.colorTokens };
+        if (remote.branding?.primaryColor) {
+          remoteColorTokens['--color-brand-primary'] = remote.branding.primaryColor;
+        }
+        if (remote.branding?.accentColor) {
+          remoteColorTokens['--color-brand-accent'] = remote.branding.accentColor;
+        }
+
+        this.currentTenantSignal.set({
+          ...cur,
+          tenantId: (remote.id as TenantId) || cur.tenantId,
+          name: remote.name || cur.name,
+          slug: remote.slug || cur.slug,
+          businessType: (remote.businessType as any) || cur.businessType,
+          currency: (remote as any).currency || cur.currency,
+          features: (remote as any).features || cur.features,
+          capabilities: mappedCapabilities,
+          fulfillment: remote.fulfillment
+            ? {
+                dineIn: Boolean(remote.fulfillment['dineIn'] ?? remote.fulfillment['dine_in']),
+                takeaway: Boolean(remote.fulfillment['takeaway']),
+                delivery: Boolean(remote.fulfillment['delivery']),
+                roomService: Boolean(
+                  remote.fulfillment['roomService'] ?? remote.fulfillment['room_service']
+                ),
+              }
+            : cur.fulfillment,
+          branding: {
+            ...cur.branding,
+            wordmarkText: remote.name || cur.branding.wordmarkText,
+            logoUrl: remote.branding?.logoUrl || cur.branding.logoUrl,
+            faviconUrl: remote.branding?.faviconUrl || cur.branding.faviconUrl,
+            colorTokens: remoteColorTokens,
+          },
+        });
+      }
+    } catch {
+      // Keep resolved tenant shell on connection failure
+    }
   }
 
   setTenantContext(context: TenantContext): void {

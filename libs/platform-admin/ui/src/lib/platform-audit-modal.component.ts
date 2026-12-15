@@ -69,7 +69,6 @@ export interface AuditActionRequest {
                 placeholder="Enter your platform operator password"
                 class="w-full text-xs p-2.5 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] text-[#1C1C1E] focus:outline-none focus:ring-1 focus:ring-[#1C1C1E]"
               />
-              <p class="text-[11px] text-[#737373]">Mock default: <code class="font-mono">starehe2026!</code></p>
             </div>
           }
 

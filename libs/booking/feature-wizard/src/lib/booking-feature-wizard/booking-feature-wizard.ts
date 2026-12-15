@@ -20,7 +20,7 @@ import {
   BookingStepperComponent,
   DateRangePickerComponent,
 } from '@org/booking-ui';
-import { StaySearchStore } from '@org/booking-data-access';
+import { BOOKINGS_API, StaySearchStore } from '@org/booking-data-access';
 import { ROOMS_API, RoomDetail } from '@org/catalog-data-access';
 
 export interface BookingAddOn {
@@ -29,27 +29,6 @@ export interface BookingAddOn {
   readonly description: string;
   readonly price: number;
 }
-
-export const AVAILABLE_EXTRAS: readonly BookingAddOn[] = [
-  {
-    id: 'airport-transfer',
-    title: 'Airport welcome',
-    description: 'Private chauffeur transfer from Ukunda Airport to Starehe House',
-    price: 4500,
-  },
-  {
-    id: 'mangrove-restoration',
-    title: 'Coastal restoration',
-    description: 'Plant an indigenous mangrove tree in your name with Diani Marine Trust',
-    price: 1500,
-  },
-  {
-    id: 'sunset-dhow',
-    title: 'Sunset dhow sailing',
-    description: '2-hour private evening dhow cruise along Diani reef with canapés',
-    price: 8000,
-  },
-];
 
 @Component({
   selector: 'lib-booking-feature-wizard',
@@ -71,6 +50,7 @@ export class BookingFeatureWizard implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly roomsApi = inject(ROOMS_API);
+  private readonly bookingsApi = inject(BOOKINGS_API);
   readonly stayStore = inject(StaySearchStore);
   private readonly titleService = inject(Title);
   private readonly destroyRef = inject(DestroyRef);
@@ -80,29 +60,30 @@ export class BookingFeatureWizard implements OnInit {
   readonly selectedRoom = signal<RoomDetail | null>(null);
   readonly selectedAddOnIds = signal<readonly string[]>([]);
   readonly isSubmitting = signal<boolean>(false);
+  readonly submitError = signal<string | null>(null);
   readonly paymentMethod = signal<'card' | 'mpesa' | 'apple-pay' | 'paypal' | 'hotel'>('mpesa');
 
-  readonly extras = AVAILABLE_EXTRAS;
+  readonly extras: readonly BookingAddOn[] = [];
 
-  // Guest Details Reactive Form
+  // Guest Details Reactive Form (no hardcoded mock persona)
   readonly guestForm: FormGroup = this.fb.group({
-    fullName: ['Denis Delaki', [Validators.required, Validators.minLength(2)]],
-    email: ['denisdelaki@gmail.com', [Validators.required, Validators.email]],
-    phone: ['+254 712 345 678', [Validators.required, Validators.pattern(/^\+?[0-9\s-]{9,18}$/)]],
+    fullName: ['', [Validators.required, Validators.minLength(2)]],
+    email: ['', [Validators.required, Validators.email]],
+    phone: ['', [Validators.required, Validators.pattern(/^\+?[0-9\s-]{9,18}$/)]],
     arrivalTime: ['14:00 - 16:00', [Validators.required]],
-    specialRequests: ['Quiet room overlooking the reef, please.'],
-    agreeTerms: [true, [Validators.requiredTrue]],
+    specialRequests: [''],
+    agreeTerms: [false, [Validators.requiredTrue]],
   });
 
   // M-Pesa Phone Number Form Control
-  readonly mpesaPhone = signal<string>('+254 712 345 678');
+  readonly mpesaPhone = signal<string>('');
 
   // Pricing calculations
   readonly nights = computed(() => Math.max(1, this.stayStore.nights()));
 
   readonly roomSubtotal = computed(() => {
     const room = this.selectedRoom();
-    const rate = room ? room.pricePerNight : 28000;
+    const rate = room ? room.pricePerNight : 0;
     return rate * this.nights();
   });
 
@@ -120,7 +101,6 @@ export class BookingFeatureWizard implements OnInit {
   ngOnInit(): void {
     this.titleService.setTitle('Reserve your stay · Starehe House');
 
-    // Sync any query params into stayStore & room
     const qParams = this.route.snapshot.queryParams;
     if (qParams) {
       this.stayStore.syncFromQueryParams(qParams);
@@ -130,20 +110,25 @@ export class BookingFeatureWizard implements OnInit {
       }
     }
 
-    const roomSlug = qParams?.['room'] || 'the-ocean-suite';
-    const sub = this.roomsApi.getRoomBySlug(roomSlug).subscribe({
-      next: (room) => {
-        if (room) {
-          this.selectedRoom.set(room);
-        } else {
-          // Fallback to default
-          this.roomsApi.getRoomBySlug('the-ocean-suite').subscribe((fallback) => {
-            this.selectedRoom.set(fallback);
-          });
-        }
-      },
-    });
-    this.destroyRef.onDestroy(() => sub.unsubscribe());
+    const roomSlug = qParams?.['room'];
+    if (roomSlug) {
+      const sub = this.roomsApi.getRoomBySlug(roomSlug).subscribe({
+        next: (room) => this.selectedRoom.set(room),
+      });
+      this.destroyRef.onDestroy(() => sub.unsubscribe());
+    } else {
+      const sub = this.roomsApi.getListings().subscribe({
+        next: (rooms) => {
+          if (rooms.length > 0) {
+            const detailSub = this.roomsApi.getRoomBySlug(rooms[0].slug).subscribe({
+              next: (detail) => this.selectedRoom.set(detail),
+            });
+            this.destroyRef.onDestroy(() => detailSub.unsubscribe());
+          }
+        },
+      });
+      this.destroyRef.onDestroy(() => sub.unsubscribe());
+    }
   }
 
   setStep(stepIndex: number): void {
@@ -181,15 +166,51 @@ export class BookingFeatureWizard implements OnInit {
 
   submitBooking(): void {
     if (this.isSubmitting()) return;
+    const room = this.selectedRoom();
+    if (!room) {
+      this.submitError.set('Please select a room before submitting.');
+      return;
+    }
+
     this.isSubmitting.set(true);
+    this.submitError.set(null);
 
-    // Generate a booking reference
-    const reference = 'SH-2026-0482';
+    const formVal = this.guestForm.value;
+    const nameParts = String(formVal.fullName || '').trim().split(/\s+/);
+    const firstName = nameParts[0] || '';
+    const lastName = nameParts.slice(1).join(' ') || '';
 
-    // Route to confirmation screen (matching Item 4 & Booking Confirmed design)
-    setTimeout(() => {
-      this.isSubmitting.set(false);
-      this.router.navigate(['/booking', reference, 'confirmed']);
-    }, 600);
+    const sub = this.bookingsApi
+      .createBooking({
+        roomSlug: room.slug,
+        checkIn: this.stayStore.checkIn(),
+        checkOut: this.stayStore.checkOut(),
+        guests: {
+          adults: this.stayStore.adults(),
+          children: 0,
+        },
+        guestDetails: {
+          firstName,
+          lastName,
+          email: formVal.email,
+          phone: formVal.phone,
+          specialRequests: formVal.specialRequests || undefined,
+        },
+        payment: {
+          method: this.paymentMethod(),
+          phone: this.mpesaPhone() || formVal.phone,
+        },
+      })
+      .subscribe({
+        next: (booking) => {
+          this.isSubmitting.set(false);
+          this.router.navigate(['/booking', booking.reference, 'confirmed']);
+        },
+        error: () => {
+          this.isSubmitting.set(false);
+          this.submitError.set('Could not complete your booking. Please try again.');
+        },
+      });
+    this.destroyRef.onDestroy(() => sub.unsubscribe());
   }
 }

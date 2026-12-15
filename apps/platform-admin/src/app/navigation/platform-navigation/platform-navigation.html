@@ -72,7 +72,7 @@
       {{ roleDisplay() }}
     </div>
     <div class="text-xs text-[#1C1C1E] flex items-center justify-between">
-      <span class="font-medium truncate max-w-[120px]">{{ user()?.displayName || 'Grace Mwangi' }}</span>
+      <span class="font-medium truncate max-w-[120px]">{{ user()?.displayName || user()?.email || '' }}</span>
       <span class="text-[#737373]">·</span>
       <button
         type="button"

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '@org/shared-auth';
-import { CapabilityService, REGISTERED_TENANTS, TenantConfigService, TenantId } from '@org/shared-tenant';
+import { CapabilityService, REGISTERED_TENANTS, TenantConfigService } from '@org/shared-tenant';
 
 interface NavItem {
   label: string;
@@ -30,7 +30,7 @@ export class AdminNavigation {
   readonly staffUser = this.authService.currentUser;
   readonly switcherOpen = signal(false);
 
-  readonly staffName = computed(() => this.staffUser()?.displayName ?? 'Grace Mwangi');
+  readonly staffName = computed(() => this.staffUser()?.displayName ?? '');
   readonly staffRole = computed(() => {
     const roles = this.staffUser()?.roles ?? [];
     if (roles.includes('manager')) return 'PROPERTY MANAGER';
@@ -99,9 +99,6 @@ export class AdminNavigation {
     if (targetConfig) {
       this.tenantConfigService.setTenant(targetConfig);
     }
-    this.authService.loginAsStaff({
-      tenantId: targetId as TenantId,
-    });
     this.router.navigate(['/']);
   }
 

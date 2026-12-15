@@ -28,10 +28,10 @@ export class HotelAdminFeatureRooms {
 
   // New Room Form state
   readonly newRoomNumber = signal<string>('');
-  readonly newRoomType = signal<string>('The Ocean Suite');
-  readonly newNightlyRate = signal<number>(45000);
-  readonly newFloor = signal<number>(2);
-  readonly newWing = signal<string>('Ocean Wing');
+  readonly newRoomTypeId = signal<string>('');
+  readonly newNightlyRate = signal<number>(0);
+  readonly newFloor = signal<number>(1);
+  readonly newWing = signal<string>('');
   readonly newStatus = signal<RoomStatus>('Available');
 
   readonly tabs: TabItem[] = [
@@ -41,6 +41,7 @@ export class HotelAdminFeatureRooms {
   ];
 
   readonly rooms = this.adminData.rooms;
+  readonly roomTypes = this.adminData.roomTypes;
 
   // Ocean wing floor 2 rooms
   readonly oceanWingRooms = computed(() => {
@@ -67,12 +68,21 @@ export class HotelAdminFeatureRooms {
     }
   }
 
+  onRoomTypeChange(roomTypeId: string): void {
+    this.newRoomTypeId.set(roomTypeId);
+    const matched = this.roomTypes().find((rt) => rt.id === roomTypeId);
+    if (matched) {
+      this.newNightlyRate.set(Math.round((matched.basePriceMinor || 0) / 100));
+    }
+  }
+
   openAddRoomModal(): void {
+    const firstType = this.roomTypes()[0];
     this.newRoomNumber.set('');
-    this.newRoomType.set('The Ocean Suite');
-    this.newNightlyRate.set(45000);
-    this.newFloor.set(2);
-    this.newWing.set('Ocean Wing');
+    this.newRoomTypeId.set(firstType?.id ?? '');
+    this.newNightlyRate.set(firstType ? Math.round((firstType.basePriceMinor || 0) / 100) : 0);
+    this.newFloor.set(1);
+    this.newWing.set('');
     this.newStatus.set('Available');
     this.showAddRoomModal.set(true);
   }
@@ -85,10 +95,14 @@ export class HotelAdminFeatureRooms {
     const roomNum = this.newRoomNumber().trim();
     if (!roomNum) return;
 
+    const selectedTypeId = this.newRoomTypeId() || this.roomTypes()[0]?.id || '';
+    const selectedType = this.roomTypes().find((rt) => rt.id === selectedTypeId);
+
     this.adminData.createRoom({
       roomNumber: roomNum,
-      type: this.newRoomType(),
-      nightlyRate: Number(this.newNightlyRate()) || 45000,
+      roomTypeId: selectedTypeId,
+      type: selectedType?.name ?? '',
+      nightlyRate: Number(this.newNightlyRate()) || 0,
       status: this.newStatus(),
       nextArrival: 'Available',
       floor: Number(this.newFloor()) || 1,

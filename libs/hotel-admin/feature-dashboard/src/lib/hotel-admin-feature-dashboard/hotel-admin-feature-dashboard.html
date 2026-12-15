@@ -45,7 +45,7 @@
         {{ arrivalsTitle() }}
       </h2>
       <p class="text-xs text-[#737373] mt-1">
-        12 check-ins / 8 check-outs &nbsp;·&nbsp; Booking sources: direct 62% &nbsp;·&nbsp; OTA 28% &nbsp;·&nbsp; agents 10%
+        {{ overview().todayArrivalsCount }} arriving today &nbsp;·&nbsp; {{ overview().activeBookingsCount }} active bookings
       </p>
     </div>
 
@@ -73,7 +73,7 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-[#F0EFEB] text-sm">
-            @for (arrival of overview().todayArrivals; track arrival.guest) {
+            @for (arrival of overview().todayArrivals; track $index) {
               <tr class="hover:bg-[#FAF8F5]/40 transition-colors">
                 <td class="py-4 px-6 font-medium text-[#1C1C1E]">
                   {{ arrival.guest }}

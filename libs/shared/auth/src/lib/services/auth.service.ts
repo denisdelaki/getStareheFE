@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, from, throwError } from 'rxjs';
+import { map, catchError } from 'rxjs/operators';
 import type {
   AuthState,
   AuthTokenBundle,
@@ -8,52 +9,36 @@ import type {
   MemberLoginRequest,
   MemberRegisterRequest,
 } from '../models/auth.models';
-import { mockBackend } from '@org/mock-api';
+import { AuthService as GeneratedAuthService } from '@org/shared-api-client';
 import type { TenantId } from '@org/shared-tenant';
 import { SessionResetService } from './session-reset.service';
 
 const AUTH_STORAGE_KEY = 'getstarehe.auth.user';
 
+const ADMIN_DEFAULT_PERMISSIONS = [
+  'overview:read',
+  'bookings:read',
+  'bookings:write',
+  'rooms:status',
+  'kitchen:update',
+  'menu:write',
+  'services:publish',
+  'payments:read',
+  'payments:refund:request',
+  'payments:refund:approve',
+  'payroll:read',
+  'reports:read',
+  'suppliers:write',
+  'guests:read',
+  'settings:brand:write',
+  'staff:read',
+  'staff:write',
+];
+
 type SessionStorageAdapter = {
   getItem: (key: string) => string | null;
   setItem: (key: string, value: string) => void;
   removeItem: (key: string) => void;
-};
-
-// Default prototype member matching Figma
-export const DEFAULT_MOCK_MEMBER: AuthUser = {
-  id: 'usr_amelia_reed',
-  email: 'amelia.reed@example.com',
-  displayName: 'Amelia Reed',
-  roles: ['member'],
-  permissions: ['view:member-portal', 'manage:preferences', 'manage:orders'],
-  tenantId: 'tenant-starehe',
-};
-
-// Default prototype staff matching Figma Hotel Admin
-export const DEFAULT_MOCK_STAFF: AuthUser = {
-  id: 'usr_grace_mwangi',
-  email: 'grace.mwangi@starehehouse.com',
-  displayName: 'Grace Mwangi',
-  roles: ['manager', 'hotel-admin', 'hotel-staff'],
-  permissions: [
-    'bookings:read',
-    'bookings:write',
-    'rooms:status',
-    'kitchen:update',
-    'menu:write',
-    'services:publish',
-    'payments:read',
-    'payments:refund:request',
-    'payments:refund:approve',
-    'payroll:read',
-    'reports:read',
-    'suppliers:write',
-    'guests:read',
-    'settings:brand:write',
-    'staff:write',
-  ],
-  tenantId: 'tenant-starehe',
 };
 
 @Injectable({ providedIn: 'root' })
@@ -92,182 +77,200 @@ export class AuthService {
           }
         };
       } catch {
-        // Fallback for environments without BroadcastChannel
+        // Environments without BroadcastChannel
       }
     }
   }
 
-  login(payload?: LoginRequest): void {
-    const user: AuthUser = {
-      id: 'usr_amelia_reed',
-      email: payload?.username || 'amelia.reed@example.com',
-      displayName: 'Amelia Reed',
-      roles: ['member'],
-      permissions: ['view:member-portal', 'manage:preferences', 'manage:orders'],
-      tenantId: 'tenant-starehe',
-    };
-    const tokens: AuthTokenBundle = {
-      accessToken: 'mock_jwt_token_amelia_reed',
-      expiresAtEpochMs: Date.now() + 86400000,
-    };
-    this.setAuthenticatedSession(user, tokens);
+  async hydrateMemberSession(): Promise<AuthUser | null> {
+    try {
+      const session = await GeneratedAuthService.authMemberSessionRetrieve();
+      if (!session?.user?.id) {
+        this.clearLocalState();
+        return null;
+      }
+      const user = this.mapSessionToUser(session, ['member'], ['view:member-portal', 'manage:preferences', 'manage:orders']);
+      const tokens: AuthTokenBundle = {
+        accessToken: 'cookie-session',
+        expiresAtEpochMs: new Date(
+          session.absolute_expires_at || session.idle_expires_at || Date.now() + 86400000
+        ).getTime(),
+      };
+      this.setAuthenticatedSession(user, tokens);
+      return user;
+    } catch {
+      this.clearLocalState();
+      return null;
+    }
+  }
+
+  async hydrateAdminSession(): Promise<AuthUser | null> {
+    try {
+      const session = await GeneratedAuthService.authAdminSessionRetrieve();
+      if (!session?.user?.id) {
+        this.clearLocalState();
+        return null;
+      }
+      const user = this.mapSessionToUser(
+        session,
+        ['manager', 'hotel-admin', 'hotel-staff'],
+        ADMIN_DEFAULT_PERMISSIONS
+      );
+      const tokens: AuthTokenBundle = {
+        accessToken: 'cookie-session',
+        expiresAtEpochMs: new Date(
+          session.absolute_expires_at || session.idle_expires_at || Date.now() + 86400000
+        ).getTime(),
+      };
+      this.setAuthenticatedSession(user, tokens);
+      return user;
+    } catch {
+      this.clearLocalState();
+      return null;
+    }
+  }
+
+  loginAdmin(req: { identifier: string; password: string }): Observable<AuthUser> {
+    return from(
+      GeneratedAuthService.authAdminLoginCreate({
+        identifier: req.identifier,
+        password: req.password || '',
+      })
+    ).pipe(
+      map((session) => {
+        const user = this.mapSessionToUser(
+          session,
+          ['manager', 'hotel-admin', 'hotel-staff'],
+          ADMIN_DEFAULT_PERMISSIONS
+        );
+        const tokens: AuthTokenBundle = {
+          accessToken: 'cookie-session',
+          expiresAtEpochMs: new Date(
+            session.absolute_expires_at || session.idle_expires_at || Date.now() + 86400000
+          ).getTime(),
+        };
+        this.setAuthenticatedSession(user, tokens);
+        return user;
+      }),
+      catchError((err: any) => {
+        const errorObj = err?.body?.error || err?.body || err;
+        return throwError(() => errorObj);
+      })
+    );
   }
 
   loginMember(tenantId: TenantId, req: MemberLoginRequest): Observable<AuthUser> {
-    try {
-      const session = mockBackend.memberLogin(tenantId, req);
-      const user: AuthUser = {
-        id: session.user.id,
-        email: session.user.email,
-        phone: session.user.phone,
-        displayName: session.user.displayName,
-        firstName: session.user.firstName,
-        lastName: session.user.lastName,
-        roles: session.user.roles,
-        permissions: session.user.permissions,
-        tenantId: session.user.tenantId,
-        tier: session.user.tier,
-        pointsBalance: session.user.pointsBalance,
-        isEmailVerified: session.user.isEmailVerified,
-      };
-      const tokens: AuthTokenBundle = {
-        accessToken: session.accessToken,
-        expiresAtEpochMs: new Date(session.sessionExpiresAt).getTime(),
-      };
-      this.setAuthenticatedSession(user, tokens);
-      return of(user);
-    } catch (err: any) {
-      return throwError(() => err);
-    }
+    return from(
+      GeneratedAuthService.authMemberLoginCreate({
+        identifier: req.identifier,
+        password: req.password || '',
+      })
+    ).pipe(
+      map((session) => {
+        const user = this.mapSessionToUser(
+          session,
+          ['member'],
+          ['view:member-portal', 'manage:preferences', 'manage:orders'],
+          tenantId
+        );
+        const tokens: AuthTokenBundle = {
+          accessToken: 'cookie-session',
+          expiresAtEpochMs: new Date(
+            session.absolute_expires_at || session.idle_expires_at || Date.now() + 86400000
+          ).getTime(),
+        };
+        this.setAuthenticatedSession(user, tokens);
+        return user;
+      }),
+      catchError((err: any) => {
+        const errorObj = err?.body?.error || err?.body || err;
+        return throwError(() => errorObj);
+      })
+    );
   }
 
   registerMember(tenantId: TenantId, req: MemberRegisterRequest): Observable<AuthUser> {
-    try {
-      const session = mockBackend.memberRegister(tenantId, req);
-      const user: AuthUser = {
-        id: session.user.id,
-        email: session.user.email,
-        phone: session.user.phone,
-        displayName: session.user.displayName,
-        firstName: session.user.firstName,
-        lastName: session.user.lastName,
-        roles: session.user.roles,
-        permissions: session.user.permissions,
-        tenantId: session.user.tenantId,
-        tier: session.user.tier,
-        pointsBalance: session.user.pointsBalance,
-        isEmailVerified: session.user.isEmailVerified,
-      };
-      const tokens: AuthTokenBundle = {
-        accessToken: session.accessToken,
-        expiresAtEpochMs: new Date(session.sessionExpiresAt).getTime(),
-      };
-      this.setAuthenticatedSession(user, tokens);
-      return of(user);
-    } catch (err: any) {
-      return throwError(() => err);
-    }
+    return from(
+      GeneratedAuthService.authMemberRegisterCreate({
+        first_name: req.firstName || '',
+        last_name: req.lastName || '',
+        email: req.email,
+        phone: req.phone || '',
+        password: req.password || '',
+        marketing_consent: req.marketingConsent ?? true,
+      })
+    ).pipe(
+      map((session) => {
+        const user = this.mapSessionToUser(
+          session,
+          ['member'],
+          ['view:member-portal', 'manage:preferences', 'manage:orders'],
+          tenantId
+        );
+        const tokens: AuthTokenBundle = {
+          accessToken: 'cookie-session',
+          expiresAtEpochMs: new Date(
+            session.absolute_expires_at || session.idle_expires_at || Date.now() + 86400000
+          ).getTime(),
+        };
+        this.setAuthenticatedSession(user, tokens);
+        return user;
+      }),
+      catchError((err: any) => {
+        const errorObj = err?.body?.error || err?.body || err;
+        return throwError(() => errorObj);
+      })
+    );
   }
 
-  forgotPassword(tenantId: TenantId, identifier: string): Observable<{ success: boolean; message: string }> {
-    try {
-      const res = mockBackend.memberForgotPassword(tenantId, { identifier });
-      return of(res);
-    } catch (err: any) {
-      return throwError(() => err);
-    }
+  forgotPassword(_tenantId: TenantId, _identifier: string): Observable<{ success: boolean; message: string }> {
+    return throwError(() => ({
+      code: 'ENDPOINT_NOT_AVAILABLE',
+      message: 'Password reset endpoint is not yet enabled on the backend.',
+    }));
   }
 
-  resetPassword(tenantId: TenantId, token: string, password: string): Observable<{ success: boolean; message: string }> {
-    try {
-      const res = mockBackend.memberResetPassword(tenantId, { token, newPassword: password });
-      return of(res);
-    } catch (err: any) {
-      return throwError(() => err);
-    }
+  resetPassword(_tenantId: TenantId, _token: string, _password: string): Observable<{ success: boolean; message: string }> {
+    return throwError(() => ({
+      code: 'ENDPOINT_NOT_AVAILABLE',
+      message: 'Password reset confirmation endpoint is not yet enabled on the backend.',
+    }));
   }
 
-  verifyEmail(tenantId: TenantId, token: string): Observable<{ success: boolean; message: string }> {
-    try {
-      const res = mockBackend.memberVerifyEmail(tenantId, { token });
-      return of(res);
-    } catch (err: any) {
-      return throwError(() => err);
-    }
+  verifyEmail(_tenantId: TenantId, _token: string): Observable<{ success: boolean; message: string }> {
+    return throwError(() => ({
+      code: 'ENDPOINT_NOT_AVAILABLE',
+      message: 'Email verification endpoint is not yet enabled on the backend.',
+    }));
   }
 
-  verifyMfa(tenantId: TenantId, mfaToken: string, code: string): Observable<AuthUser> {
-    try {
-      const session = mockBackend.memberMfaVerify(tenantId, { mfaToken, code });
-      const user: AuthUser = {
-        id: session.user.id,
-        email: session.user.email,
-        phone: session.user.phone,
-        displayName: session.user.displayName,
-        firstName: session.user.firstName,
-        lastName: session.user.lastName,
-        roles: session.user.roles,
-        permissions: session.user.permissions,
-        tenantId: session.user.tenantId,
-        tier: session.user.tier,
-        pointsBalance: session.user.pointsBalance,
-        isEmailVerified: session.user.isEmailVerified,
-      };
-      const tokens: AuthTokenBundle = {
-        accessToken: session.accessToken,
-        expiresAtEpochMs: new Date(session.sessionExpiresAt).getTime(),
-      };
-      this.setAuthenticatedSession(user, tokens);
-      return of(user);
-    } catch (err: any) {
-      return throwError(() => err);
-    }
+  verifyMfa(_tenantId: TenantId, _mfaToken: string, _code: string): Observable<AuthUser> {
+    return throwError(() => ({
+      code: 'ENDPOINT_NOT_AVAILABLE',
+      message: 'MFA verification endpoint is not yet enabled on the backend.',
+    }));
   }
 
-  startSocialLogin(tenantId: TenantId, provider: string, returnUrl?: string): string {
-    const originHost = typeof window !== 'undefined' ? window.location.host : 'starehe.getstarehe.com';
-    const { authUrl } = mockBackend.startSocialAuth(tenantId, provider, returnUrl, originHost);
-    return authUrl;
+  startSocialLogin(_tenantId: TenantId, provider: string, returnUrl?: string): string {
+    const params = new URLSearchParams();
+    if (returnUrl) params.set('returnUrl', returnUrl);
+    const qs = params.toString();
+    return `/auth/member/social/${encodeURIComponent(provider)}${qs ? `?${qs}` : ''}`;
   }
 
-  exchangeSocialGrant(tenantId: TenantId, grantCode: string): Observable<AuthUser> {
-    try {
-      const session = mockBackend.exchangeSocialGrant(tenantId, grantCode);
-      const user: AuthUser = {
-        id: session.user.id,
-        email: session.user.email,
-        phone: session.user.phone,
-        displayName: session.user.displayName,
-        firstName: session.user.firstName,
-        lastName: session.user.lastName,
-        roles: session.user.roles,
-        permissions: session.user.permissions,
-        tenantId: session.user.tenantId,
-        tier: session.user.tier,
-        pointsBalance: session.user.pointsBalance,
-        isEmailVerified: session.user.isEmailVerified,
-      };
-      const tokens: AuthTokenBundle = {
-        accessToken: session.accessToken,
-        expiresAtEpochMs: new Date(session.sessionExpiresAt).getTime(),
-      };
-      this.setAuthenticatedSession(user, tokens);
-      return of(user);
-    } catch (err: any) {
-      return throwError(() => err);
-    }
+  exchangeSocialGrant(_tenantId: TenantId, _grantCode: string): Observable<AuthUser> {
+    return from(this.hydrateMemberSession()).pipe(
+      map((user) => {
+        if (!user) {
+          throw new Error('Social sign-in session could not be established.');
+        }
+        return user;
+      })
+    );
   }
 
-  loginAsStaff(staffUser?: Partial<AuthUser>): void {
-    const user: AuthUser = {
-      ...DEFAULT_MOCK_STAFF,
-      ...staffUser,
-    };
-    const tokens: AuthTokenBundle = {
-      accessToken: `mock_jwt_token_${user.id}`,
-      expiresAtEpochMs: Date.now() + 86400000,
-    };
-    this.setAuthenticatedSession(user, tokens);
+  login(_payload?: LoginRequest): void {
+    void this.hydrateMemberSession();
   }
 
   setAuthenticatedSession(user: AuthUser, tokens: AuthTokenBundle): void {
@@ -279,7 +282,39 @@ export class AuthService {
   }
 
   logout(): void {
+    GeneratedAuthService.authMemberLogoutCreate().catch(() => {});
+    GeneratedAuthService.authAdminLogoutCreate().catch(() => {});
     this.internalLogout(true);
+  }
+
+  private mapSessionToUser(
+    session: any,
+    roles: string[],
+    permissions: string[],
+    fallbackTenantId?: TenantId
+  ): AuthUser {
+    const u = session.user;
+    const fullName = `${u.first_name || ''} ${u.last_name || ''}`.trim();
+    return {
+      id: u.id,
+      email: u.email,
+      phone: u.phone || undefined,
+      firstName: u.first_name || undefined,
+      lastName: u.last_name || undefined,
+      displayName: fullName || u.email,
+      roles,
+      permissions,
+      tenantId: (u.tenant_id || fallbackTenantId || undefined) as TenantId | undefined,
+      isEmailVerified: true,
+    };
+  }
+
+  private clearLocalState(): void {
+    this.updateState({
+      isAuthenticated: false,
+      user: null,
+      tokens: null,
+    });
   }
 
   private internalLogout(broadcast: boolean): void {
@@ -287,11 +322,7 @@ export class AuthService {
     const tenantId = cur.user?.tenantId;
     const userId = cur.user?.id;
 
-    this.updateState({
-      isAuthenticated: false,
-      user: null,
-      tokens: null,
-    });
+    this.clearLocalState();
 
     if (this.sessionReset) {
       this.sessionReset.resetAll('logout', tenantId, userId);
@@ -305,7 +336,7 @@ export class AuthService {
           timestamp: Date.now(),
         });
       } catch {
-        // Fallback
+        // Ignore broadcast errors
       }
     }
   }
@@ -332,7 +363,13 @@ export class AuthService {
     }
 
     try {
-      return JSON.parse(raw) as AuthState;
+      const parsed = JSON.parse(raw) as AuthState;
+      // Discard any legacy mock tokens persisted in sessionStorage
+      if (parsed?.tokens?.accessToken?.startsWith('mock_')) {
+        storage.removeItem(AUTH_STORAGE_KEY);
+        return { isAuthenticated: false, user: null, tokens: null };
+      }
+      return parsed;
     } catch {
       storage.removeItem(AUTH_STORAGE_KEY);
       return { isAuthenticated: false, user: null, tokens: null };
@@ -344,7 +381,11 @@ export class AuthService {
 
     const storage = this.sessionStorage();
     if (storage) {
-      storage.setItem(AUTH_STORAGE_KEY, JSON.stringify(next));
+      if (next.isAuthenticated) {
+        storage.setItem(AUTH_STORAGE_KEY, JSON.stringify(next));
+      } else {
+        storage.removeItem(AUTH_STORAGE_KEY);
+      }
     }
   }
 
