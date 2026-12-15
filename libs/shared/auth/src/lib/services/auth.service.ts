@@ -9,7 +9,7 @@ import type {
   MemberLoginRequest,
   MemberRegisterRequest,
 } from '../models/auth.models';
-import { AuthService as GeneratedAuthService } from '@org/shared-api-client';
+import { AuthService as GeneratedAuthService, OpenAPI, apiRequest } from '@org/shared-api-client';
 import type { TenantId } from '@org/shared-tenant';
 import { SessionResetService } from './session-reset.service';
 
@@ -50,6 +50,7 @@ export class AuthService {
   readonly authState = computed(() => this.state());
   readonly isAuthenticated = computed(() => this.state().isAuthenticated);
   readonly currentUser = computed(() => this.state().user);
+  readonly mustChangePassword = computed(() => Boolean(this.state().user?.mustChangePassword));
   readonly accessToken = computed(
     () => this.state().tokens?.accessToken ?? null,
   );
@@ -287,6 +288,34 @@ export class AuthService {
     this.internalLogout(true);
   }
 
+  changeAdminPassword(currentPassword: string, newPassword: string): Observable<AuthUser> {
+    return from(
+      apiRequest<any>(OpenAPI, {
+        method: 'POST',
+        url: '/auth/admin/change-password',
+        body: { currentPassword, newPassword },
+        mediaType: 'application/json',
+      })
+    ).pipe(
+      map(() => {
+        const cur = this.state();
+        const updatedUser: AuthUser = {
+          ...(cur.user as AuthUser),
+          mustChangePassword: false,
+        };
+        this.updateState({
+          ...cur,
+          user: updatedUser,
+        });
+        return updatedUser;
+      }),
+      catchError((err: any) => {
+        const errorObj = err?.body?.error || err?.body || err;
+        return throwError(() => errorObj);
+      })
+    );
+  }
+
   private mapSessionToUser(
     session: any,
     roles: string[],
@@ -306,6 +335,7 @@ export class AuthService {
       permissions,
       tenantId: (u.tenant_id || fallbackTenantId || undefined) as TenantId | undefined,
       isEmailVerified: true,
+      mustChangePassword: Boolean(u.mustChangePassword ?? u.must_change_password ?? false),
     };
   }
 

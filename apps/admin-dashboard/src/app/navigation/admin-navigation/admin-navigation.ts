@@ -2,7 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '@org/shared-auth';
-import { CapabilityService, REGISTERED_TENANTS, TenantConfigService } from '@org/shared-tenant';
+import {
+  CapabilityService,
+  REGISTERED_TENANTS,
+  TenantConfigService,
+  withTenantPrefix,
+} from '@org/shared-tenant';
 
 interface NavItem {
   label: string;
@@ -82,12 +87,19 @@ export class AdminNavigation {
         return true;
       })
       .map((item) => {
-        if (item.route === '/bookings' && !hasLodging && hasTableRes) {
-          return { ...item, label: 'Reservations' };
-        }
-        return item;
+        const label =
+          item.route === '/bookings' && !hasLodging && hasTableRes ? 'Reservations' : item.label;
+        return {
+          ...item,
+          label,
+          route: withTenantPrefix(item.route, this.router.url),
+        };
       });
   });
+
+  isRootRoute(route: string): boolean {
+    return route === '/' || route === withTenantPrefix('/', this.router.url);
+  }
 
   toggleTenantSwitcher(): void {
     this.switcherOpen.update((open) => !open);
@@ -99,11 +111,11 @@ export class AdminNavigation {
     if (targetConfig) {
       this.tenantConfigService.setTenant(targetConfig);
     }
-    this.router.navigate(['/']);
+    this.router.navigate(['/t', targetId]);
   }
 
   signOut(): void {
     this.authService.logout();
-    this.router.navigate(['/auth/login']);
+    this.router.navigate([withTenantPrefix('/auth/login', this.router.url)]);
   }
 }

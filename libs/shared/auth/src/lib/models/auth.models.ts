@@ -17,6 +17,7 @@ export interface AuthUser {
   tier?: string;
   pointsBalance?: number;
   isEmailVerified?: boolean;
+  mustChangePassword?: boolean;
 }
 
 export interface LoginRequest {

@@ -3,12 +3,12 @@
   <header class="w-full bg-page transition-colors duration-200">
     <div class="max-w-content mx-auto px-6 sm:px-10 lg:px-16 py-6 flex items-center justify-between">
       <!-- Left: Wordmark & Sub-label -->
-      <a routerLink="/" class="group flex flex-col items-start select-none outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-4 rounded-sm">
+      <a [routerLink]="navRoute('/')" class="group flex flex-col items-start select-none outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-4 rounded-sm">
         <span class="font-serif text-2xl sm:text-3xl text-ink tracking-tight font-normal leading-none group-hover:opacity-80 transition-opacity">
-          starehe
+          {{ tenant().branding.wordmarkText || tenant().name }}
         </span>
         <span class="font-sans text-[9px] sm:text-[10px] tracking-[0.25em] uppercase text-muted font-medium mt-1 leading-none">
-          HOUSE · DIANI
+          {{ tenant().slug === 'starehe' ? 'HOUSE · DIANI' : tenant().name }}
         </span>
       </a>
 
@@ -32,7 +32,7 @@
           lib-button
           variant="secondary"
           size="md"
-          [href]="memberLoginUrl"
+          [href]="memberLoginUrl()"
           aria-label="Member access"
         >
           Member access
@@ -41,7 +41,7 @@
           lib-button
           variant="primary"
           size="md"
-          [routerLink]="capability.has('lodging') ? '/booking' : '/dine'"
+          [routerLink]="navRoute(capability.has('lodging') ? '/booking' : '/dine')"
           [attr.aria-label]="terminology.bookingAction()"
         >
           {{ terminology.bookingAction() }}
@@ -87,7 +87,7 @@
             lib-button
             variant="secondary"
             size="md"
-            [href]="memberLoginUrl"
+            [href]="memberLoginUrl()"
             (click)="closeMobileMenu()"
             class="w-full text-center"
           >
@@ -97,7 +97,7 @@
             lib-button
             variant="primary"
             size="md"
-            [routerLink]="capability.has('lodging') ? '/booking' : '/dine'"
+            [routerLink]="navRoute(capability.has('lodging') ? '/booking' : '/dine')"
             (click)="closeMobileMenu()"
             class="w-full text-center"
           >
@@ -121,7 +121,7 @@
         <!-- Col 1: Wordmark & Tagline -->
         <div class="space-y-3">
           <span class="font-serif text-3xl tracking-tight font-normal text-white">
-            starehe
+            {{ tenant().branding.wordmarkText || tenant().name }}
           </span>
           <p class="font-sans text-sm text-[#A0A0A5] font-normal leading-relaxed">
             Stay a little longer.
@@ -172,7 +172,7 @@
       <!-- Bottom Copyright Row -->
       <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-[#8E8E93] gap-4">
         <p>
-          © {{ currentYear }} Starehe House <span class="mx-1">/</span> Thoughtfully hosted with GetStarehe
+          © {{ currentYear }} {{ tenant().name }} <span class="mx-1">/</span> Thoughtfully hosted with GetStarehe
         </p>
       </div>
     </div>

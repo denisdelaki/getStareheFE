@@ -1,6 +1,7 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { ApiService } from '@org/shared-api-client';
 import { AuthService, SessionResetService } from '@org/shared-auth';
+import { TenantConfigService } from '@org/shared-tenant';
 import {
   MemberBooking,
   MemberInvoice,
@@ -73,6 +74,8 @@ export class MemberStoreService {
     () => this.notifications().filter((n) => !n.read).length,
   );
 
+  private readonly tenantConfig = inject(TenantConfigService, { optional: true });
+
   constructor() {
     if (this.sessionReset) {
       this.sessionReset.registerResetHandler('member-store', () => {
@@ -82,7 +85,8 @@ export class MemberStoreService {
 
     if (this.authService) {
       effect(() => {
-        if (this.authService?.isAuthenticated()) {
+        const activeTenantId = this.tenantConfig?.tenantId();
+        if (this.authService?.isAuthenticated() && (activeTenantId || !this.tenantConfig)) {
           this.loadFromApi().catch(() => {});
         }
       });

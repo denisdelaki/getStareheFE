@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { withTenantPrefix } from '@org/shared-tenant';
 import { AuthService } from '../services/auth.service';
 import { PlatformAuthService } from '../services/platform-auth.service';
 
@@ -103,12 +104,12 @@ export class AuthLoginComponent {
       typeof raw === 'string' &&
       raw.startsWith('/') &&
       !raw.startsWith('//') &&
-      !raw.startsWith('/auth/login') &&
-      !raw.startsWith('/login')
+      !raw.includes('/auth/login') &&
+      !raw.endsWith('/login')
     ) {
       return raw;
     }
-    return '/';
+    return this.audience === 'platform' ? '/' : withTenantPrefix('/', this.router.url);
   }
 
   onSubmit(): void {
@@ -138,8 +139,14 @@ export class AuthLoginComponent {
     this.authService
       .loginAdmin({ identifier: this.identifier.trim(), password: this.password })
       .subscribe({
-        next: () => {
+        next: (user) => {
           this.isSubmitting.set(false);
+          if (user?.mustChangePassword) {
+            void this.router.navigate([withTenantPrefix('/auth/change-password', this.router.url)], {
+              queryParams: returnUrl ? { returnUrl } : undefined,
+            });
+            return;
+          }
           void this.router.navigateByUrl(returnUrl);
         },
         error: (err) => {

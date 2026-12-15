@@ -15,10 +15,30 @@ export type PropertyCategory =
   | 'Cafe / Bistro'
   | 'Fine dining';
 
+export interface TemporaryCredentials {
+  userId: string;
+  email: string;
+  temporaryPassword: string;
+  expiresAt: string;
+  mustChangePassword: boolean;
+}
+
 export interface PlatformTenantRecord {
   id: string;
+  tenantId?: string;
+  slug?: string;
   name: string;
   subdomain: string;
+  url?: string;
+  publicUrl?: string;
+  memberUrl?: string;
+  adminUrl?: string;
+  links?: {
+    public: string;
+    member: string;
+    admin: string;
+  };
+  adminCredentials?: TemporaryCredentials;
   country: string;
   propertyType: PropertyCategory;
   isDiningOnly: boolean;

@@ -1,10 +1,12 @@
+import { inject } from '@angular/core';
 import { Route } from '@angular/router';
 import { ConciergePageComponent } from '@org/chatbot-feature-widget';
+import { TenantConfigService, tenantRouteSyncGuard } from '@org/shared-tenant';
 import { environment } from '../environments/environment';
 import { MinimalLayout } from './layouts/minimal-layout/minimal-layout';
 import { PublicLayout } from './layouts/public-layout/public-layout';
 
-export const appRoutes: Route[] = [
+const publicTenantRoutes: Route[] = [
   {
     path: '',
     component: PublicLayout,
@@ -96,8 +98,11 @@ export const appRoutes: Route[] = [
         path: 'member',
         canActivate: [
           () => {
+            const tenantConfig = inject(TenantConfigService);
+            const memberBase =
+              tenantConfig.getTenant().urls.memberPortal || environment.memberPortalUrl;
             if (typeof window !== 'undefined') {
-              window.location.href = `${environment.memberPortalUrl}/login`;
+              window.location.href = `${memberBase.replace(/\/$/, '')}/login`;
             }
             return false;
           },
@@ -142,5 +147,17 @@ export const appRoutes: Route[] = [
       },
     ],
   },
+];
+
+export const appRoutes: Route[] = [
+  {
+    path: 't/:tenantId',
+    canActivate: [tenantRouteSyncGuard],
+    children: [
+      ...publicTenantRoutes,
+      { path: '**', redirectTo: '' },
+    ],
+  },
+  ...publicTenantRoutes,
   { path: '**', redirectTo: '' },
 ];

@@ -1,5 +1,5 @@
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { ApiService } from '@org/shared-api-client';
+import { Injectable, computed, effect, inject, isDevMode, signal } from '@angular/core';
+import { ApiService, OpenAPI, apiRequest } from '@org/shared-api-client';
 import { PlatformAuthService } from '@org/shared-auth';
 import type {
   OnboardingDraftRecord,
@@ -7,6 +7,7 @@ import type {
   PlatformPlanRecord,
   PlatformTenantRecord,
   SupportConversationRecord,
+  TemporaryCredentials,
   TenantLifecycleStatus,
 } from '@org/shared-types';
 
@@ -59,7 +60,7 @@ export class PlatformAdminDataService {
         t.country.toLowerCase().includes(q) ||
         t.propertyType.toLowerCase().includes(q);
 
-      const matchStatus = st === 'all' || t.status === st;
+      const matchStatus = st === 'all' || t.status.toLowerCase() === st.toLowerCase();
       const matchPlan = pl === 'all' || t.plan.toLowerCase() === pl;
       const matchCountry = co === 'all' || t.country.toLowerCase() === co;
       const matchType =
@@ -79,6 +80,68 @@ export class PlatformAdminDataService {
     });
   }
 
+  private mapApiTenant(t: any): PlatformTenantRecord {
+    const id = String(t.id ?? t.tenantId ?? '');
+    const isLocal =
+      isDevMode() ||
+      (typeof window !== 'undefined' &&
+        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'));
+    const fallbackPublic = isLocal
+      ? `http://localhost:4200/t/${id}`
+      : `https://${t.subdomain || `${t.slug || id}.getstarehe.com`}`;
+    const fallbackMember = isLocal
+      ? `http://localhost:4201/t/${id}`
+      : `${fallbackPublic}/member`;
+    const fallbackAdmin = isLocal
+      ? `http://localhost:4202/t/${id}`
+      : `${fallbackPublic}/admin`;
+
+    const publicUrl = t.publicUrl || t.links?.public || t.url || fallbackPublic;
+    const memberUrl = t.memberUrl || t.links?.member || fallbackMember;
+    const adminUrl = t.adminUrl || t.links?.admin || fallbackAdmin;
+
+    const isDiningOnly = Boolean(t.isDiningOnly);
+    const roomsCount = Number(t.roomsCount ?? t.roomCount ?? 0);
+
+    return {
+      id,
+      tenantId: id,
+      slug: t.slug || '',
+      name: t.name || '',
+      subdomain: t.subdomain || (isLocal ? `localhost:4200/t/${id}` : t.slug || ''),
+      url: publicUrl,
+      publicUrl,
+      memberUrl,
+      adminUrl,
+      links: {
+        public: publicUrl,
+        member: memberUrl,
+        admin: adminUrl,
+      },
+      adminCredentials: t.adminCredentials || undefined,
+      country: t.country || 'KE',
+      propertyType: t.propertyType || 'Boutique hotel',
+      isDiningOnly,
+      roomsCount,
+      tablesCount: Number(t.tablesCount ?? 0),
+      seatingCapacity: Number(t.seatingCapacity ?? 0),
+      plan: (t.plan
+        ? t.plan.charAt(0).toUpperCase() + t.plan.slice(1)
+        : 'Growth') as PlatformTenantRecord['plan'],
+      planPriceDisplay: t.priceDisplay || t.planPriceDisplay || '',
+      usageDisplay:
+        t.usageDisplay ||
+        (isDiningOnly ? 'Dining only' : `${roomsCount} rooms`),
+      featuresDisplay: Array.isArray(t.features) ? t.features.join(', ') : '',
+      features: Array.isArray(t.features) ? t.features : [],
+      status: (t.status || 'active') as TenantLifecycleStatus,
+      bookingsCount: Number(t.bookingsCount ?? t.activeBookings ?? 0),
+      diningOrdersCount: Number(t.diningOrdersCount ?? 0),
+      ownerEmail: t.ownerEmail || '',
+      createdAt: t.createdAt || '',
+    };
+  }
+
   async loadFromApi(): Promise<void> {
     try {
       const [tenantsRes, plansRes] = await Promise.allSettled([
@@ -89,28 +152,8 @@ export class PlatformAdminDataService {
       let loadedTenants: PlatformTenantRecord[] = [];
       if (tenantsRes.status === 'fulfilled' && tenantsRes.value) {
         const raw: any = tenantsRes.value;
-        const list = Array.isArray(raw) ? raw : raw.results || [];
-        loadedTenants = list.map((t: any) => ({
-          id: t.id,
-          name: t.name || '',
-          subdomain: t.subdomain || t.slug || '',
-          country: t.country || '',
-          propertyType: t.propertyType || 'Boutique hotel',
-          isDiningOnly: Boolean(t.isDiningOnly),
-          roomsCount: Number(t.roomsCount ?? t.roomCount ?? 0),
-          tablesCount: Number(t.tablesCount ?? 0),
-          seatingCapacity: Number(t.seatingCapacity ?? 0),
-          plan: (t.plan ? t.plan.charAt(0).toUpperCase() + t.plan.slice(1) : 'Growth') as PlatformTenantRecord['plan'],
-          planPriceDisplay: t.priceDisplay || t.planPriceDisplay || '',
-          usageDisplay: t.usageDisplay || '',
-          featuresDisplay: Array.isArray(t.features) ? t.features.join(', ') : '',
-          features: Array.isArray(t.features) ? t.features : [],
-          status: (t.status || 'active') as TenantLifecycleStatus,
-          bookingsCount: Number(t.bookingsCount ?? t.activeBookings ?? 0),
-          diningOrdersCount: Number(t.diningOrdersCount ?? 0),
-          ownerEmail: t.ownerEmail || '',
-          createdAt: t.createdAt || '',
-        }));
+        const list = Array.isArray(raw) ? raw : raw.items || raw.results || [];
+        loadedTenants = list.map((t: any) => this.mapApiTenant(t));
         this._tenants.set(loadedTenants);
       }
 
@@ -240,37 +283,71 @@ export class PlatformAdminDataService {
     return this.drafts.get(id) || null;
   }
 
-  provisionTenant(draftId: string, reason = 'Onboarding saga completed'): PlatformTenantRecord {
+  async provisionTenant(
+    draftId: string,
+    reason = 'Onboarding saga completed'
+  ): Promise<PlatformTenantRecord> {
     const draft = this.drafts.get(draftId);
-    const tenant: PlatformTenantRecord = {
-      id: `ten_${Date.now()}`,
+    const payload = {
       name: draft?.hotelName || '',
-      subdomain: draft?.subdomain || '',
-      country: draft?.country || '',
+      subdomain: draft?.subdomain || undefined,
       propertyType: draft?.propertyType || 'Boutique hotel',
       isDiningOnly: draft?.isDiningOnly ?? false,
-      roomsCount: draft?.numberOfRooms || 0,
-      tablesCount: draft?.numberOfTables || 0,
-      seatingCapacity: draft?.seatingCapacity || 0,
+      country: draft?.country || 'Kenya',
+      roomsCount: draft?.isDiningOnly ? 0 : draft?.numberOfRooms || 0,
       plan: draft?.plan || 'Growth',
-      planPriceDisplay: '',
-      usageDisplay: '',
-      featuresDisplay: (draft?.features || []).join(', '),
       features: draft?.features || [],
+      ownerEmail: draft?.ownerEmail || undefined,
+      branding: draft?.brand
+        ? {
+            primaryColor: draft.brand.primaryColor,
+            accentColor: draft.brand.accentColor,
+            headingFontFamily: draft.brand.headlineFont,
+            fontFamily: draft.brand.bodyFont,
+          }
+        : undefined,
       status: 'active',
-      bookingsCount: 0,
-      diningOrdersCount: 0,
-      ownerEmail: draft?.ownerEmail || '',
-      createdAt: new Date().toISOString(),
     };
-    this._tenants.update((prev) => [tenant, ...prev]);
+
+    const created = await apiRequest<any>(OpenAPI, {
+      method: 'POST',
+      url: '/api/v1/platform/tenants',
+      body: payload,
+      mediaType: 'application/json',
+    });
+
+    const tenant = this.mapApiTenant(created);
+    this._tenants.update((prev) => [tenant, ...prev.filter((t) => t.id !== tenant.id)]);
+    this.drafts.delete(draftId);
+
     this.platformAuth.logAuditEvent({
       action: 'tenant:provision:launch',
       targetTenantId: tenant.id,
       reason,
-      after: { subdomain: tenant.subdomain, plan: tenant.plan },
+      after: { subdomain: tenant.subdomain, plan: tenant.plan, url: tenant.publicUrl },
     });
     return tenant;
+  }
+
+  async resetTenantAdminPassword(
+    tenantId: string,
+    reason = 'Platform superadmin password reset'
+  ): Promise<TemporaryCredentials> {
+    const res = await apiRequest<{ adminCredentials: TemporaryCredentials }>(OpenAPI, {
+      method: 'POST',
+      url: `/api/v1/platform/tenants/${encodeURIComponent(tenantId)}/admin-credentials/reset`,
+      body: { reason },
+      mediaType: 'application/json',
+    });
+
+    this.platformAuth.logAuditEvent({
+      action: 'tenant:admin_password:reset',
+      targetTenantId: tenantId,
+      reason,
+      after: { email: res.adminCredentials.email, expiresAt: res.adminCredentials.expiresAt },
+    });
+
+    return res.adminCredentials;
   }
 
   sendSupportMessage(conversationId: string, message: string): void {

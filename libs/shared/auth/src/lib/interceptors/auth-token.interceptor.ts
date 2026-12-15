@@ -1,7 +1,11 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { TenantConfigService } from '@org/shared-tenant';
+import {
+  TenantConfigService,
+  extractTenantIdFromPathname,
+  withTenantPrefix,
+} from '@org/shared-tenant';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 import { validateReturnUrl } from '../models/return-url.validator';
@@ -12,18 +16,24 @@ export const authTokenInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router, { optional: true });
 
   const token = authService.accessToken();
-  const tenantId = tenantConfigService.tenantId();
+  const pathTenantId = extractTenantIdFromPathname(router?.url);
+  const tenantId = pathTenantId || tenantConfigService.tenantId();
 
   const headers: Record<string, string> = {};
+  const setParams: Record<string, string> = {};
 
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  if (tenantId) {
-    // ROUTING HINT ONLY: The backend gateway uses X-Tenant-Id for upstream routing;
-    // backend services independently verify and enforce tenant authorization from the JWT.
+  const isTenantScoped = !req.url.includes('/platform/');
+  if (tenantId && isTenantScoped) {
+    // ROUTING HINT ONLY: The backend resolves tenant context on shared localhost dev hosts
+    // and independently verifies tenant authorization from the session/cookie.
     headers['X-Tenant-Id'] = tenantId;
+    if (!req.params.has('tenantId')) {
+      setParams['tenantId'] = tenantId;
+    }
   }
 
   // Attach XSRF-TOKEN on mutating requests
@@ -38,20 +48,27 @@ export const authTokenInterceptor: HttpInterceptorFn = (req, next) => {
 
   const modifiedReq = req.clone({
     setHeaders: headers,
+    ...(Object.keys(setParams).length > 0 ? { setParams } : {}),
     withCredentials: true,
   });
 
   return next(modifiedReq).pipe(
     catchError((err: unknown) => {
       if (err instanceof HttpErrorResponse) {
+        const currentUrl = router?.url || '/';
+        const loginRoute = withTenantPrefix('/login', currentUrl);
+
         // Handle 401 Unauthorized - Session Expiration
         if (err.status === 401 && !req.url.includes('/auth/')) {
           authService.logout();
           if (router) {
-            const currentUrl = router.url || '/';
-            const returnUrl = validateReturnUrl(currentUrl, '/');
-            router.navigate(['/login'], {
-              queryParams: returnUrl !== '/' ? { returnUrl, error: 'session_expired' } : { error: 'session_expired' },
+            const fallback = withTenantPrefix('/', currentUrl);
+            const returnUrl = validateReturnUrl(currentUrl, fallback);
+            router.navigate([loginRoute], {
+              queryParams:
+                returnUrl !== fallback
+                  ? { returnUrl, error: 'session_expired' }
+                  : { error: 'session_expired' },
             });
           }
         }
@@ -60,7 +77,7 @@ export const authTokenInterceptor: HttpInterceptorFn = (req, next) => {
         if (err.status === 403 && (err.error?.error === 'TENANT_MISMATCH' || String(err.error).includes('TENANT_MISMATCH'))) {
           authService.logout();
           if (router) {
-            router.navigate(['/login'], { queryParams: { error: 'tenant_mismatch' } });
+            router.navigate([loginRoute], { queryParams: { error: 'tenant_mismatch' } });
           }
         }
       }

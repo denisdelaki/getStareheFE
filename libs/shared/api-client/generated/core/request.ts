@@ -81,7 +81,7 @@ export const getQueryString = (params: Record<string, any>): string => {
     return '';
 };
 
-const getUrl = (config: OpenAPIConfig, options: ApiRequestOptions): string => {
+const getUrl = async (config: OpenAPIConfig, options: ApiRequestOptions): Promise<string> => {
     const encoder = config.ENCODE_PATH || encodeURI;
 
     const path = options.url
@@ -94,8 +94,14 @@ const getUrl = (config: OpenAPIConfig, options: ApiRequestOptions): string => {
         });
 
     const url = `${config.BASE}${path}`;
-    if (options.query) {
-        return `${url}${getQueryString(options.query)}`;
+    const dynamicQuery =
+        typeof config.QUERY === 'function' ? await config.QUERY(options) : config.QUERY;
+    const mergedQuery =
+        dynamicQuery || options.query
+            ? { ...(dynamicQuery ?? {}), ...(options.query ?? {}) }
+            : undefined;
+    if (mergedQuery && Object.keys(mergedQuery).length > 0) {
+        return `${url}${getQueryString(mergedQuery)}`;
     }
     return url;
 };
@@ -293,7 +299,7 @@ export const catchErrorCodes = (options: ApiRequestOptions, result: ApiResult): 
 export const request = <T>(config: OpenAPIConfig, options: ApiRequestOptions): CancelablePromise<T> => {
     return new CancelablePromise(async (resolve, reject, onCancel) => {
         try {
-            const url = getUrl(config, options);
+            const url = await getUrl(config, options);
             const formData = getFormData(options);
             const body = getRequestBody(options);
             const headers = await getHeaders(config, options);

@@ -1,9 +1,10 @@
 import { Route } from '@angular/router';
 import { authGuard, guestGuard, tenantMatchGuard } from '@org/shared-auth';
+import { tenantRouteSyncGuard } from '@org/shared-tenant';
 import { MemberLayout } from './layouts/member-layout/member-layout';
 import { MinimalLayout } from './layouts/minimal-layout/minimal-layout';
 
-export const appRoutes: Route[] = [
+const memberTenantRoutes: Route[] = [
   {
     path: '',
     component: MemberLayout,
@@ -137,5 +138,17 @@ export const appRoutes: Route[] = [
       },
     ],
   },
+];
+
+export const appRoutes: Route[] = [
+  {
+    path: 't/:tenantId',
+    canActivate: [tenantRouteSyncGuard],
+    children: [
+      ...memberTenantRoutes,
+      { path: '**', redirectTo: '' },
+    ],
+  },
+  ...memberTenantRoutes,
   { path: '**', redirectTo: '' },
 ];

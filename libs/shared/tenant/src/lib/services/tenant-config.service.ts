@@ -1,7 +1,8 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { ApiService } from '@org/shared-api-client';
+import { ApiService, OpenAPI, apiRequest, setActiveTenantId } from '@org/shared-api-client';
 import type { TenantConfig, TenantContext, TenantId } from '../models/tenant.models';
 import { TENANT_STAREHE } from './tenant-registry';
+import { withTenantPrefix } from './tenant-resolution.service';
 
 @Injectable({ providedIn: 'root' })
 export class TenantConfigService {
@@ -38,10 +39,27 @@ export class TenantConfigService {
     this.currentTenantSignal.set(config);
   }
 
-  async loadRemoteConfig(): Promise<void> {
+  /**
+   * Builds a tenant-scoped route path (`/t/<tenantId>/...`) when active URL is under `/t/<tenantId>`.
+   */
+  route(subpath: string): string {
+    return withTenantPrefix(subpath);
+  }
+
+  async loadRemoteConfig(explicitTenantId?: string): Promise<void> {
     try {
-      const remote = await ApiService.apiV1PublicTenantConfigRetrieve();
+      const remote: any = explicitTenantId
+        ? await apiRequest(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/public/tenant/config',
+            query: { tenantId: explicitTenantId },
+            headers: { 'X-Tenant-Id': explicitTenantId },
+          })
+        : await ApiService.apiV1PublicTenantConfigRetrieve();
       if (remote) {
+        if (remote.id) {
+          setActiveTenantId(String(remote.id));
+        }
         const cur = this.currentTenantSignal();
         let mappedCapabilities = cur.capabilities;
         if (Array.isArray(remote.capabilities)) {
@@ -72,6 +90,8 @@ export class TenantConfigService {
           remoteColorTokens['--color-brand-accent'] = remote.branding.accentColor;
         }
 
+        const remoteUrls = remote.urls && typeof remote.urls === 'object' ? remote.urls : null;
+
         this.currentTenantSignal.set({
           ...cur,
           tenantId: (remote.id as TenantId) || cur.tenantId,
@@ -81,6 +101,12 @@ export class TenantConfigService {
           currency: (remote as any).currency || cur.currency,
           features: (remote as any).features || cur.features,
           capabilities: mappedCapabilities,
+          urls: {
+            ...cur.urls,
+            publicSite: remoteUrls?.public || cur.urls.publicSite,
+            memberPortal: remoteUrls?.member || cur.urls.memberPortal,
+            adminDashboard: remoteUrls?.admin || cur.urls.adminDashboard,
+          },
           fulfillment: remote.fulfillment
             ? {
                 dineIn: Boolean(remote.fulfillment['dineIn'] ?? remote.fulfillment['dine_in']),

@@ -1,13 +1,21 @@
 import { Route } from '@angular/router';
-import { AuthLoginComponent, authGuard, permissionGuard, roleGuard } from '@org/shared-auth';
+import {
+  AuthChangePasswordComponent,
+  AuthLoginComponent,
+  authGuard,
+  passwordChangeCompletedGuard,
+  permissionGuard,
+  roleGuard,
+} from '@org/shared-auth';
+import { tenantRouteSyncGuard } from '@org/shared-tenant';
 import { AdminLayout } from './layouts/admin-layout/admin-layout';
 import { MinimalLayout } from './layouts/minimal-layout/minimal-layout';
 
-export const appRoutes: Route[] = [
+const adminTenantRoutes: Route[] = [
   {
     path: '',
     component: AdminLayout,
-    canActivate: [authGuard, roleGuard],
+    canActivate: [authGuard, passwordChangeCompletedGuard, roleGuard],
     data: { roles: ['hotel-admin', 'hotel-staff'] },
     children: [
       {
@@ -155,6 +163,11 @@ export const appRoutes: Route[] = [
         component: AuthLoginComponent,
         data: { audience: 'admin' },
       },
+      {
+        path: 'change-password',
+        canActivate: [authGuard],
+        component: AuthChangePasswordComponent,
+      },
     ],
   },
   {
@@ -162,5 +175,17 @@ export const appRoutes: Route[] = [
     component: MinimalLayout,
     children: [],
   },
+];
+
+export const appRoutes: Route[] = [
+  {
+    path: 't/:tenantId',
+    canActivate: [tenantRouteSyncGuard],
+    children: [
+      ...adminTenantRoutes,
+      { path: '**', redirectTo: '' },
+    ],
+  },
+  ...adminTenantRoutes,
   { path: '**', redirectTo: '' },
 ];

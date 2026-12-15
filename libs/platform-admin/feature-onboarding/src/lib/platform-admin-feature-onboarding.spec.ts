@@ -64,17 +64,52 @@ describe('PlatformAdminFeatureOnboarding', () => {
     expect(saveSpy).toHaveBeenCalled();
   });
 
-  it('should execute provisioning saga and launch tenant', async () => {
+  it('should execute provisioning saga and launch tenant with localhost /t/<tenantId> links', async () => {
+    const generatedId = '9a8b7c6d-1234-4567-89ab-cdef01234567';
+    jest.spyOn(dataService, 'provisionTenant').mockResolvedValue({
+      id: generatedId,
+      tenantId: generatedId,
+      slug: 'tsavokitchen',
+      name: 'Tsavo Safari Kitchen',
+      subdomain: `localhost:4200/t/${generatedId}`,
+      url: `http://localhost:4200/t/${generatedId}`,
+      publicUrl: `http://localhost:4200/t/${generatedId}`,
+      memberUrl: `http://localhost:4201/t/${generatedId}`,
+      adminUrl: `http://localhost:4202/t/${generatedId}`,
+      links: {
+        public: `http://localhost:4200/t/${generatedId}`,
+        member: `http://localhost:4201/t/${generatedId}`,
+        admin: `http://localhost:4202/t/${generatedId}`,
+      },
+      country: 'Kenya',
+      propertyType: 'Restaurant & Bar',
+      isDiningOnly: true,
+      roomsCount: 0,
+      plan: 'Growth',
+      planPriceDisplay: 'KES 38,000/mo',
+      usageDisplay: 'Dining only',
+      featuresDisplay: 'dining',
+      features: ['dining'],
+      status: 'active',
+      bookingsCount: 0,
+      diningOrdersCount: 0,
+      ownerEmail: 'hello@acaciahouse.com',
+      createdAt: new Date().toISOString(),
+    });
+
     component.hotelName.set('Tsavo Safari Kitchen');
     component.onPropertyTypeChange('Restaurant & Bar');
     component.subdomain.set('tsavokitchen');
     component.goToStep(4);
 
-    // Mock timer in saga by running it
-    const promise = component.runProvisioningSaga();
-    await promise;
+    await component.runProvisioningSaga();
 
     expect(component.isProvisioned()).toBe(true);
-    expect(component.provisionedTenantId()).toBeTruthy();
+    expect(component.provisionedTenantId()).toBe(generatedId);
+    expect(component.provisionedPublicUrl()).toBe(`http://localhost:4200/t/${generatedId}`);
+    expect(component.provisionedMemberUrl()).toBe(`http://localhost:4201/t/${generatedId}`);
+    expect(component.provisionedAdminUrl()).toBe(
+      `http://localhost:4202/t/${generatedId}/services`
+    );
   });
 });

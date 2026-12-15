@@ -5,7 +5,9 @@
 import type { ApiRequestOptions } from './ApiRequestOptions';
 
 type Resolver<T> = (options: ApiRequestOptions) => Promise<T>;
+type SyncOrAsyncResolver<T> = (options: ApiRequestOptions) => T | Promise<T>;
 type Headers = Record<string, string>;
+type QueryParams = Record<string, any>;
 
 export type OpenAPIConfig = {
     BASE: string;
@@ -16,6 +18,7 @@ export type OpenAPIConfig = {
     USERNAME?: string | Resolver<string> | undefined;
     PASSWORD?: string | Resolver<string> | undefined;
     HEADERS?: Headers | Resolver<Headers> | undefined;
+    QUERY?: QueryParams | SyncOrAsyncResolver<QueryParams | undefined> | undefined;
     ENCODE_PATH?: ((path: string) => string) | undefined;
 };
 
@@ -28,5 +31,6 @@ export const OpenAPI: OpenAPIConfig = {
     USERNAME: undefined,
     PASSWORD: undefined,
     HEADERS: undefined,
+    QUERY: undefined,
     ENCODE_PATH: undefined,
 };

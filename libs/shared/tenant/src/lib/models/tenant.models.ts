@@ -29,6 +29,8 @@ export interface TenantLoyaltyConfig {
 
 export interface TenantUrls {
   publicSite: string;
+  memberPortal?: string;
+  adminDashboard?: string;
   support: string;
 }
 

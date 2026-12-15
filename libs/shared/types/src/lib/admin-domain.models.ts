@@ -380,10 +380,14 @@ export interface StaffRosterEmployee {
   id: string;
   tenantId: TenantId;
   name: string;
+  email?: string;
+  phone?: string;
   department: 'Reception' | 'Housekeeping' | 'Kitchen' | 'Maintenance' | 'Finance' | string;
   role: string;
   attendance: 'Present' | 'Absent' | 'On leave';
   monthlyPay: number; // minor units or full amount
+  mustChangePassword?: boolean;
+  tempPasswordExpiresAt?: string | null;
 }
 
 export interface ReportOverviewKpis {

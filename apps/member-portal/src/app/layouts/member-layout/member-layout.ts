@@ -7,8 +7,14 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { CapabilityService, TerminologyService, TenantConfigService, TenantThemeService } from '@org/shared-tenant';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  CapabilityService,
+  TerminologyService,
+  TenantConfigService,
+  TenantThemeService,
+  withTenantPrefix,
+} from '@org/shared-tenant';
 import { MemberStoreService } from '@org/member-data-access';
 import { ChatbotFeatureWidget } from '@org/chatbot-feature-widget';
 import { AuthService } from '@org/shared-auth';
@@ -28,6 +34,7 @@ import { AuthService } from '@org/shared-auth';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MemberLayout implements OnInit {
+  private readonly router = inject(Router);
   private readonly tenantConfigService = inject(TenantConfigService);
   private readonly themeService = inject(TenantThemeService);
   private readonly memberStore = inject(MemberStoreService);
@@ -36,6 +43,10 @@ export class MemberLayout implements OnInit {
   readonly terminology = inject(TerminologyService);
 
   readonly tenant = this.tenantConfigService.tenant;
+
+  navRoute(path: string): string {
+    return withTenantPrefix(path, this.router.url);
+  }
   readonly profile = this.memberStore.profile;
   readonly mobileMenuOpen = signal(false);
 
@@ -69,5 +80,6 @@ export class MemberLayout implements OnInit {
 
   onLogout(): void {
     this.authService.logout();
+    void this.router.navigate([withTenantPrefix('/login', this.router.url)]);
   }
 }

@@ -10,7 +10,7 @@ import {
   PlatformStatusBadgeComponent,
 } from '@org/platform-admin-ui';
 import { PlatformAuthService } from '@org/shared-auth';
-import type { PlatformTenantRecord } from '@org/shared-types';
+import type { PlatformTenantRecord, TemporaryCredentials } from '@org/shared-types';
 
 @Component({
   selector: 'lib-platform-admin-feature-tenants',
@@ -96,6 +96,14 @@ export class PlatformAdminFeatureTenants {
   readonly featureReason = signal<string>('');
 
   readonly openMenuTenantId = signal<string | null>(null);
+
+  // Admin password reset modal state
+  readonly resetModalOpen = signal<boolean>(false);
+  readonly resetModalLoading = signal<boolean>(false);
+  readonly resetModalError = signal<string | null>(null);
+  readonly resetCredentials = signal<TemporaryCredentials | null>(null);
+  readonly resetTargetTenant = signal<PlatformTenantRecord | null>(null);
+  readonly copiedResetField = signal<'email' | 'password' | null>(null);
 
   toggleRowMenu(tenantId: string, event: MouseEvent) {
     event.stopPropagation();
@@ -206,8 +214,69 @@ export class PlatformAdminFeatureTenants {
     this.selectedTenantForAction.set(null);
   }
 
+  getTenantPublicUrl(tenant: PlatformTenantRecord): string {
+    return tenant.publicUrl || tenant.links?.public || tenant.url || `http://localhost:4200/t/${tenant.id}`;
+  }
+
+  getTenantMemberUrl(tenant: PlatformTenantRecord): string {
+    return tenant.memberUrl || tenant.links?.member || `http://localhost:4201/t/${tenant.id}`;
+  }
+
+  getTenantAdminUrl(tenant: PlatformTenantRecord): string {
+    const base = tenant.adminUrl || tenant.links?.admin || `http://localhost:4202/t/${tenant.id}`;
+    return `${base.replace(/\/$/, '')}/services`;
+  }
+
   viewTenantWebsite(tenant: PlatformTenantRecord) {
     this.closeMenus();
-    window.open(`https://${tenant.subdomain}`, '_blank');
+    window.open(this.getTenantPublicUrl(tenant), '_blank');
+  }
+
+  viewTenantAdmin(tenant: PlatformTenantRecord) {
+    this.closeMenus();
+    window.open(this.getTenantAdminUrl(tenant), '_blank');
+  }
+
+  viewTenantMember(tenant: PlatformTenantRecord) {
+    this.closeMenus();
+    window.open(this.getTenantMemberUrl(tenant), '_blank');
+  }
+
+  async resetTenantAdminPassword(tenant: PlatformTenantRecord): Promise<void> {
+    this.closeMenus();
+    this.resetTargetTenant.set(tenant);
+    this.resetCredentials.set(null);
+    this.resetModalError.set(null);
+    this.resetModalLoading.set(true);
+    this.resetModalOpen.set(true);
+
+    try {
+      const creds = await this.dataService.resetTenantAdminPassword(
+        tenant.id,
+        'Platform superadmin password reset'
+      );
+      this.resetCredentials.set(creds);
+    } catch (err: any) {
+      this.resetModalError.set(
+        err?.body?.error?.message || err?.message || 'Failed to reset tenant admin password.'
+      );
+    } finally {
+      this.resetModalLoading.set(false);
+    }
+  }
+
+  copyResetCredential(value: string, field: 'email' | 'password'): void {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      void navigator.clipboard.writeText(value);
+      this.copiedResetField.set(field);
+      setTimeout(() => this.copiedResetField.set(null), 2000);
+    }
+  }
+
+  closeResetModal(): void {
+    this.resetModalOpen.set(false);
+    this.resetCredentials.set(null);
+    this.resetTargetTenant.set(null);
+    this.resetModalError.set(null);
   }
 }

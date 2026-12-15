@@ -4,7 +4,7 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { PlatformAdminDataService } from '@org/platform-admin-data-access';
 import { PlatformStepperComponent } from '@org/platform-admin-ui';
-import type { PropertyCategory } from '@org/shared-types';
+import type { PlatformTenantRecord, PropertyCategory } from '@org/shared-types';
 
 export interface ProvisioningStepState {
   label: string;
@@ -72,6 +72,45 @@ export class PlatformAdminFeatureOnboarding {
   readonly isProvisioning = signal<boolean>(false);
   readonly isProvisioned = signal<boolean>(false);
   readonly provisionedTenantId = signal<string | null>(null);
+  readonly provisionedTenant = signal<PlatformTenantRecord | null>(null);
+  readonly provisioningError = signal<string | null>(null);
+  readonly copiedCredentialField = signal<'email' | 'password' | null>(null);
+
+  readonly provisionedAdminCredentials = computed(
+    () => this.provisionedTenant()?.adminCredentials ?? null
+  );
+
+  copyCredential(value: string, field: 'email' | 'password'): void {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      void navigator.clipboard.writeText(value);
+      this.copiedCredentialField.set(field);
+      setTimeout(() => this.copiedCredentialField.set(null), 2000);
+    }
+  }
+
+  readonly provisionedPublicUrl = computed(() => {
+    const t = this.provisionedTenant();
+    if (t?.publicUrl) return t.publicUrl;
+    const id = this.provisionedTenantId();
+    return id ? `http://localhost:4200/t/${id}` : 'http://localhost:4200';
+  });
+
+  readonly provisionedMemberUrl = computed(() => {
+    const t = this.provisionedTenant();
+    if (t?.memberUrl) return t.memberUrl;
+    const id = this.provisionedTenantId();
+    return id ? `http://localhost:4201/t/${id}` : 'http://localhost:4201';
+  });
+
+  readonly provisionedAdminUrl = computed(() => {
+    const t = this.provisionedTenant();
+    const base =
+      t?.adminUrl ||
+      (this.provisionedTenantId()
+        ? `http://localhost:4202/t/${this.provisionedTenantId()}`
+        : 'http://localhost:4202');
+    return `${base.replace(/\/$/, '')}/services`;
+  });
 
   readonly sagaSteps = signal<ProvisioningStepState[]>([
     { label: 'Allocating isolated tenant data store & schema partition', done: false, active: false },
@@ -202,16 +241,10 @@ export class PlatformAdminFeatureOnboarding {
 
   async runProvisioningSaga() {
     this.isProvisioning.set(true);
+    this.provisioningError.set(null);
 
-    const steps = [...this.sagaSteps()];
-
-    for (let i = 0; i < steps.length; i++) {
-      steps[i] = { ...steps[i], active: true, done: false };
-      this.sagaSteps.set([...steps]);
-      await new Promise((r) => setTimeout(r, 600));
-      steps[i] = { ...steps[i], active: false, done: true };
-      this.sagaSteps.set([...steps]);
-    }
+    const steps = this.sagaSteps().map((s) => ({ ...s, active: false, done: false }));
+    this.sagaSteps.set([...steps]);
 
     const draft = this.dataService.saveDraft({
       id: `draft_${Date.now()}`,
@@ -237,10 +270,35 @@ export class PlatformAdminFeatureOnboarding {
       updatedAt: new Date().toISOString(),
     });
 
-    const newTenant = this.dataService.provisionTenant(draft.id);
+    try {
+      for (let i = 0; i < steps.length - 1; i++) {
+        steps[i] = { ...steps[i], active: true, done: false };
+        this.sagaSteps.set([...steps]);
+        await new Promise((r) => setTimeout(r, 250));
+        steps[i] = { ...steps[i], active: false, done: true };
+        this.sagaSteps.set([...steps]);
+      }
 
-    this.provisionedTenantId.set(newTenant.id);
-    this.isProvisioning.set(false);
-    this.isProvisioned.set(true);
+      const lastIdx = steps.length - 1;
+      steps[lastIdx] = { ...steps[lastIdx], active: true, done: false };
+      this.sagaSteps.set([...steps]);
+
+      const newTenant = await this.dataService.provisionTenant(draft.id);
+
+      steps[lastIdx] = { ...steps[lastIdx], active: false, done: true };
+      this.sagaSteps.set([...steps]);
+
+      this.provisionedTenant.set(newTenant);
+      this.provisionedTenantId.set(newTenant.id);
+      this.isProvisioning.set(false);
+      this.isProvisioned.set(true);
+    } catch (err: any) {
+      this.isProvisioning.set(false);
+      const apiMsg =
+        err?.body?.error?.message ||
+        err?.message ||
+        'Failed to provision tenant. Please verify details and try again.';
+      this.provisioningError.set(apiMsg);
+    }
   }
 }

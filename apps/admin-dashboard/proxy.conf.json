@@ -2,33 +2,11 @@
   "/api": {
     "target": "http://127.0.0.1:8000",
     "secure": false,
-    "changeOrigin": true,
-    "headers": {
-      "Host": "hotela.getstarehe.com"
-    }
+    "changeOrigin": false
   },
-  "/auth/admin": {
+  "/auth": {
     "target": "http://127.0.0.1:8000",
     "secure": false,
-    "changeOrigin": true,
-    "headers": {
-      "Host": "hotela.getstarehe.com"
-    }
-  },
-  "/auth/member": {
-    "target": "http://127.0.0.1:8000",
-    "secure": false,
-    "changeOrigin": true,
-    "headers": {
-      "Host": "hotela.getstarehe.com"
-    }
-  },
-  "/auth/platform": {
-    "target": "http://127.0.0.1:8000",
-    "secure": false,
-    "changeOrigin": true,
-    "headers": {
-      "Host": "hotela.getstarehe.com"
-    }
+    "changeOrigin": false
   }
 }

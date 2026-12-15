@@ -726,6 +726,15 @@
           </div>
         }
 
+        @if (provisioningError()) {
+          <div
+            role="alert"
+            class="p-4 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-800"
+          >
+            {{ provisioningError() }}
+          </div>
+        }
+
         <!-- Action buttons -->
         <div class="flex items-center justify-between pt-4 border-t border-[#F0EFEB]">
           <button
@@ -762,6 +771,61 @@
             Tenant provisioning saga has completed successfully. Data isolation, tenant branding, subdomain routing, and administrator credentials have been provisioned.
           </p>
 
+          @if (provisionedTenantId()) {
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FAF8F5] border border-[#E8E5DF] text-[11px] font-mono text-[#1C1C1E]">
+              <span class="text-[#737373]">Tenant ID:</span>
+              <span>{{ provisionedTenantId() }}</span>
+            </div>
+          }
+
+          @if (provisionedAdminCredentials(); as creds) {
+            <div class="max-w-lg mx-auto text-left rounded-2xl border border-amber-200 bg-amber-50/70 p-5 space-y-3 mt-4">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-900">
+                  Tenant Admin Temporary Credentials
+                </span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-200/80 text-amber-950">
+                  Expires in 1 hour
+                </span>
+              </div>
+              <p class="text-[11px] text-amber-900/80 leading-relaxed">
+                Share these credentials securely with the property admin. They expire at
+                <span class="font-mono font-medium">{{ creds.expiresAt | date:'medium' }}</span>
+                if not used, and require a password change on first sign-in.
+              </p>
+
+              <div class="space-y-2 pt-1">
+                <div class="flex items-center justify-between gap-2 rounded-xl bg-white border border-amber-200/80 px-3.5 py-2">
+                  <div class="min-w-0">
+                    <span class="block text-[10px] uppercase tracking-wider text-[#737373]">Admin Email</span>
+                    <span class="block text-xs font-mono text-[#1C1C1E] truncate">{{ creds.email }}</span>
+                  </div>
+                  <button
+                    type="button"
+                    (click)="copyCredential(creds.email, 'email')"
+                    class="shrink-0 px-2.5 py-1 text-[11px] font-medium rounded-lg border border-[#E8E5DF] hover:bg-[#FAF8F5]"
+                  >
+                    {{ copiedCredentialField() === 'email' ? 'Copied ✓' : 'Copy' }}
+                  </button>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 rounded-xl bg-white border border-amber-200/80 px-3.5 py-2">
+                  <div class="min-w-0">
+                    <span class="block text-[10px] uppercase tracking-wider text-[#737373]">Temporary Password</span>
+                    <span class="block text-xs font-mono font-semibold text-[#1C1C1E] select-all">{{ creds.temporaryPassword }}</span>
+                  </div>
+                  <button
+                    type="button"
+                    (click)="copyCredential(creds.temporaryPassword, 'password')"
+                    class="shrink-0 px-2.5 py-1 text-[11px] font-medium rounded-lg border border-[#E8E5DF] hover:bg-[#FAF8F5]"
+                  >
+                    {{ copiedCredentialField() === 'password' ? 'Copied ✓' : 'Copy' }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+
           <div class="pt-4 flex flex-wrap items-center justify-center gap-3">
             <a
               routerLink="/"
@@ -770,15 +834,25 @@
               View in Tenants Table
             </a>
             <a
-              href="http://localhost:4202"
+              [href]="provisionedAdminUrl()"
               target="_blank"
+              rel="noopener noreferrer"
               class="px-4 py-2.5 text-xs font-medium rounded-xl border border-[#E8E5DF] bg-white text-[#1C1C1E] hover:bg-[#FAF8F5] transition-colors"
             >
               Open Hotel Admin (Port 4202) ↗
             </a>
             <a
-              href="http://localhost:4200"
+              [href]="provisionedMemberUrl()"
               target="_blank"
+              rel="noopener noreferrer"
+              class="px-4 py-2.5 text-xs font-medium rounded-xl border border-[#E8E5DF] bg-white text-[#1C1C1E] hover:bg-[#FAF8F5] transition-colors"
+            >
+              Open Member Portal (Port 4201) ↗
+            </a>
+            <a
+              [href]="provisionedPublicUrl()"
+              target="_blank"
+              rel="noopener noreferrer"
               class="px-4 py-2.5 text-xs font-medium rounded-xl border border-[#E8E5DF] bg-white text-[#1C1C1E] hover:bg-[#FAF8F5] transition-colors"
             >
               Open Public Site (Port 4200) ↗

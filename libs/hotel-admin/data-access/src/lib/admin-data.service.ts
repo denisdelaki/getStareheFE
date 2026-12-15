@@ -1,7 +1,13 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { ApiService, type AdminRoomType, type RoomStatusEnum } from '@org/shared-api-client';
+import {
+  ApiService,
+  OpenAPI,
+  apiRequest,
+  type AdminRoomType,
+  type RoomStatusEnum,
+} from '@org/shared-api-client';
 import { AuthService } from '@org/shared-auth';
-import { TenantResolutionService, type TenantId } from '@org/shared-tenant';
+import { TenantConfigService, TenantResolutionService, type TenantId } from '@org/shared-tenant';
 import type {
   ActivityEvent,
   AdminBrandConfig,
@@ -25,6 +31,7 @@ import type {
   SupplierRecord,
   TableRecord,
   TableReservationRecord,
+  TemporaryCredentials,
   TodayArrival,
   TransactionRecord,
 } from '@org/shared-types';
@@ -196,10 +203,13 @@ export class AdminDataService {
   readonly inventoryDepletions = this._inventoryDepletions.asReadonly();
   readonly brandConfig = this._brandConfig.asReadonly();
 
+  private readonly tenantConfigService = inject(TenantConfigService, { optional: true });
+
   constructor() {
     if (this.authService) {
       effect(() => {
-        if (this.authService?.isAuthenticated()) {
+        const activeTenantId = this.tenantConfigService?.tenantId();
+        if (this.authService?.isAuthenticated() && (activeTenantId || !this.tenantConfigService)) {
           this.loadFromApi().catch(() => {});
         }
       });
@@ -222,6 +232,7 @@ export class AdminDataService {
         tenantCfgRes,
         menuCatsRes,
         roomTypesRes,
+        staffRes,
       ] = await Promise.allSettled([
         ApiService.apiV1AdminRoomsList(),
         ApiService.apiV1AdminBookingsList(),
@@ -234,7 +245,16 @@ export class AdminDataService {
         ApiService.apiV1PublicTenantConfigRetrieve(),
         ApiService.apiV1PublicDiningMenuList(),
         ApiService.apiV1AdminRoomsTypesList(),
+        apiRequest<any>(OpenAPI, {
+          method: 'GET',
+          url: '/api/v1/admin/staff',
+        }),
       ]);
+
+      if (staffRes.status === 'fulfilled' && staffRes.value) {
+        const staffList = extractList(staffRes.value);
+        this._staffRoster.set(staffList.map((e: any) => this.mapApiEmployee(e)));
+      }
 
       if (roomTypesRes.status === 'fulfilled' && roomTypesRes.value) {
         const types = extractList(roomTypesRes.value) as AdminRoomType[];
@@ -750,5 +770,70 @@ export class AdminDataService {
 
   updateBrandSettings(updates: Partial<AdminBrandConfig>): void {
     this._brandConfig.update((cur) => ({ ...cur, ...updates }));
+  }
+
+  private mapApiEmployee(e: any): StaffRosterEmployee {
+    const rawRole = String(e.role || 'staff');
+    const roleLabel = rawRole.charAt(0).toUpperCase() + rawRole.slice(1);
+    const deptMap: Record<string, string> = {
+      admin: 'Management',
+      manager: 'Management',
+      reception: 'Reception',
+      kitchen: 'Kitchen',
+      housekeeping: 'Housekeeping',
+      finance: 'Finance',
+      staff: 'Operations',
+    };
+    return {
+      id: String(e.id),
+      tenantId: this.tenantId(),
+      name: e.name || `${e.firstName || ''} ${e.lastName || ''}`.trim() || e.email,
+      email: e.email || '',
+      phone: e.phone || '',
+      department: deptMap[rawRole.toLowerCase()] || 'Operations',
+      role: roleLabel,
+      attendance: e.isActive === false ? 'Absent' : 'Present',
+      monthlyPay: 0,
+      mustChangePassword: Boolean(e.mustChangePassword),
+      tempPasswordExpiresAt: e.tempPasswordExpiresAt ?? null,
+    };
+  }
+
+  async createEmployee(payload: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone?: string;
+    role: string;
+  }): Promise<{ employee: StaffRosterEmployee; credentials: TemporaryCredentials }> {
+    const res = await apiRequest<{ employee: any; credentials: TemporaryCredentials }>(OpenAPI, {
+      method: 'POST',
+      url: '/api/v1/admin/staff',
+      body: payload,
+      mediaType: 'application/json',
+    });
+    const employee = this.mapApiEmployee(res.employee);
+    this._staffRoster.update((prev) => [
+      employee,
+      ...prev.filter((item) => item.id !== employee.id),
+    ]);
+    return { employee, credentials: res.credentials };
+  }
+
+  async resetEmployeePassword(
+    employeeId: string,
+    reason = 'Tenant admin password reset'
+  ): Promise<TemporaryCredentials> {
+    const res = await apiRequest<{ employee: any; credentials: TemporaryCredentials }>(OpenAPI, {
+      method: 'POST',
+      url: `/api/v1/admin/staff/${encodeURIComponent(employeeId)}/reset-password`,
+      body: { reason },
+      mediaType: 'application/json',
+    });
+    const updated = this.mapApiEmployee(res.employee);
+    this._staffRoster.update((prev) =>
+      prev.map((item) => (item.id === updated.id ? updated : item))
+    );
+    return res.credentials;
   }
 }

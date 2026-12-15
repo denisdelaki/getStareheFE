@@ -52,7 +52,7 @@
       <!-- Navigation items -->
       <nav class="flex flex-col space-y-1.5 mt-2" aria-label="Portal Navigation">
         <a
-          routerLink="/"
+          [routerLink]="navRoute('/')"
           [routerLinkActiveOptions]="{ exact: true }"
           routerLinkActive="bg-[#F4F1EA] text-[#1C1C1E] font-medium"
           (click)="closeMobileMenu()"
@@ -62,7 +62,7 @@
         </a>
 
         <a
-          routerLink="/bookings"
+          [routerLink]="navRoute('/bookings')"
           routerLinkActive="bg-[#F4F1EA] text-[#1C1C1E] font-medium"
           (click)="closeMobileMenu()"
           class="px-4 py-2.5 text-xs font-medium text-[#6B6B6B] hover:text-[#1C1C1E] rounded-lg transition"
@@ -76,7 +76,7 @@
 
         @if (tenant().features.orders) {
           <a
-            routerLink="/orders"
+            [routerLink]="navRoute('/orders')"
             routerLinkActive="bg-[#F4F1EA] text-[#1C1C1E] font-medium"
             (click)="closeMobileMenu()"
             class="px-4 py-2.5 text-xs font-medium text-[#6B6B6B] hover:text-[#1C1C1E] rounded-lg transition"
@@ -87,7 +87,7 @@
 
         @if (tenant().features.loyalty) {
           <a
-            routerLink="/loyalty"
+            [routerLink]="navRoute('/loyalty')"
             routerLinkActive="bg-[#F4F1EA] text-[#1C1C1E] font-medium"
             (click)="closeMobileMenu()"
             class="px-4 py-2.5 text-xs font-medium text-[#6B6B6B] hover:text-[#1C1C1E] rounded-lg transition"
@@ -97,7 +97,7 @@
         }
 
         <a
-          routerLink="/profile"
+          [routerLink]="navRoute('/profile')"
           routerLinkActive="bg-[#F4F1EA] text-[#1C1C1E] font-medium"
           (click)="closeMobileMenu()"
           class="px-4 py-2.5 text-xs font-medium text-[#6B6B6B] hover:text-[#1C1C1E] rounded-lg transition"
@@ -106,7 +106,7 @@
         </a>
 
         <a
-          routerLink="/payments"
+          [routerLink]="navRoute('/payments')"
           routerLinkActive="bg-[#F4F1EA] text-[#1C1C1E] font-medium"
           (click)="closeMobileMenu()"
           class="px-4 py-2.5 text-xs font-medium text-[#6B6B6B] hover:text-[#1C1C1E] rounded-lg transition"
@@ -116,7 +116,7 @@
 
         @if (tenant().features.favorites) {
           <a
-            routerLink="/favorites"
+            [routerLink]="navRoute('/favorites')"
             routerLinkActive="bg-[#F4F1EA] text-[#1C1C1E] font-medium"
             (click)="closeMobileMenu()"
             class="px-4 py-2.5 text-xs font-medium text-[#6B6B6B] hover:text-[#1C1C1E] rounded-lg transition"
@@ -126,7 +126,7 @@
         }
 
         <a
-          routerLink="/support"
+          [routerLink]="navRoute('/support')"
           routerLinkActive="bg-[#F4F1EA] text-[#1C1C1E] font-medium"
           (click)="closeMobileMenu()"
           class="px-4 py-2.5 text-xs font-medium text-[#6B6B6B] hover:text-[#1C1C1E] rounded-lg transition"
