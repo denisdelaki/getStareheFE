@@ -112,6 +112,10 @@ export interface RoomInventoryItem {
 
 export interface BookingRecord {
   id: string;
+  reference?: string;
+  version?: number;
+  roomTypeId?: string;
+  memberLinked?: boolean;
   tenantId: TenantId;
   guestName: string;
   roomTitle: string;
@@ -122,7 +126,7 @@ export interface BookingRecord {
   adults: number;
   amount: number;
   paymentStatus: 'Paid' | 'Pending' | 'Refunded';
-  status: 'confirmed' | 'checked_in' | 'cancelled' | 'completed';
+  status: 'pending_payment' | 'confirmed' | 'checked_in' | 'checked_out' | 'cancelled' | 'completed';
   bookingSource?: 'direct' | 'ota' | 'agents';
 }
 

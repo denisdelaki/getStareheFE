@@ -21,6 +21,9 @@ export interface MemberProfile {
 
 export interface MemberBooking {
   id: string;
+  version: number;
+  reference: string;
+  roomNumber: string;
   roomTitle: string;
   roomSlug: string;
   imageUrl: string;
@@ -28,7 +31,7 @@ export interface MemberBooking {
   nights: number;
   guests: string;
   totalAmount: number;
-  status: 'confirmed' | 'past' | 'cancelled';
+  status: 'confirmed' | 'checked_in' | 'checked_out' | 'past' | 'cancelled';
   freeCancellationUntil: string;
   daysUntilStay: number;
   isUpcoming: boolean;

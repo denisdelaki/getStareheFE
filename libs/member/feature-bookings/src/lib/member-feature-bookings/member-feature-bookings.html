@@ -5,14 +5,29 @@
       Your stays, beautifully kept.
     </h1>
     <p class="mt-2 text-sm sm:text-base text-[#6B6B6B]">
-      Upcoming, past, and cancelled reservations.
+      Link your stay with the one-time code from the front desk. You can check out here when you leave.
     </p>
   </header>
+
+  <form (ngSubmit)="linkStay()" class="rounded-2xl bg-white border border-[#E8E5DF] p-5 flex flex-wrap items-end gap-3">
+    <label class="flex-1 text-sm min-w-48">One-time stay code
+      <input name="code" [ngModel]="linkCode()" (ngModelChange)="linkCode.set($event)"
+        class="block mt-2 w-full p-3 rounded-lg border border-[#E8E5DF] font-mono uppercase"
+        autocomplete="one-time-code" spellcheck="false" placeholder="XXXX-XXXX-XXXX" maxlength="32" required />
+    </label>
+    <button type="submit" [disabled]="saving() || loading() || !linkCode().trim()"
+      class="rounded-lg bg-[#1C1C1E] px-6 py-3 text-white text-sm disabled:opacity-50">Link stay</button>
+    <button type="button" class="text-xs underline p-3" [disabled]="loading() || saving()" (click)="refreshBookings()">
+      {{ loading() ? 'Refreshing…' : 'Refresh bookings' }}
+    </button>
+  </form>
+  @if (error()) { <p role="alert" class="text-sm text-red-800">{{ error() }}</p> }
+  @if (success()) { <p role="status" class="text-sm text-emerald-800">{{ success() }}</p> }
 
   <!-- Segmented Tabs -->
   <div>
     <lib-segmented-tabs
-      [tabs]="['Upcoming', 'Past', 'Cancelled']"
+      [tabs]="['Current', 'Upcoming', 'Past', 'Cancelled']"
       [activeTab]="activeTab()"
       (tabChange)="onTabChange($event)"
     />
@@ -23,6 +38,7 @@
     @for (booking of filteredBookings(); track booking.id) {
       <div class="bg-white rounded-2xl p-6 sm:p-7 border border-[#E8E5DF]/60 shadow-sm flex flex-col md:flex-row gap-6 items-start">
         <!-- Room Thumbnail -->
+        @if (booking.imageUrl) {
         <div class="w-full md:w-72 lg:w-80 shrink-0 aspect-16/10 rounded-xl overflow-hidden bg-stone-100">
           <img
             [src]="booking.imageUrl"
@@ -30,26 +46,33 @@
             class="h-full w-full object-cover"
           />
         </div>
+        }
 
         <!-- Details -->
         <div class="flex-1 flex flex-col justify-between self-stretch min-w-0">
           <div>
             <div class="text-xs text-[#78716C] font-medium">
-              Confirmed · {{ booking.id }}
+              {{ booking.status.replace('_', ' ') | titlecase }} · {{ booking.reference || booking.id }}
             </div>
             <h2 class="font-serif text-2xl text-[#1C1C1E] mt-1.5">
-              {{ booking.roomTitle }}
+              {{ booking.roomTitle }} @if (booking.roomNumber) { · Room {{ booking.roomNumber }} }
             </h2>
             <p class="text-xs text-[#78716C] mt-2">
               {{ booking.datesDisplay }} · {{ booking.nights }} nights · {{ booking.guests }}
             </p>
             <p class="text-xs text-[#78716C] mt-1">
-              Paid {{ formatPrice(booking.totalAmount) }} · Free cancellation until {{ booking.freeCancellationUntil }}
+              Total {{ formatPrice(booking.totalAmount) }}
+              @if (booking.freeCancellationUntil) { · Free cancellation until {{ booking.freeCancellationUntil }} }
             </p>
           </div>
 
           <!-- Action buttons -->
           <div class="mt-6 flex flex-wrap items-center gap-3">
+            @if (booking.status === 'checked_in') {
+              <button type="button" (click)="checkingOut.set(booking)" [disabled]="saving() || needsRefresh() || loading()"
+                class="rounded-lg bg-[#1C1C1E] px-6 py-2.5 text-sm text-white disabled:opacity-50">Check out</button>
+            }
+            @if (booking.status === 'confirmed') {
             <button
               type="button"
               (click)="modifyBooking(booking.id)"
@@ -64,6 +87,7 @@
             >
               Cancel booking
             </button>
+            }
             <a
               routerLink="/payments"
               class="rounded-lg border border-[#E8E5DF] bg-white px-5 py-2 text-xs font-medium text-[#1C1C1E] hover:border-black/30 transition shadow-xs"
@@ -75,7 +99,7 @@
       </div>
     } @empty {
       <div class="rounded-2xl border border-dashed border-[#E8E5DF] p-12 text-center text-[#78716C]">
-        No {{ activeTab().toLowerCase() }} stays found.
+        {{ loading() ? 'Loading stays…' : 'No ' + activeTab().toLowerCase() + ' stays found.' }}
       </div>
     }
   </div>
@@ -100,6 +124,18 @@
         </a>
       </div>
     </div>
+  }
+
+  @if (checkingOut(); as stay) {
+    <lib-confirm-dialog
+      [open]="true"
+      [title]="'Check out of room ' + stay.roomNumber + '?'"
+      message="This ends your stay and lets housekeeping know the room is ready for cleaning. Confirm only when you have left the room."
+      confirmLabel="Confirm checkout"
+      cancelLabel="Keep stay"
+      (confirm)="confirmCheckout()"
+      (cancel)="checkingOut.set(null)"
+    />
   }
 
   <!-- Cancellation Confirmation Modal -->

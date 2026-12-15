@@ -10,7 +10,16 @@
       </p>
     </div>
 
-    <div>
+    <div class="flex flex-wrap gap-3">
+      @if (canCreateRoomType()) {
+        <button
+          type="button"
+          (click)="openAddRoomType(roomTypeDialog)"
+          class="px-5 py-2.5 bg-white border border-[#E8E5DF] text-[#1C1C1E] text-xs font-medium rounded-xl hover:bg-[#FAF8F5] cursor-pointer"
+        >
+          + Add room type
+        </button>
+      }
       <button
         type="button"
         (click)="openAddRoomModal()"
@@ -20,6 +29,24 @@
       </button>
     </div>
   </div>
+
+  @if (inventoryError()) {
+    <p role="alert" class="text-sm text-red-800">
+      {{ inventoryError() }}
+      <button type="button" (click)="refreshInventory()" class="underline">Retry</button>
+    </p>
+  }
+  @if (roomTypesError()) {
+    <p role="alert" class="text-sm text-red-800">
+      {{ roomTypesError() }}
+      <button type="button" (click)="retryRoomTypes()" class="underline">Retry</button>
+    </p>
+  } @else if (roomTypesLoading()) {
+    <p role="status" class="text-sm text-[#737373]">Loading room types...</p>
+  }
+  @if (typeSuccess()) {
+    <p role="status" class="text-sm text-emerald-800">{{ typeSuccess() }}</p>
+  }
 
   <!-- Segmented Tabs -->
   <div>
@@ -129,7 +156,7 @@
           Base currency: {{ roomTypeRates()[0]?.currency || 'KES' }}
         </span>
       </div>
-      @if (roomTypeRates().length === 0) {
+      @if (!roomTypeRates().length && !roomTypesLoading() && !roomTypesError()) {
         <div class="py-10 text-center text-xs text-[#737373]">
           No room types configured for this property yet.
         </div>
@@ -137,7 +164,13 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           @for (rt of roomTypeRates(); track rt.id) {
             <div class="p-4 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5]">
-              <div class="text-sm font-medium text-[#1C1C1E]">{{ rt.name }}</div>
+              <div class="flex justify-between gap-2">
+                <span class="text-sm font-medium text-[#1C1C1E] break-words">{{ rt.name }}</span>
+                <span class="text-xs text-[#737373]">{{ rt.isPublished ? 'Published' : 'Draft' }}</span>
+              </div>
+              @if (rt.description) {
+                <p class="mt-2 text-xs text-[#525252] whitespace-pre-line break-words">{{ rt.description }}</p>
+              }
               <div class="text-2xl font-normal mt-2 text-[#1C1C1E]">{{ rt.priceDisplay }}</div>
               <div class="text-xs text-[#737373] mt-1">
                 Standard rate · {{ rt.roomCount }} {{ rt.roomCount === 1 ? 'room' : 'rooms' }}
@@ -167,8 +200,8 @@
           </button>
         </div>
 
-        <div>
-          <label class="block text-xs font-medium text-[#525252] mb-2">Change Housekeeping Status</label>
+        <fieldset [disabled]="statusPending() || needsRoomRefresh()" class="disabled:opacity-60">
+          <legend class="block text-xs font-medium text-[#525252] mb-2">Change Housekeeping Status</legend>
           <div class="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -203,7 +236,19 @@
               Maintenance
             </button>
           </div>
-        </div>
+        </fieldset>
+
+        @if (statusError()) {
+          <p role="alert" class="text-xs text-red-800">{{ statusError() }}</p>
+        }
+        @if (needsRoomRefresh()) {
+          <button type="button" class="text-xs font-medium underline" [disabled]="statusPending()"
+            (click)="refreshSelectedRoom()">
+            {{ statusPending() ? 'Refreshing...' : 'Refresh room' }}
+          </button>
+        } @else if (statusPending()) {
+          <p role="status" class="text-xs text-[#525252]">Updating room status...</p>
+        }
 
         <div class="pt-2 border-t border-[#F0EFEB] flex justify-end">
           <button
@@ -218,6 +263,67 @@
     </div>
   }
 
+  <dialog
+    #roomTypeDialog
+    aria-labelledby="room-type-heading"
+    (cancel)="savingType() ? $event.preventDefault() : null"
+    class="m-auto w-full max-w-md rounded-2xl border border-[#E8E5DF] bg-white p-6 shadow-2xl backdrop:bg-black/40"
+  >
+    <form (ngSubmit)="submitAddRoomType(roomTypeDialog)" class="space-y-4">
+      <div class="border-b border-[#F0EFEB] pb-4">
+        <h2 id="room-type-heading" class="font-serif text-xl text-[#1C1C1E]">Add room type</h2>
+        <p class="mt-1 text-xs text-[#737373]">Rooms of this type share the same nightly rate.</p>
+      </div>
+      <fieldset class="space-y-4" [disabled]="savingType()">
+        <label class="block text-xs font-medium text-[#525252]">
+          Room type name
+          <input
+            name="typeName" required maxlength="255" autofocus
+            [ngModel]="typeName()" (ngModelChange)="typeName.set($event)"
+            placeholder="e.g. Garden Suite"
+            class="mt-1 block w-full bg-[#FAF8F5] border border-[#E8E5DF] rounded-xl px-3 py-2.5"
+          />
+        </label>
+        <label class="block text-xs font-medium text-[#525252]">
+          Description
+          <textarea
+            name="typeDescription" required rows="3"
+            [ngModel]="typeDescription()" (ngModelChange)="typeDescription.set($event)"
+            placeholder="Describe the layout, views and features."
+            class="mt-1 block w-full bg-[#FAF8F5] border border-[#E8E5DF] rounded-xl px-3 py-2.5"
+          ></textarea>
+        </label>
+        <label class="block text-xs font-medium text-[#525252]">
+          Nightly rate (whole KES)
+          <input
+            name="typeRate" type="number" required min="1" step="1"
+            [ngModel]="typeRate()" (ngModelChange)="typeRate.set($event)"
+            placeholder="e.g. 8750"
+            class="mt-1 block w-full bg-[#FAF8F5] border border-[#E8E5DF] rounded-xl px-3 py-2.5"
+          />
+        </label>
+        <label class="flex items-center gap-2 text-sm text-[#1C1C1E]">
+          <input type="checkbox" name="publishType" [ngModel]="publishType()" (ngModelChange)="publishType.set($event)" />
+          Publish on website
+        </label>
+        <p class="text-xs text-[#737373]">
+          {{ publishType() ? 'Guests will see this type even before rooms are assigned.' : 'Draft types are available to staff only.' }}
+        </p>
+      </fieldset>
+      @if (typeError()) {
+        <p role="alert" class="text-xs text-red-800">{{ typeError() }}</p>
+      }
+      <div class="pt-4 border-t border-[#F0EFEB] flex justify-end gap-2">
+        <button type="button" [disabled]="savingType()" (click)="roomTypeDialog.close()"
+          class="px-4 py-2 border border-[#E8E5DF] text-xs rounded-xl hover:bg-[#FAF8F5]">Cancel</button>
+        <button type="submit" [disabled]="!validType() || savingType()"
+          class="px-5 py-2 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black disabled:opacity-40">
+          {{ savingType() ? 'Saving...' : 'Save room type' }}
+        </button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- ADD ROOM MODAL -->
   @if (showAddRoomModal()) {
     <div
@@ -225,7 +331,7 @@
       (click)="closeAddRoomModal()"
     >
       <div
-        class="bg-white rounded-2xl border border-[#E8E5DF] p-6 max-w-md w-full shadow-2xl space-y-5"
+        class="bg-white rounded-2xl border border-[#E8E5DF] p-6 max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl space-y-5"
         (click)="$event.stopPropagation()"
       >
         <div class="flex items-center justify-between border-b border-[#F0EFEB] pb-4">
@@ -257,18 +363,40 @@
           </div>
 
           <div>
-            <label class="block text-xs font-medium text-[#525252] mb-1">Room Type</label>
+            <div class="mb-1 flex justify-between items-center">
+              <label for="roomTypeId" class="text-xs font-medium text-[#525252]">Room Type</label>
+              @if (canCreateRoomType()) {
+                <button type="button" [disabled]="savingRoom()" (click)="openAddRoomType(roomTypeDialog)"
+                  class="text-xs font-medium underline cursor-pointer">+ Add room type</button>
+              }
+            </div>
             <select
+              id="roomTypeId"
               name="roomTypeId"
               [ngModel]="newRoomTypeId()"
-              (ngModelChange)="onRoomTypeChange($event)"
+              (ngModelChange)="newRoomTypeId.set($event)"
+              [disabled]="!roomTypes().length || savingRoom()"
               required
               class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-xs text-[#1C1C1E] rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#1C1C1E]"
             >
+              <option value="" disabled>{{ roomTypes().length ? 'Choose a room type' : 'No room types available' }}</option>
               @for (rt of roomTypes(); track rt.id) {
-                <option [value]="rt.id">{{ rt.name }} ({{ rt.priceDisplay }})</option>
+                <option [value]="rt.id">{{ rt.name }} ({{ rt.priceDisplay }}){{ rt.isPublished ? '' : ' · Draft' }}</option>
               }
             </select>
+            @if (roomTypesError()) {
+              <p role="alert" class="mt-2 text-xs text-red-800">
+                {{ roomTypesError() }} <button type="button" (click)="retryRoomTypes()" class="underline">Retry</button>
+              </p>
+            } @else if (roomTypesLoading()) {
+              <p role="status" class="mt-2 text-xs">Loading room types...</p>
+            } @else if (!roomTypes().length) {
+              <p class="mt-2 text-xs text-[#737373]">
+                {{ canCreateRoomType() ? 'Add a room type before saving this room.' : 'Ask a property manager to add a room type.' }}
+              </p>
+            } @else if (selectedType()?.description) {
+              <p class="mt-2 text-xs text-[#737373] break-words">{{ selectedType()?.description }}</p>
+            }
           </div>
 
           <div class="grid grid-cols-2 gap-3">
@@ -299,16 +427,8 @@
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-medium text-[#525252] mb-1">Nightly Rate (KES)</label>
-              <input
-                type="number"
-                name="nightlyRate"
-                [ngModel]="newNightlyRate()"
-                (ngModelChange)="newNightlyRate.set($event)"
-                min="1000"
-                step="500"
-                class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-xs text-[#1C1C1E] rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#1C1C1E]"
-              />
+              <span class="block text-xs font-medium text-[#525252] mb-1">Room type rate</span>
+              <output class="block py-2.5 text-xs text-[#1C1C1E]">{{ selectedType()?.priceDisplay || '—' }}</output>
             </div>
             <div>
               <label class="block text-xs font-medium text-[#525252] mb-1">Initial Status</label>
@@ -326,6 +446,9 @@
             </div>
           </div>
 
+          @if (roomError()) {
+            <p role="alert" class="text-xs text-red-800">{{ roomError() }}</p>
+          }
           <div class="pt-4 border-t border-[#F0EFEB] flex items-center justify-end gap-2">
             <button
               type="button"
@@ -336,10 +459,10 @@
             </button>
             <button
               type="submit"
-              [disabled]="!newRoomNumber().trim()"
+              [disabled]="!newRoomNumber().trim() || !selectedType() || savingRoom()"
               class="px-5 py-2 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
-              Save Room
+              {{ savingRoom() ? 'Saving...' : 'Save Room' }}
             </button>
           </div>
         </form>

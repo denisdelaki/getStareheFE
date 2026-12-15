@@ -3,27 +3,39 @@ import {
   Component,
   computed,
   inject,
+  OnInit,
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AdminDataService } from '@org/hotel-admin-data-access';
+import { AdminDataService, type StayAction } from '@org/hotel-admin-data-access';
 import { SegmentedTabsComponent, StatusBadgeComponent, type TabItem } from '@org/hotel-admin-ui';
+import { staleStay, stayError } from '@org/shared-api-client';
+import type { BookingRecord } from '@org/shared-types';
 
 @Component({
   selector: 'lib-hotel-admin-feature-reservations',
   standalone: true,
   imports: [CommonModule, FormsModule, SegmentedTabsComponent, StatusBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:focus)': 'refreshBookings()' },
   templateUrl: './hotel-admin-feature-reservations.html',
   styleUrl: './hotel-admin-feature-reservations.css',
 })
-export class HotelAdminFeatureReservations {
+export class HotelAdminFeatureReservations implements OnInit {
   private readonly adminData = inject(AdminDataService);
 
   readonly activeTab = signal<'timeline' | 'table'>('timeline');
   readonly selectedBookingId = signal<string>('');
   readonly showManualBookingModal = signal<boolean>(false);
+  readonly confirmation = signal<{ booking: BookingRecord; action: StayAction } | null>(null);
+  readonly roomId = signal('');
+  readonly pending = signal(false);
+  readonly refreshing = signal(false);
+  readonly error = signal('');
+  readonly success = signal('');
+  readonly needsRefresh = signal(false);
+  readonly issuedCode = signal<{ id: string; version: number; code: string; expires: string } | null>(null);
 
   // Manual Booking Form state
   readonly newGuestName = signal<string>('');
@@ -64,6 +76,16 @@ export class HotelAdminFeatureReservations {
   readonly timeline = this.adminData.timeline;
   readonly rooms = this.adminData.rooms;
   readonly roomTypes = this.adminData.roomTypes;
+  readonly availableRooms = computed(() => {
+    const booking = this.confirmation()?.booking;
+    return this.rooms().filter(room => room.status === 'Available' && room.roomTypeId === booking?.roomTypeId);
+  });
+  readonly codeDetails = computed(() => {
+    const issued = this.issuedCode();
+    const booking = this.bookings().find(b => b.id === issued?.id);
+    return issued && booking && !booking.memberLinked && booking.status === 'checked_in' &&
+      booking.version === issued.version ? { ...issued, booking } : null;
+  });
 
   readonly selectedBooking = computed(() => {
     const list = this.bookings();
@@ -78,8 +100,63 @@ export class HotelAdminFeatureReservations {
     this.selectedBookingId.set(id);
   }
 
-  checkIn(id: string): void {
-    this.adminData.checkInBooking(id);
+  ngOnInit(): void {
+    void this.refreshBookings();
+  }
+
+  async refreshBookings(): Promise<void> {
+    if (this.pending() || this.refreshing() || this.confirmation()) return;
+    this.refreshing.set(true);
+    try {
+      await Promise.all([this.adminData.loadStays(), this.adminData.loadRoomInventory()]);
+      this.needsRefresh.set(false);
+      this.error.set('');
+    } catch (error) {
+      this.error.set(stayError(error, 'Could not refresh bookings and available rooms.'));
+    } finally {
+      this.refreshing.set(false);
+    }
+  }
+
+  prompt(booking: BookingRecord, action: StayAction): void {
+    if (this.pending() || this.needsRefresh()) return;
+    this.selectBooking(booking.id);
+    this.error.set('');
+    this.success.set('');
+    this.issuedCode.set(null);
+    this.roomId.set('');
+    this.confirmation.set({ booking, action });
+  }
+
+  async confirmStay(): Promise<void> {
+    const change = this.confirmation();
+    if (!change || this.pending() || this.needsRefresh()) return;
+    const { booking, action } = change;
+    if (action === 'check-in' && !this.availableRooms().some(room => room.id === this.roomId())) {
+      this.error.set('Choose an available room for this stay.');
+      return;
+    }
+    this.pending.set(true);
+    this.error.set('');
+    try {
+      const result = await this.adminData.changeStay(booking, action, this.roomId() || undefined);
+      if (result.linkCode && result.linkCodeExpiresAt) {
+        this.issuedCode.set({
+          id: result.id, version: result.version, code: result.linkCode, expires: result.linkCodeExpiresAt,
+        });
+      } else if (action === 'check-out') {
+        this.success.set(`${result.guestName} checked out. Room ${result.roomNumber} is now Cleaning.`);
+      }
+      this.confirmation.set(null);
+    } catch (error) {
+      this.error.set(stayError(error, 'Could not update this booking. Please try again.'));
+      if (staleStay(error)) {
+        this.needsRefresh.set(true);
+        this.confirmation.set(null);
+      }
+    } finally {
+      this.pending.set(false);
+    }
   }
 
   private diffDaysFromWindowStart(dateStr: string): number {

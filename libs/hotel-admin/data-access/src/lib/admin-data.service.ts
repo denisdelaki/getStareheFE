@@ -1,8 +1,12 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import {
+  ApiError,
   ApiService,
   OpenAPI,
   apiRequest,
+  stayHeaders,
+  type AdminBookingListItem,
+  type AdminRoomListItem,
   type AdminRoomType,
   type AdminServiceListItem,
   type RoomStatusEnum,
@@ -39,6 +43,59 @@ import type {
   TransactionRecord,
 } from '@org/shared-types';
 
+interface RoomTypePage {
+  items: AdminRoomType[];
+  nextCursor: string | null;
+  canCreate: boolean;
+}
+
+const roomTypesUrl = '/api/v1/admin/rooms/types';
+
+export type AdminInventoryRoom = RoomInventoryItem &
+  Pick<AdminRoomListItem, 'id' | 'version' | 'notes'> & { roomTypeId?: string };
+
+type RoomRow = Omit<AdminRoomListItem, 'roomType' | 'floor'> &
+  Partial<Pick<RoomInventoryItem, 'type' | 'nightlyRate' | 'nextArrival' | 'wing'>> & {
+  roomType?: Pick<AdminRoomType, 'id' | 'name' | 'basePriceMinor'>;
+  floor: string | number;
+  number?: string;
+};
+
+type StayRow = Omit<AdminBookingListItem, 'status'> & {
+  status: BookingRecord['status'];
+  roomTypeId: string;
+  memberLinked: boolean;
+  paymentStatus?: BookingRecord['paymentStatus'];
+  source?: BookingRecord['bookingSource'];
+};
+
+type StayResult = StayRow & {
+  roomId: string;
+  roomStatus: string;
+  roomVersion: number;
+  linkCode?: string;
+  linkCodeExpiresAt?: string;
+};
+
+export type StayAction = 'check-in' | 'link-code' | 'check-out';
+type Page<T> = { items: T[]; nextCursor: string | null };
+
+function bookingRecord(b: StayRow, tenantId: TenantId): BookingRecord {
+  return {
+    id: b.id, reference: b.reference, version: b.version, tenantId,
+    guestName: b.guestName, roomTitle: b.roomTitle, roomNumber: b.roomNumber,
+    roomTypeId: b.roomTypeId, memberLinked: b.memberLinked,
+    checkIn: b.checkIn, checkOut: b.checkOut, nights: b.nights, adults: b.adults,
+    amount: Math.round(b.totalMinor / 100),
+    paymentStatus: b.paymentStatus || (b.status === 'pending_payment' ? 'Pending' : 'Paid'),
+    status: b.status, bookingSource: b.source || 'direct',
+  };
+}
+
+export function hasRoomVersion(room: AdminInventoryRoom): boolean {
+  return Number.isSafeInteger(room.version) && room.version > 0;
+}
+
 export interface AdminOverviewData {
   kpis: AdminKpiMetric[];
   revenueWeek: {
@@ -58,7 +115,7 @@ function normalizeRoomStatus(status?: string): RoomStatus {
   const s = (status || '').toLowerCase();
   if (s === 'occupied') return 'Occupied';
   if (s === 'cleaning' || s === 'dirty') return 'Cleaning';
-  if (s === 'maintenance' || s === 'out_of_service') return 'Maintenance';
+  if (s === 'maintenance' || s === 'out_of_service' || s === 'out_of_order') return 'Maintenance';
   return 'Available';
 }
 
@@ -121,9 +178,14 @@ export class AdminDataService {
     dailyRevenueTotal: 0,
   });
   private readonly _services = signal<ServiceItem[]>([]);
-  private readonly _rooms = signal<RoomInventoryItem[]>([]);
+  private readonly _rooms = signal<AdminInventoryRoom[]>([]);
   private readonly _roomTypes = signal<AdminRoomType[]>([]);
+  private readonly _canCreateRoomType = signal(false);
+  private readonly _roomTypesError = signal('');
+  private readonly _roomTypesLoading = signal(false);
+  private roomTypesRequest = 0;
   private readonly _bookings = signal<BookingRecord[]>([]);
+  private stayRequest = 0;
   private readonly _timeline = signal<any[]>([]);
   private readonly _tables = signal<TableRecord[]>([]);
   private readonly _tableReservations = signal<TableReservationRecord[]>([]);
@@ -199,6 +261,9 @@ export class AdminDataService {
   readonly services = this._services.asReadonly();
   readonly rooms = this._rooms.asReadonly();
   readonly roomTypes = this._roomTypes.asReadonly();
+  readonly canCreateRoomType = this._canCreateRoomType.asReadonly();
+  readonly roomTypesError = this._roomTypesError.asReadonly();
+  readonly roomTypesLoading = this._roomTypesLoading.asReadonly();
   readonly bookings = this._bookings.asReadonly();
   readonly timeline = this._timeline.asReadonly();
   readonly tables = this._tables.asReadonly();
@@ -230,6 +295,15 @@ export class AdminDataService {
     if (this.authService) {
       effect(() => {
         const activeTenantId = this.tenantConfigService?.tenantId();
+        this.roomTypesRequest++;
+        this._roomTypes.set([]);
+        this._canCreateRoomType.set(false);
+        this._roomTypesError.set('');
+        this._roomTypesLoading.set(false);
+        this._rooms.set([]);
+        this.stayRequest++;
+        this._bookings.set([]);
+        this._timeline.set([]);
         if (this.authService?.isAuthenticated() && (activeTenantId || !this.tenantConfigService)) {
           this.loadFromApi().catch(() => {});
         }
@@ -240,11 +314,11 @@ export class AdminDataService {
   }
 
   async loadFromApi(): Promise<void> {
+    const tenantId = this.tenantId();
     try {
       const [
-        roomsRes,
-        bookingsRes,
-        timelineRes,
+        ,
+        ,
         tablesRes,
         kitchenRes,
         itemsRes,
@@ -252,14 +326,12 @@ export class AdminDataService {
         servRes,
         tenantCfgRes,
         menuCatsRes,
-        roomTypesRes,
         staffRes,
         paymentsRes,
         guestsRes,
       ] = await Promise.allSettled([
-        ApiService.apiV1AdminRoomsList(),
-        ApiService.apiV1AdminBookingsList(),
-        ApiService.apiV1AdminBookingsTimelineList(),
+        this.loadRoomInventory(),
+        this.loadStays(),
         ApiService.apiV1AdminTablesList(),
         ApiService.apiV1AdminKitchenOrdersList(),
         ApiService.apiV1AdminMenuItemsList(),
@@ -267,7 +339,6 @@ export class AdminDataService {
         ApiService.apiV1AdminServicesList(),
         ApiService.apiV1PublicTenantConfigRetrieve(),
         ApiService.apiV1PublicDiningMenuList(),
-        ApiService.apiV1AdminRoomsTypesList(),
         apiRequest<any>(OpenAPI, {
           method: 'GET',
           url: '/api/v1/admin/staff',
@@ -280,7 +351,10 @@ export class AdminDataService {
           method: 'GET',
           url: '/api/v1/admin/guests',
         }),
+        this.loadRoomTypes(),
       ]);
+
+      if (tenantId !== this.tenantId()) return;
 
       if (paymentsRes.status === 'fulfilled' && paymentsRes.value) {
         this.applyPaymentsResponse(paymentsRes.value);
@@ -310,11 +384,6 @@ export class AdminDataService {
         this._staffRoster.set(staffList.map((e: any) => this.mapApiEmployee(e)));
       }
 
-      if (roomTypesRes.status === 'fulfilled' && roomTypesRes.value) {
-        const types = extractList(roomTypesRes.value) as AdminRoomType[];
-        this._roomTypes.set(types);
-      }
-
       if (menuCatsRes.status === 'fulfilled' && menuCatsRes.value) {
         const cats = extractList(menuCatsRes.value).map((c: any) => ({
           id: c.id,
@@ -326,49 +395,8 @@ export class AdminDataService {
         }
       }
 
-      let loadedRooms: RoomInventoryItem[] = [];
-      if (roomsRes.status === 'fulfilled' && roomsRes.value) {
-        const list = extractList(roomsRes.value);
-        loadedRooms = list.map((r: any) => ({
-          id: r.id,
-          roomNumber: r.roomNumber || r.number || String(r.id),
-          type: r.roomType?.name || r.type || '',
-          status: normalizeRoomStatus(r.status),
-          floor: typeof r.floor === 'number' ? r.floor : parseInt(r.floor, 10) || 1,
-          nightlyRate: r.roomType?.basePriceMinor
-            ? Math.round(r.roomType.basePriceMinor / 100)
-            : Number(r.nightlyRate ?? 0),
-          nextArrival: r.nextArrival || '',
-          wing: r.wing || '',
-          notes: r.notes || '',
-        } as RoomInventoryItem));
-        this._rooms.set(loadedRooms);
-      }
-
-      let loadedBookings: BookingRecord[] = [];
-      if (bookingsRes.status === 'fulfilled' && bookingsRes.value) {
-        const list = extractList(bookingsRes.value);
-        loadedBookings = list.map((b: any) => ({
-          id: b.id,
-          tenantId: this.tenantId(),
-          guestName: b.guestName || '',
-          roomTitle: b.roomTitle || b.roomType?.name || '',
-          roomNumber: b.roomNumber || b.room?.number || '',
-          checkIn: b.checkIn || b.checkInDate || '',
-          checkOut: b.checkOut || b.checkOutDate || '',
-          nights: Number(b.nights ?? 1),
-          adults: Number(b.adults ?? 1),
-          amount: b.totalMinor != null ? Math.round(b.totalMinor / 100) : Number(b.amount ?? 0),
-          paymentStatus: b.paymentStatus || 'Paid',
-          status: (b.status || 'confirmed') as BookingRecord['status'],
-          bookingSource: b.source || 'direct',
-        }));
-        this._bookings.set(loadedBookings);
-      }
-
-      if (timelineRes.status === 'fulfilled' && timelineRes.value) {
-        this._timeline.set(extractList(timelineRes.value));
-      }
+      const loadedRooms = this._rooms();
+      const loadedBookings = this._bookings();
 
       if (tablesRes.status === 'fulfilled' && tablesRes.value) {
         const list = extractList(tablesRes.value);
@@ -483,9 +511,12 @@ export class AdminDataService {
       const totalRev = loadedBookings.reduce((sum, b) => sum + (b.amount || 0), 0);
       const todayIso = new Date().toISOString().slice(0, 10);
       const activeBookingsCount = loadedBookings.filter((b) => b.status === 'confirmed').length;
-      const todayArrivalsCount = loadedBookings.filter((b) => b.checkIn === todayIso).length;
+      const arrivals = loadedBookings.filter(b =>
+        b.status === 'confirmed' || b.status === 'checked_in' || b.status === 'pending_payment',
+      );
+      const todayArrivalsCount = arrivals.filter((b) => b.checkIn === todayIso).length;
 
-      const todayArrivals: TodayArrival[] = loadedBookings.slice(0, 10).map((b) => ({
+      const todayArrivals: TodayArrival[] = arrivals.slice(0, 10).map((b) => ({
         guest: b.guestName,
         room: b.roomNumber || b.roomTitle,
         arrival: b.checkIn,
@@ -710,53 +741,132 @@ export class AdminDataService {
     );
   }
 
-  async updateRoomStatus(roomNumber: string, status: RoomInventoryItem['status']): Promise<void> {
-    await ApiService.apiV1AdminRoomsStatusPartialUpdate(roomNumber, { status: status.toLowerCase() as any });
-    await this.loadFromApi();
+  async loadRoomInventory(): Promise<AdminInventoryRoom[]> {
+    const tenantId = this.tenantId();
+    const response: unknown = await ApiService.apiV1AdminRoomsList();
+    const rows: RoomRow[] = [...extractList(response)];
+    let cursor = response && typeof response === 'object' && 'nextCursor' in response
+      ? response.nextCursor : null;
+    while (typeof cursor === 'string' && cursor && tenantId === this.tenantId()) {
+      const page = await apiRequest<Page<RoomRow>>(OpenAPI, {
+        method: 'GET', url: '/api/v1/admin/rooms', query: { cursor, limit: 100 },
+      });
+      rows.push(...page.items);
+      cursor = page.nextCursor;
+    }
+    if (tenantId !== this.tenantId()) throw new Error('The active property changed.');
+    const current = new Map(this._rooms().map(room => [room.id, room]));
+    const rooms = rows.map((r): AdminInventoryRoom => {
+      const known = current.get(r.id);
+      // A GET started before a successful status PATCH can finish after it.
+      if (known && known.version > r.version) return known;
+      return {
+        id: r.id,
+        version: r.version,
+        notes: r.notes || '',
+        roomNumber: r.roomNumber || r.number || String(r.id),
+        roomTypeId: r.roomType?.id,
+        type: r.roomType?.name || r.type || '',
+        status: normalizeRoomStatus(r.status),
+        floor: typeof r.floor === 'number' ? r.floor : parseInt(r.floor, 10) || 1,
+        nightlyRate: r.roomType?.basePriceMinor
+          ? Math.round(r.roomType.basePriceMinor / 100)
+          : Number(r.nightlyRate ?? 0),
+        nextArrival: r.nextArrival || '',
+        wing: r.wing || '',
+      };
+    });
+    this._rooms.set(rooms);
+    return rooms;
   }
 
-  createRoom(item: RoomInventoryItem & { roomTypeId?: string; notes?: string }): void {
-    const submit = async () => {
-      let roomTypes = this._roomTypes();
-      if (roomTypes.length === 0) {
-        try {
-          const fetched = await ApiService.apiV1AdminRoomsTypesList();
-          roomTypes = extractList(fetched) as AdminRoomType[];
-          if (roomTypes.length > 0) {
-            this._roomTypes.set(roomTypes);
-          }
-        } catch {
-          // Ignore and continue with any explicitly provided roomTypeId
-        }
-      }
+  async updateRoomStatus(room: AdminInventoryRoom, status: RoomStatus): Promise<AdminInventoryRoom> {
+    if (!hasRoomVersion(room) || !this._rooms().some(item => item.id === room.id)) {
+      throw new Error('Refresh this room before changing its status.');
+    }
+    const tenantId = this.tenantId();
+    const saved = await apiRequest<AdminRoomListItem>(OpenAPI, {
+      method: 'PATCH',
+      url: '/api/v1/admin/rooms/{roomNumber}/status',
+      path: { roomNumber: room.roomNumber },
+      headers: { 'If-Match': `"${room.version}"` },
+      mediaType: 'application/json',
+      body: { status: status.toLowerCase() },
+    });
+    if (tenantId !== this.tenantId() || saved.id !== room.id) {
+      throw new Error('The selected room changed while saving.');
+    }
+    const updated = { ...room, status: normalizeRoomStatus(saved.status), version: saved.version };
+    this._rooms.update(rooms => rooms.map(item =>
+      item.id === room.id && item.version <= saved.version ? updated : item,
+    ));
+    this.refreshAll();
+    return updated;
+  }
 
-      const targetType = (item.type || '').trim().toLowerCase();
-      const matchedType =
-        roomTypes.find((rt) => rt.id === item.roomTypeId) ??
-        roomTypes.find(
-          (rt) =>
-            rt.id === item.type ||
-            rt.name.toLowerCase() === targetType ||
-            rt.slug.toLowerCase() === targetType
-        ) ??
-        roomTypes[0];
+  async loadRoomTypes(): Promise<void> {
+    const request = ++this.roomTypesRequest;
+    this._roomTypesLoading.set(true);
+    this._roomTypesError.set('');
+    try {
+      const types: AdminRoomType[] = [];
+      let cursor: string | null = null;
+      let page: RoomTypePage;
+      do {
+        page = await apiRequest<RoomTypePage>(OpenAPI, {
+          method: 'GET',
+          url: roomTypesUrl,
+          query: { cursor, limit: 100 },
+        });
+        if (request !== this.roomTypesRequest) return;
+        types.push(...page.items);
+        cursor = page.nextCursor;
+      } while (cursor);
+      this._roomTypes.set(types);
+      this._canCreateRoomType.set(page.canCreate);
+    } catch (error) {
+      if (request !== this.roomTypesRequest) return;
+      this._canCreateRoomType.set(false);
+      this._roomTypesError.set(
+        (error instanceof ApiError && error.body?.error?.message) || 'Could not load room types.',
+      );
+    } finally {
+      if (request === this.roomTypesRequest) this._roomTypesLoading.set(false);
+    }
+  }
 
-      const roomTypeId = item.roomTypeId || matchedType?.id;
-      if (!roomTypeId) {
-        return;
-      }
+  async createRoomType(
+    input: Pick<AdminRoomType, 'name' | 'description' | 'basePriceMinor' | 'isPublished'>,
+  ): Promise<AdminRoomType> {
+    const tenantId = this.tenantId();
+    const created = await apiRequest<AdminRoomType>(OpenAPI, {
+      method: 'POST',
+      url: roomTypesUrl,
+      mediaType: 'application/json',
+      body: input,
+    });
+    if (this.tenantId() !== tenantId) {
+      throw new Error('The active property changed while saving the room type.');
+    }
+    // A catalog refresh started before the POST may still have the old list.
+    this.roomTypesRequest++;
+    this._roomTypesLoading.set(false);
+    this._roomTypes.update(types => [created, ...types.filter(type => type.id !== created.id)]);
+    return created;
+  }
 
-      await ApiService.apiV1AdminRoomsCreate({
-        roomTypeId,
-        roomNumber: item.roomNumber,
-        floor: String(item.floor ?? 1),
-        status: item.status.toLowerCase() as RoomStatusEnum,
-        notes: item.notes || item.wing || '',
-      });
-      await this.loadFromApi();
-    };
-
-    submit().catch(() => {});
+  async createRoom(
+    item: Pick<RoomInventoryItem, 'roomNumber' | 'status' | 'floor' | 'wing'> &
+      { roomTypeId: string; notes?: string },
+  ): Promise<void> {
+    await ApiService.apiV1AdminRoomsCreate({
+      roomTypeId: item.roomTypeId,
+      roomNumber: item.roomNumber,
+      floor: String(item.floor ?? 1),
+      status: item.status.toLowerCase() as RoomStatusEnum,
+      notes: item.notes || item.wing || '',
+    });
+    await this.loadFromApi();
   }
 
   createManualBooking(booking: Omit<BookingRecord, 'id' | 'tenantId'>): BookingRecord {
@@ -839,11 +949,61 @@ export class AdminDataService {
     return created;
   }
 
-  checkInBooking(id: string): void {
-    const bkg = this._bookings().find((b) => b.id === id);
-    ApiService.apiV1AdminBookingsCheckInCreate(id, { roomId: bkg?.roomNumber || '' })
-      .then(() => this.refreshAll())
-      .catch(() => {});
+  async loadStays(): Promise<void> {
+    const tenantId = this.tenantId();
+    const request = ++this.stayRequest;
+    const fetchBookings = async () => {
+      const bookings: BookingRecord[] = [];
+      let cursor: string | null = null;
+      do {
+        const page: Page<StayRow> = await apiRequest<Page<StayRow>>(OpenAPI, {
+          method: 'GET', url: '/api/v1/admin/bookings', query: { cursor, limit: 100 },
+        });
+        if (request !== this.stayRequest || tenantId !== this.tenantId()) return;
+        bookings.push(...page.items.map(row => bookingRecord(row, tenantId)));
+        cursor = page.nextCursor;
+      } while (cursor);
+      this._bookings.set(bookings);
+    };
+    const fetchTimeline = async () => {
+      const rows = await ApiService.apiV1AdminBookingsTimelineList();
+      if (request === this.stayRequest && tenantId === this.tenantId()) {
+        this._timeline.set(extractList(rows));
+      }
+    };
+    await Promise.all([fetchBookings(), fetchTimeline()]);
+  }
+
+  async changeStay(booking: BookingRecord, action: StayAction, roomId?: string): Promise<StayResult> {
+    const tenantId = this.tenantId();
+    if (booking.tenantId !== tenantId || !this._bookings().some(b => b.id === booking.id)) {
+      throw new Error('Refresh bookings for the current property.');
+    }
+    if (action === 'check-in' && !roomId) throw new Error('Choose an available room.');
+    const saved = await apiRequest<StayResult>(OpenAPI, {
+      method: 'POST', url: `/api/v1/admin/bookings/{id}/${action}`, path: { id: booking.id },
+      headers: stayHeaders(booking.version),
+      ...(action === 'check-in' ? { body: { roomId }, mediaType: 'application/json' } : {}),
+    });
+    if (tenantId !== this.tenantId() || saved.id !== booking.id) {
+      throw new Error('The selected booking changed while saving.');
+    }
+    this.stayRequest++;
+    this._bookings.update(rows => rows.map(b =>
+      b.id === saved.id && (b.version ?? 0) <= saved.version ? bookingRecord(saved, tenantId) : b,
+    ));
+    this._rooms.update(rooms => rooms.map(room =>
+      room.id === saved.roomId && room.version <= saved.roomVersion
+        ? { ...room, status: normalizeRoomStatus(saved.roomStatus), version: saved.roomVersion }
+        : room,
+    ));
+    if (action === 'check-out') {
+      this._timeline.update(rows => rows.map(row => ({
+        ...row, bars: row.bars.filter((bar: { bookingId: string }) => bar.bookingId !== saved.id),
+      })));
+    }
+    this.refreshAll();
+    return saved;
   }
 
   async updateKitchenOrderStatus(id: string, status: KitchenOrderRecord['status']): Promise<void> {

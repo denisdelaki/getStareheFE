@@ -10,7 +10,11 @@
       </p>
     </div>
 
-    <div>
+    <div class="flex gap-3">
+      <button type="button" class="text-xs underline" (click)="refreshBookings()"
+        [disabled]="refreshing() || pending()">
+        {{ refreshing() ? 'Refreshing…' : 'Refresh bookings' }}
+      </button>
       <button
         type="button"
         (click)="openManualBookingModal()"
@@ -20,6 +24,78 @@
       </button>
     </div>
   </div>
+
+  @if (error() && !confirmation()) {
+    <p role="alert" class="text-sm text-red-800">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p role="status" class="text-sm text-emerald-800">{{ success() }}</p>
+  }
+
+  <ng-template #stayActions let-b>
+    @if (b.version && (b.status === 'confirmed' || b.status === 'checked_in')) {
+      <div class="flex items-center gap-3">
+        @if (b.status === 'checked_in' && !b.memberLinked) {
+          <button type="button" class="text-xs underline whitespace-nowrap"
+            [disabled]="pending() || needsRefresh()" (click)="prompt(b, 'link-code')">New link code</button>
+        }
+        <button type="button" class="rounded-xl bg-[#1C1C1E] px-5 py-2.5 text-xs text-white whitespace-nowrap disabled:opacity-50"
+          [disabled]="pending() || needsRefresh()"
+          (click)="prompt(b, b.status === 'checked_in' ? 'check-out' : 'check-in')">
+          {{ b.status === 'checked_in' ? 'Check out' : 'Check in' }}
+        </button>
+      </div>
+    }
+  </ng-template>
+
+  @if (confirmation(); as change) {
+    <div class="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" role="dialog"
+      aria-modal="true" aria-labelledby="stay-action">
+      <div class="bg-white rounded-2xl p-6 max-w-md w-full space-y-4 text-sm">
+        <h2 id="stay-action" class="font-serif text-xl">{{ change.booking.guestName }} · {{ change.booking.reference }}</h2>
+        @switch (change.action) {
+          @case ('check-in') {
+            <label class="block">Choose an available {{ change.booking.roomTitle }} room
+              <select class="mt-2 w-full rounded-xl border p-3" [ngModel]="roomId()"
+                (ngModelChange)="roomId.set($event)" [disabled]="pending()">
+                <option value="">Select a room</option>
+                @for (room of availableRooms(); track room.id) {
+                  <option [value]="room.id">{{ room.roomNumber }}</option>
+                }
+              </select>
+            </label>
+            @if (!availableRooms().length) { <p>No rooms of this type are currently available.</p> }
+          }
+          @case ('link-code') {
+            <p>Replace the one-time code for room {{ change.booking.roomNumber }}? The previous code will stop working.</p>
+          }
+          @case ('check-out') {
+            <p>Check out this guest? Room {{ change.booking.roomNumber }} will automatically move to <strong>Cleaning</strong>.</p>
+          }
+        }
+        @if (error()) { <p role="alert" class="text-red-800">{{ error() }}</p> }
+        <div class="flex justify-end gap-4">
+          <button type="button" [disabled]="pending()" (click)="confirmation.set(null); error.set('')">Cancel</button>
+          <button type="button" class="rounded-xl bg-black px-5 py-2.5 text-white disabled:opacity-50"
+            (click)="confirmStay()" [disabled]="pending() || (change.action === 'check-in' && !roomId())">
+            {{ pending() ? 'Saving…' : change.action === 'link-code' ? 'Replace code' : change.action === 'check-in' ? 'Confirm check-in' : 'Confirm checkout' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+  @if (codeDetails(); as issued) {
+    <div class="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" role="dialog"
+      aria-modal="true" aria-labelledby="stay-code">
+      <div class="bg-white rounded-2xl p-6 max-w-md w-full space-y-4 text-sm">
+        <h2 id="stay-code" class="font-serif text-xl">Checked in · Room {{ issued.booking.roomNumber }}</h2>
+        <p>Give this one-time code only to {{ issued.booking.guestName }}. They can enter it under <strong>My bookings → Link stay</strong> in the member app.</p>
+        <p class="text-center font-mono text-2xl tracking-wide">{{ issued.code }}</p>
+        <p>Expires {{ issued.expires | date:'short' }}. You cannot view it again after closing.</p>
+        <button type="button" class="rounded-xl bg-black px-5 py-2.5 text-white" (click)="issuedCode.set(null)">Done</button>
+      </div>
+    </div>
+  }
 
   <!-- Segmented Tabs -->
   <div>
@@ -86,32 +162,16 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h3 class="text-xl font-serif font-normal text-[#1C1C1E]">
-              {{ b.guestName }} · {{ b.id }}
+              {{ b.guestName }} · {{ b.reference || b.id }}
             </h3>
             <p class="text-xs text-[#737373] mt-1">
-              {{ b.roomTitle }} · {{ b.checkIn }} to {{ b.checkOut }} · {{ b.adults }} {{ b.adults === 1 ? 'adult' : 'adults' }} · {{ b.paymentStatus }} KES {{ b.amount.toLocaleString() }}
+              {{ b.roomTitle }} {{ b.roomNumber }} · {{ b.checkIn }} to {{ b.checkOut }} · {{ b.adults }} {{ b.adults === 1 ? 'adult' : 'adults' }} · {{ b.paymentStatus }} KES {{ b.amount.toLocaleString() }}
             </p>
           </div>
 
           <div class="flex items-center gap-3">
-            @if (b.status === 'confirmed') {
-              <button
-                type="button"
-                (click)="checkIn(b.id)"
-                class="px-5 py-2.5 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black transition-colors cursor-pointer shadow-sm"
-              >
-                Check in
-              </button>
-            } @else {
-              <lib-status-badge [status]="b.status" />
-            }
-
-            <button
-              type="button"
-              class="px-4 py-2.5 bg-white border border-[#E8E5DF] text-[#1C1C1E] text-xs font-medium rounded-xl hover:bg-[#FAF8F5] transition-colors cursor-pointer"
-            >
-              View details
-            </button>
+            <lib-status-badge [status]="b.status.replace('_', ' ') | titlecase" />
+            <ng-container *ngTemplateOutlet="stayActions; context: { $implicit: b }" />
           </div>
         </div>
       </div>
@@ -143,6 +203,7 @@
               <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
                 STATUS
               </th>
+              <th scope="col" class="py-3.5 px-6 text-xs text-[#737373]">ACTIONS</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-[#F0EFEB] text-sm">
@@ -152,13 +213,13 @@
                 class="hover:bg-[#FAF8F5]/40 transition-colors cursor-pointer"
               >
                 <td class="py-4 px-6 font-medium text-[#1C1C1E] text-xs">
-                  {{ booking.id }}
+                  {{ booking.reference || booking.id }}
                 </td>
                 <td class="py-4 px-6 font-medium text-[#1C1C1E]">
                   {{ booking.guestName }}
                 </td>
                 <td class="py-4 px-6 text-[#525252] text-xs">
-                  {{ booking.roomTitle }}
+                  {{ booking.roomTitle }} {{ booking.roomNumber }}
                 </td>
                 <td class="py-4 px-6 text-[#737373] text-xs">
                   {{ booking.checkIn }} – {{ booking.checkOut }}
@@ -167,12 +228,15 @@
                   KES {{ booking.amount.toLocaleString() }}
                 </td>
                 <td class="py-4 px-6">
-                  <lib-status-badge [status]="booking.status" />
+                  <lib-status-badge [status]="booking.status.replace('_', ' ') | titlecase" />
+                </td>
+                <td class="py-4 px-6">
+                  <ng-container *ngTemplateOutlet="stayActions; context: { $implicit: booking }" />
                 </td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="6" class="py-12 px-6 text-center text-xs text-[#737373]">
+                <td colspan="7" class="py-12 px-6 text-center text-xs text-[#737373]">
                   No bookings recorded for this property yet.
                 </td>
               </tr>

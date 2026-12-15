@@ -1,5 +1,5 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { ApiService } from '@org/shared-api-client';
+import { ApiService, apiRequest, OpenAPI, stayHeaders } from '@org/shared-api-client';
 import { AuthService, SessionResetService } from '@org/shared-auth';
 import { TenantConfigService } from '@org/shared-tenant';
 import {
@@ -14,6 +14,41 @@ import {
   SavedPaymentMethod,
   SupportTicketItem,
 } from '../models/member.models';
+
+const staysUrl = '/api/v1/member/bookings';
+
+interface LinkedStay {
+  id: string;
+  reference: string;
+  version: number;
+  roomNumber: string;
+  roomTitle: string;
+  roomSlug: string;
+  checkIn: string;
+  checkOut: string;
+  nights: number;
+  adults: number;
+  children: number;
+  totalMinor: number;
+  status: 'checked_in' | 'checked_out';
+}
+
+interface StayPage {
+  items: LinkedStay[];
+  nextCursor: string | null;
+}
+
+function linkedBooking(stay: LinkedStay): MemberBooking {
+  const guests = stay.adults + stay.children;
+  return {
+    id: stay.id, reference: stay.reference, roomNumber: stay.roomNumber, version: stay.version,
+    roomTitle: stay.roomTitle, roomSlug: stay.roomSlug, status: stay.status,
+    datesDisplay: `${stay.checkIn} – ${stay.checkOut}`, nights: stay.nights,
+    guests: `${guests} ${guests === 1 ? 'guest' : 'guests'}`,
+    totalAmount: stay.totalMinor / 100, isUpcoming: false, daysUntilStay: 0,
+    imageUrl: '', freeCancellationUntil: '',
+  };
+}
 
 const EMPTY_PROFILE: MemberProfile = {
   id: '',
@@ -44,6 +79,9 @@ export class MemberStoreService {
   // Signals — initialized empty; populated solely from backend APIs
   readonly profile = signal<MemberProfile>(EMPTY_PROFILE);
   readonly bookings = signal<MemberBooking[]>([]);
+  private stayRequest = 0;
+  private staySession = 0;
+  private stayOwner = '';
   readonly orders = signal<MemberOrder[]>([]);
   readonly rewards = signal<MemberReward[]>([]);
   readonly pointsJourney = signal<PointsHistoryItem[]>([]);
@@ -59,7 +97,7 @@ export class MemberStoreService {
   );
 
   readonly lastStay = computed(() =>
-    this.bookings().find((b) => b.lastStay || b.status === 'past'),
+    this.bookings().find((b) => b.lastStay || b.status === 'past' || b.status === 'checked_out'),
   );
 
   readonly activeOrder = computed(() =>
@@ -86,6 +124,7 @@ export class MemberStoreService {
     if (this.authService) {
       effect(() => {
         const activeTenantId = this.tenantConfig?.tenantId();
+        this.ensureStayOwner();
         if (this.authService?.isAuthenticated() && (activeTenantId || !this.tenantConfig)) {
           this.loadFromApi().catch(() => {});
         }
@@ -93,6 +132,64 @@ export class MemberStoreService {
     } else {
       this.loadFromApi().catch(() => {});
     }
+  }
+
+  private clearStays(): void {
+    this.staySession++;
+    this.stayRequest++;
+    this.bookings.set([]);
+  }
+
+  private ensureStayOwner(): void {
+    const owner = `${this.tenantConfig?.tenantId()}:${this.authService?.currentUser()?.id}`;
+    if (owner !== this.stayOwner) {
+      this.stayOwner = owner;
+      this.clearStays();
+    }
+  }
+
+  async loadBookings(): Promise<void> {
+    this.ensureStayOwner();
+    const request = ++this.stayRequest;
+    const bookings: MemberBooking[] = [];
+    let cursor: string | null = null;
+    do {
+      const page: StayPage = await apiRequest<StayPage>(OpenAPI, {
+        method: 'GET', url: staysUrl, query: { cursor, limit: 100 },
+      });
+      if (request !== this.stayRequest) return;
+      bookings.push(...page.items.map(linkedBooking));
+      cursor = page.nextCursor;
+    } while (cursor);
+    this.bookings.set(bookings);
+  }
+
+  async linkStay(code: string): Promise<void> {
+    this.ensureStayOwner();
+    const session = this.staySession;
+    const saved = await apiRequest<LinkedStay>(OpenAPI, {
+      method: 'POST', url: `${staysUrl}/link`, body: { code: code.trim() }, mediaType: 'application/json',
+    });
+    if (session !== this.staySession) throw new Error('Your session changed.');
+    this.stayRequest++;
+    this.bookings.update(rows => [linkedBooking(saved), ...rows.filter(b => b.id !== saved.id)]);
+  }
+
+  async checkOut(booking: MemberBooking): Promise<void> {
+    this.ensureStayOwner();
+    if (booking.status !== 'checked_in' || !this.bookings().some(b => b.id === booking.id)) {
+      throw new Error('Refresh bookings before checking out.');
+    }
+    const session = this.staySession;
+    const saved = await apiRequest<LinkedStay>(OpenAPI, {
+      method: 'POST', url: `${staysUrl}/{id}/check-out`, path: { id: booking.id },
+      headers: stayHeaders(booking.version),
+    });
+    if (session !== this.staySession || saved.id !== booking.id || saved.status !== 'checked_out') {
+      throw new Error('Refresh bookings to check the status of your stay.');
+    }
+    this.stayRequest++;
+    this.bookings.update(rows => rows.map(b => b.id === saved.id ? linkedBooking(saved) : b));
   }
 
   async loadFromApi(): Promise<void> {
@@ -308,7 +405,7 @@ export class MemberStoreService {
 
   resetState(): void {
     this.profile.set(EMPTY_PROFILE);
-    this.bookings.set([]);
+    this.clearStays();
     this.orders.set([]);
     this.rewards.set([]);
     this.pointsJourney.set([]);
