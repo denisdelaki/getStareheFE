@@ -29,10 +29,8 @@ const publicTenantRoutes: Route[] = [
       },
       {
         path: 'search',
-        loadComponent: () =>
-          import('@org/catalog-feature-search').then(
-            (m) => m.CatalogFeatureSearch
-          ),
+        redirectTo: 'stay',
+        pathMatch: 'full',
       },
       {
         path: 'stay/compare',
@@ -158,6 +156,12 @@ export const appRoutes: Route[] = [
       { path: '**', redirectTo: '' },
     ],
   },
-  ...publicTenantRoutes,
+  {
+    path: '',
+    canActivate: [tenantRouteSyncGuard],
+    children: [
+      ...publicTenantRoutes,
+    ],
+  },
   { path: '**', redirectTo: '' },
 ];

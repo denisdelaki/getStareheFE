@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { BookingSearchBarComponent, StaySearchQuery } from '@org/booking-ui';
-import { CapabilityService } from '@org/shared-tenant';
+import { CapabilityService, withTenantPrefix } from '@org/shared-tenant';
 import { HeroContent } from '../models/home-content.model';
 
 @Component({
@@ -73,10 +73,10 @@ import { HeroContent } from '../models/home-content.model';
                 </div>
               </div>
               <div class="flex items-center gap-3 w-full sm:w-auto">
-                <a routerLink="/dine" class="w-full sm:w-auto text-center px-6 py-3 rounded-full bg-ink text-surface text-xs font-medium tracking-wide uppercase hover:opacity-90 transition">
+                <a [routerLink]="dineRoute()" class="w-full sm:w-auto text-center px-6 py-3 rounded-full bg-ink text-surface text-xs font-medium tracking-wide uppercase hover:opacity-90 transition">
                   Book a Table
                 </a>
-                <a routerLink="/dine" class="w-full sm:w-auto text-center px-6 py-3 rounded-full border border-border text-ink text-xs font-medium tracking-wide uppercase hover:bg-page transition">
+                <a [routerLink]="dineRoute()" class="w-full sm:w-auto text-center px-6 py-3 rounded-full border border-border text-ink text-xs font-medium tracking-wide uppercase hover:bg-page transition">
                   View Menu
                 </a>
               </div>
@@ -92,6 +92,7 @@ export class HeroSectionComponent {
   readonly capability = inject(CapabilityService);
   readonly content = input.required<HeroContent>();
   readonly search = output<StaySearchQuery>();
+  readonly dineRoute = computed(() => withTenantPrefix('/dine'));
 
   onSearch(query: StaySearchQuery): void {
     this.search.emit(query);

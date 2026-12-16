@@ -1,7 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
+  effect,
   inject,
   OnInit,
   Renderer2,
@@ -10,9 +12,15 @@ import {
 import { DOCUMENT } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
+import { Subscription } from 'rxjs';
 import { ROOMS_API, RoomSummary } from '@org/catalog-data-access';
 import { StaySearchQuery } from '@org/booking-ui';
-import { CapabilityService, TerminologyService } from '@org/shared-tenant';
+import {
+  CapabilityService,
+  TenantConfigService,
+  TerminologyService,
+  withTenantPrefix,
+} from '@org/shared-tenant';
 
 import { HOME_PAGE_CONTENT } from './models/home-content.model';
 import { HeroSectionComponent } from './sections/hero-section.component';
@@ -46,29 +54,47 @@ export class HomePageComponent implements OnInit {
   private readonly document = inject(DOCUMENT);
   private readonly renderer = inject(Renderer2);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly tenantConfig = inject(TenantConfigService);
   readonly capability = inject(CapabilityService);
   readonly terminology = inject(TerminologyService);
 
   readonly content = HOME_PAGE_CONTENT;
   readonly rooms = signal<readonly RoomSummary[]>([]);
+  readonly dineRoute = computed(() => withTenantPrefix('/dine'));
+  private roomsSub: Subscription | null = null;
+
+  constructor() {
+    effect(() => {
+      // Track active tenantId & lodging capability so rooms re-fetch whenever tenant switches
+      const activeTenantId = this.tenantConfig.tenantId();
+      const hasLodging = this.capability.has('lodging');
+      if (activeTenantId && hasLodging) {
+        this.loadRooms();
+      } else {
+        this.roomsSub?.unsubscribe();
+        this.roomsSub = null;
+        this.rooms.set([]);
+      }
+    });
+    this.destroyRef.onDestroy(() => {
+      this.roomsSub?.unsubscribe();
+    });
+  }
 
   ngOnInit(): void {
     this.setupSeoAndJsonLd();
-    if (this.capability.has('lodging')) {
-      this.loadRooms();
-    }
   }
 
   private loadRooms(): void {
-    const sub = this.roomsApi.getFeaturedRooms().subscribe({
+    this.roomsSub?.unsubscribe();
+    this.roomsSub = this.roomsApi.getFeaturedRooms().subscribe({
       next: (data) => this.rooms.set(data),
       error: () => this.rooms.set([]),
     });
-    this.destroyRef.onDestroy(() => sub.unsubscribe());
   }
 
   handleSearch(query: StaySearchQuery): void {
-    this.router.navigate(['/stay'], {
+    this.router.navigate([withTenantPrefix('/stay')], {
       queryParams: {
         checkIn: query.checkIn,
         checkOut: query.checkOut,

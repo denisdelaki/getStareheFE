@@ -87,7 +87,7 @@
             <!-- Navigation Buttons -->
             <div class="flex items-center justify-between pt-4">
               <a
-                routerLink="/stay"
+                [routerLink]="stayRoute()"
                 class="px-6 py-3 rounded-full border border-border text-sm font-medium text-ink hover:bg-surface transition-colors"
               >
                 ← Back
@@ -102,7 +102,7 @@
             </div>
 
             <p class="text-xs text-muted text-center pt-2">
-              Free cancellation until 17 Nov 2026 · Secure checkout
+              Flexible cancellation · Secure checkout
             </p>
           </div>
         }
@@ -114,15 +114,50 @@
           <div class="space-y-6">
             <div>
               <span class="block font-sans text-xs uppercase tracking-[0.2em] text-muted font-medium mb-2">
-                CURATED EXPERIENCES
+                YOUR SUITE &amp; EXTRAS
               </span>
               <h1 class="font-serif text-3xl sm:text-4xl text-ink font-normal">
-                Enhance your escape.
+                Select your suite &amp; enhancements.
               </h1>
               <p class="font-sans text-sm text-muted mt-2">
-                Select optional coastal experiences and thoughtful arrivals to accompany your stay.
+                Confirm your preferred suite for this property and any optional enhancements.
               </p>
             </div>
+
+            @if (availableRooms().length > 0) {
+              <div class="space-y-3">
+                @for (roomOption of availableRooms(); track roomOption.id) {
+                  <button
+                    type="button"
+                    (click)="selectRoomBySlug(roomOption.slug)"
+                    class="w-full p-5 rounded-2xl border text-left transition-all flex items-center justify-between gap-4"
+                    [ngClass]="{
+                      'bg-surface border-ink shadow-sm': selectedRoom()?.slug === roomOption.slug,
+                      'bg-surface border-border hover:border-border/80': selectedRoom()?.slug !== roomOption.slug
+                    }"
+                  >
+                    <div>
+                      <h3 class="font-serif text-lg text-ink font-normal">
+                        {{ roomOption.title }}
+                      </h3>
+                      @if (roomOption.amenities.length > 0) {
+                        <p class="text-xs text-muted mt-0.5">
+                          {{ roomOption.amenities.slice(0, 4).join(' · ') }}
+                        </p>
+                      }
+                    </div>
+                    <div class="text-right flex-shrink-0">
+                      <span class="block font-sans text-sm font-medium text-ink">
+                        KES {{ roomOption.pricePerNight | number }} / night
+                      </span>
+                      @if (selectedRoom()?.slug === roomOption.slug) {
+                        <span class="text-[11px] font-medium text-emerald-700">Selected</span>
+                      }
+                    </div>
+                  </button>
+                }
+              </div>
+            }
 
             <!-- Extras Cards Grid -->
             <div class="space-y-3">
@@ -429,6 +464,15 @@
               }
             </div>
 
+            @if (submitError()) {
+              <div
+                role="alert"
+                class="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800"
+              >
+                {{ submitError() }}
+              </div>
+            }
+
             <!-- Submit Button -->
             <div class="flex items-center justify-between pt-4">
               <button
@@ -441,7 +485,7 @@
               <button
                 type="button"
                 (click)="submitBooking()"
-                [disabled]="isSubmitting()"
+                [disabled]="isSubmitting() || !selectedRoom()"
                 class="px-8 py-4 rounded-full bg-ink text-surface text-sm sm:text-base font-medium hover:bg-ink/90 disabled:opacity-50 transition-colors shadow-sm"
               >
                 {{ isSubmitting() ? 'Securing reservation...' : 'Confirm & Reserve KES ' + (total() | number) + ' →' }}
@@ -457,11 +501,21 @@
           <div class="bg-surface rounded-3xl p-6 sm:p-8 shadow-booking border border-border/80 space-y-6">
             <!-- Room Image & Title -->
             <div class="aspect-[16/10] rounded-2xl overflow-hidden bg-stone-100">
-              <img
-                [src]="room.imageUrl"
-                [alt]="room.imageAlt"
-                class="w-full h-full object-cover"
-              />
+              @if (room.imageUrl) {
+                <img
+                  [src]="room.imageUrl"
+                  [alt]="room.imageAlt || room.title"
+                  class="w-full h-full object-cover"
+                />
+              } @else {
+                <div
+                  class="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-stone-100 via-stone-200/70 to-stone-100 px-6 text-center"
+                  aria-hidden="true"
+                >
+                  <span class="font-serif text-2xl text-ink/45">{{ room.title }}</span>
+                  <span class="mt-1 font-sans text-[10px] uppercase tracking-[0.2em] text-muted">Suite Sanctuary</span>
+                </div>
+              }
             </div>
 
             <div>
@@ -472,7 +526,7 @@
                 {{ stayStore.stayRangeDisplay() }}
               </p>
               <p class="text-xs text-muted">
-                {{ stayStore.adults() }} adults · Breakfast included
+                {{ stayStore.adults() }} {{ stayStore.adults() === 1 ? 'adult' : 'adults' }}
               </p>
             </div>
 
@@ -491,7 +545,7 @@
               }
 
               <div class="flex justify-between text-muted">
-                <span>Taxes & fees (16%)</span>
+                <span>Taxes & fees ({{ taxPercent() }}%)</span>
                 <span class="text-ink font-medium">KES {{ taxes() | number }}</span>
               </div>
 
@@ -502,8 +556,15 @@
             </div>
 
             <div class="bg-page/60 rounded-xl p-3 text-[11px] text-muted text-center">
-              Free cancellation until 17 Nov 2026 · No charge until confirmation
+              Flexible cancellation · No charge until confirmation
             </div>
+          </div>
+        } @else {
+          <div class="bg-surface rounded-3xl p-6 sm:p-8 border border-border/80 text-center">
+            <p class="font-serif text-lg text-ink">No room selected</p>
+            <p class="mt-2 text-xs text-muted">
+              Return to the rooms catalog to select an available suite for this property.
+            </p>
           </div>
         }
       </div>

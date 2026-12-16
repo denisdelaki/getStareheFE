@@ -56,8 +56,16 @@ function toExperienceItem(item: ExperienceResponse): ExperienceItem {
 export class HttpExperiencesApi implements ExperiencesApi {
   getAll(): Observable<readonly ExperienceItem[]> {
     return from(ApiService.apiV1PublicExperiencesList()).pipe(
-      map((res: ExperienceResponse[] | { results: ExperienceResponse[] }) =>
-        (Array.isArray(res) ? res : res.results).map(toExperienceItem))
+      map((res: any) => {
+        const list: ExperienceResponse[] = Array.isArray(res)
+          ? res
+          : Array.isArray(res?.items)
+            ? res.items
+            : Array.isArray(res?.results)
+              ? res.results
+              : [];
+        return list.map(toExperienceItem);
+      })
     );
   }
 

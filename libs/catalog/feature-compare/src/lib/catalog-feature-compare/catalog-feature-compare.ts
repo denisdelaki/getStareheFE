@@ -12,6 +12,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { ROOMS_API, RoomDetail, CompareStore } from '@org/catalog-data-access';
 import { StaySearchStore } from '@org/booking-data-access';
+import { withTenantPrefix } from '@org/shared-tenant';
 
 @Component({
   selector: 'lib-catalog-feature-compare',
@@ -74,14 +75,20 @@ export class CatalogFeatureCompare implements OnInit {
     this.loadRooms();
   }
 
+  readonly stayRoute = computed(() => withTenantPrefix('/stay'));
+
+  roomDetailLink(slug: string): string[] {
+    return [withTenantPrefix('/stay'), slug];
+  }
+
   loadRooms(): void {
-    const ids = this.compareStore.selectedIds();
-    if (ids.length === 0) {
-      // If store is empty, load the design's default two rooms: ocean suite & garden retreat
-      this.compareStore.setFromList(['the-ocean-suite', 'the-garden-retreat']);
+    const currentIds = this.compareStore.selectedIds();
+    if (currentIds.length === 0) {
+      this.rooms.set([]);
+      this.loading.set(false);
+      return;
     }
 
-    const currentIds = this.compareStore.selectedIds();
     const sub = this.roomsApi.getRoomsByIds(currentIds).subscribe({
       next: (data) => {
         this.rooms.set(data);
@@ -107,7 +114,7 @@ export class CatalogFeatureCompare implements OnInit {
   }
 
   bookRoom(room: RoomDetail): void {
-    this.router.navigate(['/booking'], {
+    this.router.navigate([withTenantPrefix('/booking')], {
       queryParams: {
         room: room.slug,
         checkIn: this.stayStore.checkIn(),

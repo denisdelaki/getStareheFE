@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { ChatbotFeatureWidget } from '@org/chatbot-feature-widget';
+import { TenantConfigService, withTenantPrefix } from '@org/shared-tenant';
 
 @Component({
   selector: 'app-minimal-layout',
@@ -10,4 +11,8 @@ import { ChatbotFeatureWidget } from '@org/chatbot-feature-widget';
   styleUrl: './minimal-layout.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MinimalLayout {}
+export class MinimalLayout {
+  private readonly tenantConfig = inject(TenantConfigService);
+  readonly tenant = this.tenantConfig.tenant;
+  readonly homeRoute = computed(() => withTenantPrefix('/'));
+}

@@ -1,5 +1,6 @@
 export interface StayBooking {
   readonly reference: string;
+  readonly accessToken?: string;
   readonly roomTitle: string;
   readonly roomSlug: string;
   readonly adults: number;

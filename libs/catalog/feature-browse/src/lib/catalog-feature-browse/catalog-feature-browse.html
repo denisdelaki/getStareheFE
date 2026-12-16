@@ -36,20 +36,30 @@
         <dd>Price: {{ priceLabel() }}</dd>
       </div>
     </dl>
-    <a lib-button variant="primary" size="md" routerLink="/">Update search</a>
+    <a lib-button variant="primary" size="md" [routerLink]="homeRoute()">Update search</a>
   </section>
 
-  <ul class="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-3" aria-label="Rooms and suites">
-    @for (listing of listings(); track listing.id) {
-      <li>
-        <lib-room-listing-card
-          [listing]="listing"
-          [compared]="isCompared(listing.slug)"
-          (comparedChange)="setCompared(listing.slug, $event)"
-        />
-      </li>
-    }
-  </ul>
+  @if (listings().length > 0) {
+    <ul class="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-3" aria-label="Rooms and suites">
+      @for (listing of listings(); track listing.id) {
+        <li>
+          <lib-room-listing-card
+            [listing]="listing"
+            [bookingQuery]="bookingQuery()"
+            [compared]="isCompared(listing.slug)"
+            (comparedChange)="setCompared(listing.slug, $event)"
+          />
+        </li>
+      }
+    </ul>
+  } @else {
+    <div class="mt-8 rounded-card border border-border/60 bg-surface p-10 text-center">
+      <p class="font-serif text-xl text-ink">No rooms available right now.</p>
+      <p class="mt-2 font-sans text-sm text-muted">
+        No published rooms or suites were found for this property.
+      </p>
+    </div>
+  }
 
   @if (compareCount() > 0) {
     <div
@@ -69,7 +79,7 @@
           variant="secondary"
           size="md"
           trailingIcon="arrow-right"
-          routerLink="/compare"
+          [routerLink]="compareRoute()"
           [queryParams]="compareQuery()"
         >
           Compare rooms

@@ -25,10 +25,10 @@
           Explore our woodfired grills, fresh seafood from local fishermen, and signature cocktails crafted daily in {{ terminology.propertyNoun() }}.
         </p>
         <div class="pt-4 flex items-center justify-center gap-4">
-          <a routerLink="/dine" class="px-6 py-3 rounded-full bg-ink text-surface text-xs font-medium tracking-wide uppercase hover:opacity-90 transition">
+          <a [routerLink]="dineRoute()" class="px-6 py-3 rounded-full bg-ink text-surface text-xs font-medium tracking-wide uppercase hover:opacity-90 transition">
             View Digital Menu
           </a>
-          <a routerLink="/dine" class="px-6 py-3 rounded-full border border-border text-ink text-xs font-medium tracking-wide uppercase hover:bg-page transition">
+          <a [routerLink]="dineRoute()" class="px-6 py-3 rounded-full border border-border text-ink text-xs font-medium tracking-wide uppercase hover:bg-page transition">
             Reserve a Table
           </a>
         </div>

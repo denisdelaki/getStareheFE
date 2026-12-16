@@ -16,7 +16,9 @@ export class HttpDiningMenuApi implements DiningMenuApi {
   getItems(category?: string): Observable<readonly DiningMenuItem[]> {
     return from(ApiService.apiV1PublicDiningMenuList()).pipe(
       map((res: any) => {
-        const categories = Array.isArray(res) ? res : (res?.results || res?.categories || []);
+        const categories = Array.isArray(res)
+          ? res
+          : (res?.items || res?.results || res?.categories || []);
         const allItems: DiningMenuItem[] = [];
         for (const cat of categories) {
           // Support both PublicMenuCategory[] ({ name, items }) and nested menu objects ({ categories: [...] })

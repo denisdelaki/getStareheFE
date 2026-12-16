@@ -1,16 +1,26 @@
 <a
-  [routerLink]="['/stay', room().slug]"
+  [routerLink]="detailLink()"
   [attr.aria-label]="accessibleName()"
   class="group block bg-surface rounded-[24px] overflow-hidden border border-border/50 shadow-sm hover:shadow-card transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-4"
 >
   <!-- Card Image Top -->
   <div class="relative aspect-[16/11] w-full overflow-hidden bg-neutral-100">
-    <img
-      [src]="room().imageUrl"
-      [alt]="room().imageAlt"
-      loading="lazy"
-      class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
-    />
+    @if (room().imageUrl) {
+      <img
+        [src]="room().imageUrl"
+        [alt]="room().imageAlt || room().title"
+        loading="lazy"
+        class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+      />
+    } @else {
+      <div
+        class="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-stone-100 via-stone-200/70 to-stone-100 px-6 text-center"
+        aria-hidden="true"
+      >
+        <span class="font-serif text-2xl text-ink/45">{{ room().title }}</span>
+        <span class="mt-1 font-sans text-[10px] uppercase tracking-[0.2em] text-muted">Suite Sanctuary</span>
+      </div>
+    }
   </div>
 
   <!-- Card Body -->
@@ -26,13 +36,16 @@
     </h3>
 
     <!-- Meta Line with Middots -->
-    <p class="font-sans text-xs sm:text-sm text-muted mt-2.5 flex items-center flex-wrap leading-normal">
-      <span>{{ room().area }} m²</span>
-      <span aria-hidden="true" class="mx-2 text-border">·</span>
-      <span>{{ room().bed }}</span>
-      <span aria-hidden="true" class="mx-2 text-border">·</span>
-      <span>{{ room().feature }}</span>
-    </p>
+    @if (metaParts().length > 0) {
+      <p class="font-sans text-xs sm:text-sm text-muted mt-2.5 flex items-center flex-wrap leading-normal">
+        @for (part of metaParts(); track part; let last = $last) {
+          <span>{{ part }}</span>
+          @if (!last) {
+            <span aria-hidden="true" class="mx-2 text-border">·</span>
+          }
+        }
+      </p>
+    }
 
     <!-- Discover link -->
     <div class="mt-6 pt-2 inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-ink group-hover:opacity-80 transition-opacity">

@@ -23,7 +23,7 @@
           Choose 2 or 3 rooms from our suites collection to see rates, sizes, amenities, and ocean views side by side.
         </p>
         <a
-          routerLink="/stay"
+          [routerLink]="stayRoute()"
           class="inline-flex items-center px-6 py-3 rounded-full bg-ink text-surface text-sm font-medium hover:bg-ink/90 transition-colors"
         >
           Explore all rooms & suites →
@@ -52,15 +52,24 @@
                     >
                       ✕
                     </button>
-                    <a [routerLink]="['/stay', r.slug]" class="block aspect-[16/10] rounded-2xl overflow-hidden mb-4 bg-stone-100">
-                      <img
-                        [src]="r.imageUrl"
-                        [alt]="r.imageAlt"
-                        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
+                    <a [routerLink]="roomDetailLink(r.slug)" class="block aspect-[16/10] rounded-2xl overflow-hidden mb-4 bg-stone-100">
+                      @if (r.imageUrl) {
+                        <img
+                          [src]="r.imageUrl"
+                          [alt]="r.imageAlt || r.title"
+                          class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                      } @else {
+                        <div
+                          class="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-stone-100 via-stone-200/70 to-stone-100 px-6 text-center"
+                          aria-hidden="true"
+                        >
+                          <span class="font-serif text-xl text-ink/45">{{ r.title }}</span>
+                        </div>
+                      }
                     </a>
                     <h2 class="font-serif text-xl sm:text-2xl text-ink font-normal">
-                      <a [routerLink]="['/stay', r.slug]" class="hover:underline">
+                      <a [routerLink]="roomDetailLink(r.slug)" class="hover:underline">
                         {{ r.title }}
                       </a>
                     </h2>

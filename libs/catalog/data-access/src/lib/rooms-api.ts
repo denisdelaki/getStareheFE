@@ -29,6 +29,14 @@ export abstract class RoomsApi {
   }>;
 }
 
+function extractListItems(res: any): any[] {
+  if (Array.isArray(res)) return res;
+  if (Array.isArray(res?.items)) return res.items;
+  if (Array.isArray(res?.results)) return res.results;
+  if (Array.isArray(res?.data)) return res.data;
+  return [];
+}
+
 function firstRoomImage(item: any): string {
   if (typeof item.imageUrl === 'string' && item.imageUrl) return item.imageUrl;
   if (Array.isArray(item.images) && item.images.length > 0) {
@@ -82,7 +90,7 @@ function toRoomDetail(item: any): RoomDetail {
     description: item.shortDescription || item.description || '',
     fullDescription: item.fullDescription || item.description || '',
     amenities: Array.isArray(item.amenities) ? item.amenities : [],
-    availability: item.isPublished === false ? 'unavailable' : 'available',
+    availability: item.isPublished === false ? 'sold-out' : 'available',
     capacity: {
       adults: baseOccupancy,
       children,
@@ -111,8 +119,7 @@ export class HttpRoomsApi implements RoomsApi {
   getFeaturedRooms(): Observable<readonly RoomSummary[]> {
     return from(ApiService.apiV1PublicRoomsList()).pipe(
       map((res: any) => {
-        const results = res?.results || res || [];
-        if (!Array.isArray(results)) return [];
+        const results = extractListItems(res);
         return results.map((item: any) => {
           const detail = toRoomDetail(item);
           return {
@@ -135,8 +142,7 @@ export class HttpRoomsApi implements RoomsApi {
   getListings(): Observable<readonly RoomListing[]> {
     return from(ApiService.apiV1PublicRoomsList()).pipe(
       map((res: any) => {
-        const results = res?.results || res || [];
-        if (!Array.isArray(results)) return [];
+        const results = extractListItems(res);
         return results.map((item: any) => {
           const detail = toRoomDetail(item);
           return {
@@ -172,8 +178,7 @@ export class HttpRoomsApi implements RoomsApi {
     if (!ids || ids.length === 0) return of([]);
     return from(ApiService.apiV1PublicRoomsList()).pipe(
       map((res: any) => {
-        const results = res?.results || res || [];
-        if (!Array.isArray(results)) return [];
+        const results = extractListItems(res);
         return results
           .filter((item: any) => ids.includes(item.id) || ids.includes(item.slug))
           .map((item: any) => toRoomDetail(item));

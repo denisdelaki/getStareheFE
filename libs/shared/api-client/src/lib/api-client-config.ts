@@ -105,7 +105,21 @@ export function initApiClient(options?: ApiClientConfigOptions): void {
 
     const method = requestOptions.method?.toUpperCase();
     if (method && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
-      const xsrfToken = getXsrfToken();
+      let xsrfToken = getXsrfToken();
+      if (!xsrfToken && typeof window !== 'undefined' && typeof fetch === 'function') {
+        try {
+          const activeTenantId = getActiveTenantIdFromUrl();
+          const qs = activeTenantId ? `?tenantId=${encodeURIComponent(activeTenantId)}` : '';
+          await fetch(`${OpenAPI.BASE || ''}/api/v1/public/tenant/config${qs}`, {
+            method: 'GET',
+            credentials: 'include',
+            headers: activeTenantId ? { 'X-Tenant-Id': activeTenantId } : undefined,
+          });
+          xsrfToken = getXsrfToken();
+        } catch {
+          // Ignore bootstrap errors; backend will return standard error response
+        }
+      }
       if (xsrfToken) {
         headers['X-XSRF-TOKEN'] = xsrfToken;
       }

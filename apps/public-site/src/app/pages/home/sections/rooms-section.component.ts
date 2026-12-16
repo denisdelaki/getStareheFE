@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { RoomCardComponent } from '@org/catalog-ui';
 import { RoomSummary } from '@org/catalog-data-access';
+import { withTenantPrefix } from '@org/shared-tenant';
 import { SharedUiButton } from '@org/shared-ui-button';
 import { RoomsSectionContent } from '../models/home-content.model';
 
@@ -28,7 +29,7 @@ import { RoomsSectionContent } from '../models/home-content.model';
               lib-button
               variant="secondary"
               size="md"
-              routerLink="/search"
+              [routerLink]="stayRoute()"
               aria-label="View all rooms"
             >
               {{ content().ctaLabel }}
@@ -36,12 +37,21 @@ import { RoomsSectionContent } from '../models/home-content.model';
           </div>
         </div>
 
-        <!-- 3 Cards Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 items-stretch">
-          @for (room of rooms(); track room.id) {
-            <lib-room-card [room]="room" />
-          }
-        </div>
+        <!-- Rooms Grid -->
+        @if (rooms().length > 0) {
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 items-stretch">
+            @for (room of rooms(); track room.id) {
+              <lib-room-card [room]="room" />
+            }
+          </div>
+        } @else {
+          <div class="rounded-3xl border border-border/70 bg-surface p-10 text-center">
+            <p class="font-serif text-xl text-ink">Rooms &amp; suites coming soon.</p>
+            <p class="mt-2 font-sans text-sm text-muted">
+              No rooms are currently published for this property.
+            </p>
+          </div>
+        }
       </div>
     </section>
   `,
@@ -50,4 +60,5 @@ import { RoomsSectionContent } from '../models/home-content.model';
 export class RoomsSectionComponent {
   readonly content = input.required<RoomsSectionContent>();
   readonly rooms = input.required<readonly RoomSummary[]>();
+  readonly stayRoute = computed(() => withTenantPrefix('/stay'));
 }

@@ -10,13 +10,25 @@
     </div>
 
     <div class="mt-6 grid gap-8 rounded-container bg-surface p-4 shadow-card sm:p-6 lg:grid-cols-2 lg:gap-12">
-      <img
-        [src]="b.imageUrl"
-        [alt]="b.imageAlt"
-        width="397"
-        height="396"
-        class="aspect-square w-full rounded-card object-cover"
-      />
+      @if (b.imageUrl) {
+        <img
+          [src]="b.imageUrl"
+          [alt]="b.imageAlt || b.roomTitle"
+          width="397"
+          height="396"
+          class="aspect-square w-full rounded-card object-cover"
+        />
+      } @else {
+        <div
+          class="flex aspect-square w-full flex-col items-center justify-center rounded-card bg-gradient-to-br from-stone-100 via-stone-200/70 to-stone-100 px-8 text-center"
+          aria-hidden="true"
+        >
+          <span class="font-serif text-3xl text-ink/50">{{ b.roomTitle }}</span>
+          <span class="mt-2 font-sans text-[11px] uppercase tracking-[0.2em] text-muted">
+            Confirmed Reservation · {{ b.reference }}
+          </span>
+        </div>
+      }
 
       <div class="flex flex-col justify-center py-2 lg:pr-8">
         <p class="flex items-center gap-2 font-sans text-[11px] uppercase tracking-[0.15em] text-success">
@@ -39,12 +51,16 @@
         </div>
 
         <div class="mt-6 space-y-1 font-sans text-xs text-ink">
-          <p>Paid KES {{ b.amountPaid | number }} · {{ b.cardBrand }} ending {{ b.cardLast4 }}</p>
+          @if (b.cardBrand && b.cardLast4) {
+            <p>Paid KES {{ b.amountPaid | number }} · {{ b.cardBrand }} ending {{ b.cardLast4 }}</p>
+          } @else {
+            <p>Total KES {{ b.amountPaid | number }} · Reservation confirmed</p>
+          }
           <p>Your confirmation is on its way to your inbox.</p>
         </div>
 
         <div class="mt-8 space-y-3">
-          <a lib-button variant="primary" size="lg" trailingIcon="arrow-right" [fullWidth]="true" href="/member">
+          <a lib-button variant="primary" size="lg" trailingIcon="arrow-right" [fullWidth]="true" [routerLink]="memberRoute()">
             View my booking
           </a>
           <div class="grid grid-cols-2 gap-3">
@@ -62,5 +78,15 @@
     <p class="mt-10 font-sans text-xs text-muted">
       Need anything before you arrive? Your concierge is one message away.
     </p>
+  </section>
+} @else if (loadError()) {
+  <section class="py-20 text-center">
+    <h1 class="font-serif text-3xl text-ink">{{ loadError() }}</h1>
+    <p class="mt-2 font-sans text-sm text-muted">
+      Please check your confirmation reference or return to the property home page.
+    </p>
+    <div class="mt-6">
+      <a lib-button variant="primary" size="md" [routerLink]="homeRoute()">Return home</a>
+    </div>
   </section>
 }

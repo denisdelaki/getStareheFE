@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
   OnInit,
   signal,
@@ -16,12 +17,14 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
+import { Subscription } from 'rxjs';
 import {
   BookingStepperComponent,
   DateRangePickerComponent,
 } from '@org/booking-ui';
 import { BOOKINGS_API, StaySearchStore } from '@org/booking-data-access';
-import { ROOMS_API, RoomDetail } from '@org/catalog-data-access';
+import { ROOMS_API, RoomDetail, RoomListing } from '@org/catalog-data-access';
+import { TenantConfigService, withTenantPrefix } from '@org/shared-tenant';
 
 export interface BookingAddOn {
   readonly id: string;
@@ -51,17 +54,34 @@ export class BookingFeatureWizard implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly roomsApi = inject(ROOMS_API);
   private readonly bookingsApi = inject(BOOKINGS_API);
+  private readonly tenantConfig = inject(TenantConfigService);
   readonly stayStore = inject(StaySearchStore);
   private readonly titleService = inject(Title);
   private readonly destroyRef = inject(DestroyRef);
 
+  readonly tenant = this.tenantConfig.tenant;
+  readonly stayRoute = computed(() => withTenantPrefix('/stay'));
+
   // Wizard state: 0 = Dates & guests, 1 = Room & extras, 2 = Your details, 3 = Payment
   readonly currentStep = signal<number>(0);
+  readonly availableRooms = signal<readonly RoomListing[]>([]);
   readonly selectedRoom = signal<RoomDetail | null>(null);
   readonly selectedAddOnIds = signal<readonly string[]>([]);
   readonly isSubmitting = signal<boolean>(false);
   readonly submitError = signal<string | null>(null);
   readonly paymentMethod = signal<'card' | 'mpesa' | 'apple-pay' | 'paypal' | 'hotel'>('mpesa');
+  readonly liveQuote = signal<{
+    nightlyRate: number;
+    nights: number;
+    subtotal: number;
+    taxes: number;
+    total: number;
+  } | null>(null);
+
+  private requestedRoomSlug = signal<string | null>(null);
+  private listingsSub: Subscription | null = null;
+  private detailSub: Subscription | null = null;
+  private quoteSub: Subscription | null = null;
 
   readonly extras: readonly BookingAddOn[] = [];
 
@@ -82,6 +102,8 @@ export class BookingFeatureWizard implements OnInit {
   readonly nights = computed(() => Math.max(1, this.stayStore.nights()));
 
   readonly roomSubtotal = computed(() => {
+    const q = this.liveQuote();
+    if (q && q.total > 0) return q.subtotal;
     const room = this.selectedRoom();
     const rate = room ? room.pricePerNight : 0;
     return rate * this.nights();
@@ -95,11 +117,69 @@ export class BookingFeatureWizard implements OnInit {
   });
 
   readonly combinedSubtotal = computed(() => this.roomSubtotal() + this.extrasSubtotal());
-  readonly taxes = computed(() => Math.round(this.combinedSubtotal() * 0.16));
+
+  readonly taxes = computed(() => {
+    const q = this.liveQuote();
+    if (q && q.total > 0 && q.subtotal > 0) {
+      if (this.extrasSubtotal() === 0) {
+        return q.taxes;
+      }
+      const effectiveRate = q.taxes / q.subtotal;
+      return Math.round(this.combinedSubtotal() * effectiveRate);
+    }
+    const rate = this.selectedRoom()?.priceBreakdown?.taxRate ?? 0.16;
+    return Math.round(this.combinedSubtotal() * rate);
+  });
+
+  readonly taxPercent = computed(() => {
+    const sub = this.combinedSubtotal();
+    if (sub > 0 && this.liveQuote()?.total) {
+      return Math.round((this.taxes() / sub) * 100);
+    }
+    return Math.round((this.selectedRoom()?.priceBreakdown?.taxRate ?? 0.16) * 100);
+  });
+
   readonly total = computed(() => this.combinedSubtotal() + this.taxes());
 
+  constructor() {
+    effect(() => {
+      // Re-fetch rooms whenever active tenant changes
+      this.tenantConfig.tenantId();
+      const targetSlug = this.requestedRoomSlug();
+      this.loadTenantRooms(targetSlug);
+    });
+
+    effect(() => {
+      const room = this.selectedRoom();
+      const checkIn = this.stayStore.checkIn();
+      const checkOut = this.stayStore.checkOut();
+      this.quoteSub?.unsubscribe();
+      this.liveQuote.set(null);
+
+      if (!room || !checkIn || !checkOut || typeof this.roomsApi.checkAvailability !== 'function') {
+        return;
+      }
+      this.quoteSub = this.roomsApi.checkAvailability(room.slug, checkIn, checkOut).subscribe({
+        next: (quote) => {
+          if (quote && quote.available && quote.total > 0) {
+            this.liveQuote.set(quote);
+          }
+        },
+        error: () => {
+          // Keep preview computation if quote request fails
+        },
+      });
+    });
+
+    this.destroyRef.onDestroy(() => {
+      this.listingsSub?.unsubscribe();
+      this.detailSub?.unsubscribe();
+      this.quoteSub?.unsubscribe();
+    });
+  }
+
   ngOnInit(): void {
-    this.titleService.setTitle('Reserve your stay · Starehe House');
+    this.titleService.setTitle(`Reserve your stay · ${this.tenant().name || 'Starehe'}`);
 
     const qParams = this.route.snapshot.queryParams;
     if (qParams) {
@@ -108,27 +188,48 @@ export class BookingFeatureWizard implements OnInit {
       if (!isNaN(stepParam) && stepParam >= 1 && stepParam <= 4) {
         this.currentStep.set(stepParam - 1);
       }
+      if (typeof qParams['room'] === 'string' && qParams['room'].trim()) {
+        this.requestedRoomSlug.set(qParams['room'].trim());
+      }
     }
+  }
 
-    const roomSlug = qParams?.['room'];
-    if (roomSlug) {
-      const sub = this.roomsApi.getRoomBySlug(roomSlug).subscribe({
-        next: (room) => this.selectedRoom.set(room),
-      });
-      this.destroyRef.onDestroy(() => sub.unsubscribe());
-    } else {
-      const sub = this.roomsApi.getListings().subscribe({
-        next: (rooms) => {
-          if (rooms.length > 0) {
-            const detailSub = this.roomsApi.getRoomBySlug(rooms[0].slug).subscribe({
-              next: (detail) => this.selectedRoom.set(detail),
-            });
-            this.destroyRef.onDestroy(() => detailSub.unsubscribe());
-          }
-        },
-      });
-      this.destroyRef.onDestroy(() => sub.unsubscribe());
-    }
+  private loadTenantRooms(preferredSlug: string | null): void {
+    this.listingsSub?.unsubscribe();
+    this.detailSub?.unsubscribe();
+
+    this.listingsSub = this.roomsApi.getListings().subscribe({
+      next: (rooms) => {
+        this.availableRooms.set(rooms);
+        const slugToLoad =
+          preferredSlug && rooms.some((r) => r.slug === preferredSlug)
+            ? preferredSlug
+            : preferredSlug || rooms[0]?.slug || null;
+
+        if (!slugToLoad) {
+          this.selectedRoom.set(null);
+          return;
+        }
+        this.selectRoomBySlug(slugToLoad);
+      },
+      error: () => {
+        this.availableRooms.set([]);
+        if (preferredSlug) {
+          this.selectRoomBySlug(preferredSlug);
+        }
+      },
+    });
+  }
+
+  selectRoomBySlug(slug: string): void {
+    this.detailSub?.unsubscribe();
+    this.detailSub = this.roomsApi.getRoomBySlug(slug).subscribe({
+      next: (detail) => {
+        if (detail) {
+          this.selectedRoom.set(detail);
+        }
+      },
+    });
   }
 
   setStep(stepIndex: number): void {
@@ -166,6 +267,12 @@ export class BookingFeatureWizard implements OnInit {
 
   submitBooking(): void {
     if (this.isSubmitting()) return;
+    if (this.guestForm.invalid) {
+      this.guestForm.markAllAsTouched();
+      this.currentStep.set(2);
+      this.submitError.set('Please complete all required guest details before confirming.');
+      return;
+    }
     const room = this.selectedRoom();
     if (!room) {
       this.submitError.set('Please select a room before submitting.');
@@ -176,9 +283,9 @@ export class BookingFeatureWizard implements OnInit {
     this.submitError.set(null);
 
     const formVal = this.guestForm.value;
-    const nameParts = String(formVal.fullName || '').trim().split(/\s+/);
-    const firstName = nameParts[0] || '';
-    const lastName = nameParts.slice(1).join(' ') || '';
+    const nameParts = String(formVal.fullName || '').trim().split(/\s+/).filter(Boolean);
+    const firstName = nameParts[0] || 'Guest';
+    const lastName = nameParts.slice(1).join(' ') || firstName;
 
     const sub = this.bookingsApi
       .createBooking({
@@ -187,7 +294,7 @@ export class BookingFeatureWizard implements OnInit {
         checkOut: this.stayStore.checkOut(),
         guests: {
           adults: this.stayStore.adults(),
-          children: 0,
+          children: this.stayStore.children(),
         },
         guestDetails: {
           firstName,
@@ -204,11 +311,23 @@ export class BookingFeatureWizard implements OnInit {
       .subscribe({
         next: (booking) => {
           this.isSubmitting.set(false);
-          this.router.navigate(['/booking', booking.reference, 'confirmed']);
+          this.router.navigate([withTenantPrefix('/booking'), booking.reference, 'confirmed'], {
+            queryParams: booking.accessToken ? { token: booking.accessToken } : undefined,
+          });
         },
-        error: () => {
+        error: (err: any) => {
           this.isSubmitting.set(false);
-          this.submitError.set('Could not complete your booking. Please try again.');
+          const apiErr = err?.body?.error;
+          const fieldMsg =
+            Array.isArray(apiErr?.fields) && apiErr.fields[0]?.message
+              ? `${apiErr.fields[0].path ? apiErr.fields[0].path + ': ' : ''}${apiErr.fields[0].message}`
+              : null;
+          this.submitError.set(
+            fieldMsg ||
+              apiErr?.message ||
+              err?.message ||
+              'Could not complete your booking. Please try again.'
+          );
         },
       });
     this.destroyRef.onDestroy(() => sub.unsubscribe());

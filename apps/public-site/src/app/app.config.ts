@@ -14,6 +14,7 @@ import {
   withEventReplay,
 } from '@angular/platform-browser';
 import { authTokenInterceptor } from '@org/shared-auth';
+import { STABLE_CLOCK } from '@org/booking-util';
 import { provideApiClient } from '@org/shared-api-client';
 import {
   TenantConfigService,
@@ -22,8 +23,29 @@ import {
 } from '@org/shared-tenant';
 import { environment } from '../environments/environment';
 
+function todayInNairobi(): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Africa/Nairobi',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(new Date());
+    const year = parts.find((p) => p.type === 'year')?.value;
+    const month = parts.find((p) => p.type === 'month')?.value;
+    const day = parts.find((p) => p.type === 'day')?.value;
+    if (year && month && day) {
+      return `${year}-${month}-${day}`;
+    }
+  } catch {
+    // Fallback to UTC ISO date
+  }
+  return new Date().toISOString().slice(0, 10);
+}
+
 export const appConfig: ApplicationConfig = {
   providers: [
+    { provide: STABLE_CLOCK, useFactory: todayInNairobi },
     provideApiClient({ baseUrl: environment.apiBaseUrl }),
     provideClientHydration(withEventReplay()),
     provideBrowserGlobalErrorListeners(),

@@ -2,11 +2,11 @@
   <header class="mx-auto w-full max-w-content px-6 pt-6 sm:px-10 lg:px-16">
     <div class="flex items-center justify-between border-b border-border pb-5">
       <a
-        routerLink="/"
-        aria-label="Starehe House home"
+        [routerLink]="homeRoute()"
+        [attr.aria-label]="tenant().name + ' home'"
         class="rounded-sm font-serif text-2xl font-normal leading-none tracking-tight text-ink outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-4 sm:text-3xl"
       >
-        starehe
+        {{ tenant().branding.wordmarkText || tenant().name }}
       </a>
       <p class="font-sans text-[10px] uppercase tracking-[0.15em] text-muted">
         Private &amp; secure reservations

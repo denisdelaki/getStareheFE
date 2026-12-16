@@ -5,22 +5,50 @@ import { REGISTERED_TENANTS, TENANT_STAREHE } from './tenant-registry';
 const TENANT_PATH_RE = /^\/t\/([^/]+)(?:\/|$)/;
 
 /**
- * Extracts tenantId from a URL pathname like `/t/<tenantId>/services`.
+ * Extracts tenantId from a URL pathname like `/t/<tenantId>/services` (stripping query/hash).
  */
 export function extractTenantIdFromPathname(pathname?: string): string | null {
-  const path =
+  const rawPath =
     pathname ??
     (globalThis as { location?: { pathname?: string } }).location?.pathname ??
     '';
-  const match = path.match(TENANT_PATH_RE);
+  const cleanPath = rawPath.split(/[?#]/)[0] || '';
+  const match = cleanPath.match(TENANT_PATH_RE);
   return match?.[1] ? decodeURIComponent(match[1]).trim() || null : null;
 }
 
 /**
- * Returns `/t/<tenantId>` when the current route is scoped to a tenant path, otherwise `''`.
+ * Extracts tenantId from a query string like `?tenantId=<id>` or `?tenant=<id>`.
  */
-export function getTenantRoutePrefix(pathname?: string): string {
-  const tenantId = extractTenantIdFromPathname(pathname);
+export function extractTenantIdFromSearch(searchOrUrl?: string): string | null {
+  let rawSearch = '';
+  if (searchOrUrl !== undefined) {
+    const qIdx = searchOrUrl.indexOf('?');
+    rawSearch = qIdx >= 0 ? searchOrUrl.slice(qIdx).split('#')[0] : '';
+  } else {
+    rawSearch =
+      (globalThis as { location?: { search?: string } }).location?.search ?? '';
+  }
+  if (!rawSearch) {
+    return null;
+  }
+  try {
+    const params = new URLSearchParams(rawSearch);
+    const queryTenant = (params.get('tenantId') || params.get('tenant') || '').trim();
+    return queryTenant || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Returns `/t/<tenantId>` when the current route is scoped to a tenant path or `?tenantId=` query,
+ * otherwise `''`.
+ */
+export function getTenantRoutePrefix(urlOrPathname?: string): string {
+  const tenantId =
+    extractTenantIdFromPathname(urlOrPathname) ??
+    extractTenantIdFromSearch(urlOrPathname);
   return tenantId ? `/t/${encodeURIComponent(tenantId)}` : '';
 }
 
