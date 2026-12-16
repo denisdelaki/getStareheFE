@@ -50,9 +50,16 @@ export class RoomListingCardComponent {
     return parts.join(' · ');
   });
 
-  protected readonly availabilityLabel = computed(
-    () => AVAILABILITY_LABEL[this.listing().availability] ?? 'Available'
-  );
+  protected readonly availabilityLabel = computed(() => {
+    const l = this.listing();
+    if (l.status && l.status !== 'available' && l.statusDisplay) {
+      return l.statusDisplay;
+    }
+    if (l.availability === 'limited') {
+      return AVAILABILITY_LABEL.limited;
+    }
+    return l.statusDisplay || AVAILABILITY_LABEL[l.availability] || 'Available';
+  });
   protected readonly soldOut = computed(
     () => this.listing().availability === 'sold-out'
   );

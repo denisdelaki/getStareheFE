@@ -19,7 +19,29 @@
       >
         <span class="font-serif text-2xl text-ink/45">{{ room().title }}</span>
         <span class="mt-1 font-sans text-[10px] uppercase tracking-[0.2em] text-muted">Suite Sanctuary</span>
-      </div>
+        @if (room().statusDisplay) {
+      <span
+        class="absolute left-3 top-3 rounded-lg px-3 py-1 font-sans text-xs font-medium backdrop-blur-xs"
+        [class.bg-surface/90]="room().status === 'available' || !room().status"
+        [class.text-ink]="room().status === 'available' || !room().status"
+        [class.bg-ink/90]="room().status && room().status !== 'available'"
+        [class.text-surface]="room().status && room().status !== 'available'"
+      >
+        {{ room().statusDisplay }}
+      </span>
+    }
+  </div>
+    }
+    @if (room().statusDisplay) {
+      <span
+        class="absolute left-3 top-3 rounded-lg px-3 py-1 font-sans text-xs font-medium backdrop-blur-xs"
+        [class.bg-surface/90]="room().status === 'available' || !room().status"
+        [class.text-ink]="room().status === 'available' || !room().status"
+        [class.bg-ink/90]="room().status && room().status !== 'available'"
+        [class.text-surface]="room().status && room().status !== 'available'"
+      >
+        {{ room().statusDisplay }}
+      </span>
     }
   </div>
 
@@ -51,6 +73,28 @@
     <div class="mt-6 pt-2 inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-ink group-hover:opacity-80 transition-opacity">
       <span>Discover your stay</span>
       <lib-shared-ui-icon name="arrow-up-right" size="xs" customClass="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-    </div>
+      @if (room().statusDisplay) {
+      <span
+        class="absolute left-3 top-3 rounded-lg px-3 py-1 font-sans text-xs font-medium backdrop-blur-xs"
+        [class.bg-surface/90]="room().status === 'available' || !room().status"
+        [class.text-ink]="room().status === 'available' || !room().status"
+        [class.bg-ink/90]="room().status && room().status !== 'available'"
+        [class.text-surface]="room().status && room().status !== 'available'"
+      >
+        {{ room().statusDisplay }}
+      </span>
+    }
+  </div>
+    @if (room().statusDisplay) {
+      <span
+        class="absolute left-3 top-3 rounded-lg px-3 py-1 font-sans text-xs font-medium backdrop-blur-xs"
+        [class.bg-surface/90]="room().status === 'available' || !room().status"
+        [class.text-ink]="room().status === 'available' || !room().status"
+        [class.bg-ink/90]="room().status && room().status !== 'available'"
+        [class.text-surface]="room().status && room().status !== 'available'"
+      >
+        {{ room().statusDisplay }}
+      </span>
+    }
   </div>
 </a>

@@ -1,14 +1,16 @@
 import { Injectable, InjectionToken, Provider } from '@angular/core';
 import { Observable, from, of } from 'rxjs';
 import { map, catchError } from 'rxjs/operators';
-import { ApiService } from '@org/shared-api-client';
+import { ApiService, OpenAPI } from '@org/shared-api-client';
 import {
+  RoomAvailability,
   RoomDetail,
   RoomListing,
+  RoomOperationalStatus,
   RoomSummary,
 } from '@org/catalog-util';
 
-export type { RoomDetail, RoomListing, RoomSummary };
+export type { RoomDetail, RoomListing, RoomOperationalStatus, RoomSummary };
 
 export abstract class RoomsApi {
   abstract getFeaturedRooms(): Observable<readonly RoomSummary[]>;
@@ -37,15 +39,25 @@ function extractListItems(res: any): any[] {
   return [];
 }
 
+function normalizeImageUrl(raw: string): string {
+  if (!raw) return '';
+  if (raw.startsWith('/api/') && OpenAPI.BASE) {
+    return `${OpenAPI.BASE.replace(/\/$/, '')}${raw}`;
+  }
+  return raw;
+}
+
 function firstRoomImage(item: any): string {
-  if (typeof item.imageUrl === 'string' && item.imageUrl) return item.imageUrl;
+  if (typeof item.imageUrl === 'string' && item.imageUrl) {
+    return normalizeImageUrl(item.imageUrl);
+  }
   if (Array.isArray(item.images) && item.images.length > 0) {
     const first = item.images[0];
-    if (typeof first === 'string') return first;
-    if (first?.url) return first.url;
+    if (typeof first === 'string') return normalizeImageUrl(first);
+    if (first?.url) return normalizeImageUrl(first.url);
   }
   if (Array.isArray(item.photos) && item.photos.length > 0 && item.photos[0]?.url) {
-    return item.photos[0].url;
+    return normalizeImageUrl(item.photos[0].url);
   }
   return '';
 }
@@ -54,18 +66,64 @@ function toGalleryImages(item: any): { url: string; alt: string; caption: string
   if (Array.isArray(item.images) && item.images.length > 0) {
     return item.images.map((img: any) =>
       typeof img === 'string'
-        ? { url: img, alt: item.name || '', caption: item.name || '' }
-        : { url: img.url || '', alt: img.alt || img.caption || item.name || '', caption: img.caption || item.name || '' }
+        ? { url: normalizeImageUrl(img), alt: item.name || '', caption: item.name || '' }
+        : {
+            url: normalizeImageUrl(img.url || ''),
+            alt: img.alt || img.caption || item.name || '',
+            caption: img.caption || item.name || '',
+          }
     );
   }
   if (Array.isArray(item.photos) && item.photos.length > 0) {
     return item.photos.map((p: any) => ({
-      url: p.url || '',
+      url: normalizeImageUrl(p.url || ''),
       alt: p.caption || item.name || '',
       caption: p.caption || item.name || '',
     }));
   }
   return [];
+}
+
+const VALID_OPERATIONAL_STATUSES = new Set<RoomOperationalStatus>([
+  'available',
+  'occupied',
+  'cleaning',
+  'maintenance',
+  'out_of_order',
+]);
+
+const STATUS_DISPLAY_LABELS: Record<RoomOperationalStatus, string> = {
+  available: 'Available',
+  occupied: 'Occupied',
+  cleaning: 'Cleaning',
+  maintenance: 'Maintenance',
+  out_of_order: 'Out of Order',
+};
+
+function resolveOperationalStatus(item: any): RoomOperationalStatus {
+  const raw = String(item.status || '').toLowerCase() as RoomOperationalStatus;
+  if (VALID_OPERATIONAL_STATUSES.has(raw)) {
+    return raw;
+  }
+  return item.isPublished === false ? 'out_of_order' : 'available';
+}
+
+function resolveAvailability(
+  item: any,
+  status: RoomOperationalStatus,
+  availableUnits: number,
+  totalUnits: number,
+): RoomAvailability {
+  if (item.isPublished === false || status === 'out_of_order' || status === 'maintenance') {
+    return 'sold-out';
+  }
+  if (status === 'occupied' || status === 'cleaning') {
+    return totalUnits > 0 && availableUnits === 0 ? 'sold-out' : 'limited';
+  }
+  if (totalUnits > 1 && availableUnits === 1) {
+    return 'limited';
+  }
+  return 'available';
 }
 
 function toRoomDetail(item: any): RoomDetail {
@@ -75,6 +133,14 @@ function toRoomDetail(item: any): RoomDetail {
   const maxOccupancy = Number(item.maxOccupancy ?? item.maxAdults ?? 2);
   const baseOccupancy = Number(item.baseOccupancy ?? maxOccupancy);
   const children = Math.max(0, maxOccupancy - baseOccupancy);
+  const opStatus = resolveOperationalStatus(item);
+  const totalUnits = Number(item.totalUnits ?? (Array.isArray(item.rooms) ? item.rooms.length : 0));
+  const availableUnits = Number(
+    item.availableUnits ?? (opStatus === 'available' ? Math.max(1, totalUnits) : 0),
+  );
+  const occupiedUnits = Number(item.occupiedUnits ?? 0);
+  const statusDisplay = item.statusDisplay || STATUS_DISPLAY_LABELS[opStatus];
+  const availability = resolveAvailability(item, opStatus, availableUnits, totalUnits);
 
   return {
     id: item.id,
@@ -87,10 +153,15 @@ function toRoomDetail(item: any): RoomDetail {
     view: item.viewType || item.view || '',
     imageUrl: firstRoomImage(item),
     imageAlt: item.imageAlt || item.name || '',
+    status: opStatus,
+    statusDisplay,
+    availableUnits,
+    occupiedUnits,
+    totalUnits,
     description: item.shortDescription || item.description || '',
     fullDescription: item.fullDescription || item.description || '',
     amenities: Array.isArray(item.amenities) ? item.amenities : [],
-    availability: item.isPublished === false ? 'sold-out' : 'available',
+    availability,
     capacity: {
       adults: baseOccupancy,
       children,
@@ -109,6 +180,7 @@ function toRoomDetail(item: any): RoomDetail {
       nightlyRate: pricePerNight,
       taxRate: 0.16,
     },
+    rooms: Array.isArray(item.rooms) ? item.rooms : [],
   } as RoomDetail;
 }
 
@@ -132,6 +204,11 @@ export class HttpRoomsApi implements RoomsApi {
             feature: detail.feature,
             imageUrl: detail.imageUrl,
             imageAlt: detail.imageAlt,
+            status: detail.status,
+            statusDisplay: detail.statusDisplay,
+            availableUnits: detail.availableUnits,
+            occupiedUnits: detail.occupiedUnits,
+            totalUnits: detail.totalUnits,
           };
         });
       }),
@@ -157,6 +234,11 @@ export class HttpRoomsApi implements RoomsApi {
             imageAlt: detail.imageAlt,
             amenities: detail.amenities,
             availability: detail.availability,
+            status: detail.status,
+            statusDisplay: detail.statusDisplay,
+            availableUnits: detail.availableUnits,
+            occupiedUnits: detail.occupiedUnits,
+            totalUnits: detail.totalUnits,
           };
         });
       }),

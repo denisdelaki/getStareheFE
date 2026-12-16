@@ -12,8 +12,17 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminDataService, hasRoomVersion, type AdminInventoryRoom } from '@org/hotel-admin-data-access';
 import { SegmentedTabsComponent, StatusBadgeComponent, type TabItem } from '@org/hotel-admin-ui';
-import { ApiError } from '@org/shared-api-client';
+import { ApiError, type AdminRoomType } from '@org/shared-api-client';
 import type { RoomStatus } from '@org/shared-types';
+
+export interface RoomPhotoEntry {
+  readonly name: string;
+  readonly data: string;
+}
+
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_ROOM_PHOTOS = 5;
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 
 function saveMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiError) {
@@ -21,6 +30,37 @@ function saveMessage(error: unknown, fallback: string): string {
     return detail?.fields?.[0]?.message || detail?.message || fallback;
   }
   return fallback;
+}
+
+function readFilesAsDataUrls(files: File[]): Promise<RoomPhotoEntry[]> {
+  return Promise.all(
+    files.map(
+      (file) =>
+        new Promise<RoomPhotoEntry>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (typeof reader.result === 'string') {
+              resolve({ name: file.name, data: reader.result });
+            } else {
+              reject(new Error('Unable to read photo.'));
+            }
+          };
+          reader.onerror = () => reject(new Error('Unable to read photo.'));
+          reader.onabort = () => reject(new Error('Photo reading was interrupted.'));
+          reader.readAsDataURL(file);
+        }),
+    ),
+  );
+}
+
+function existingUrlsToPhotoEntries(urls: readonly string[] | undefined): RoomPhotoEntry[] {
+  if (!Array.isArray(urls)) return [];
+  return urls
+    .filter((u): u is string => typeof u === 'string' && u.length > 0)
+    .map((url, idx) => ({
+      name: `Photo ${idx + 1}`,
+      data: url,
+    }));
 }
 
 @Component({
@@ -42,10 +82,18 @@ export class HotelAdminFeatureRooms implements OnInit {
   readonly needsRoomRefresh = signal(false);
   readonly inventoryError = signal('');
   private refreshingInventory = false;
+
+  // Add / Edit Room Modal state
   readonly showAddRoomModal = signal<boolean>(false);
+  readonly editingRoom = signal<AdminInventoryRoom | null>(null);
   readonly savingRoom = signal(false);
   readonly roomError = signal('');
+  readonly roomPhotos = signal<RoomPhotoEntry[]>([]);
+  readonly readingRoomPhotos = signal(false);
+  readonly roomPhotoError = signal('');
 
+  // Add / Edit Room Type Dialog state
+  readonly editingRoomType = signal<AdminRoomType | null>(null);
   readonly typeName = signal('');
   readonly typeDescription = signal('');
   readonly typeRate = signal<number | null>(null);
@@ -53,6 +101,10 @@ export class HotelAdminFeatureRooms implements OnInit {
   readonly savingType = signal(false);
   readonly typeError = signal('');
   readonly typeSuccess = signal('');
+  readonly typePhotos = signal<RoomPhotoEntry[]>([]);
+  readonly readingTypePhotos = signal(false);
+  readonly typePhotoError = signal('');
+
   readonly validType = computed(() => {
     const rate = this.typeRate();
     return !!this.typeName().trim() && this.typeName().trim().length <= 255 &&
@@ -60,7 +112,7 @@ export class HotelAdminFeatureRooms implements OnInit {
       Number.isInteger(rate) && Number.isSafeInteger(rate * 100);
   });
 
-  // New Room Form state
+  // Room Form state (used for both Add and Edit)
   readonly newRoomNumber = signal<string>('');
   readonly newRoomTypeId = signal<string>('');
   readonly newFloor = signal<number>(1);
@@ -70,7 +122,7 @@ export class HotelAdminFeatureRooms implements OnInit {
   readonly tabs: TabItem[] = [
     { id: 'inventory', label: 'Room inventory' },
     { id: 'floor-plan', label: 'Floor plan' },
-    { id: 'rate-calendar', label: 'Rate calendar' },
+    { id: 'rate-calendar', label: 'Room types & rates' },
   ];
 
   readonly rooms = this.adminData.rooms;
@@ -102,11 +154,25 @@ export class HotelAdminFeatureRooms implements OnInit {
   readonly roomTypeRates = computed(() => {
     const allRooms = this.rooms();
     return this.roomTypes().map((rt) => {
-      const count = allRooms.filter(
-        (r) => (r.type || '').toLowerCase() === (rt.name || '').toLowerCase(),
-      ).length;
+      const matchingRooms = allRooms.filter(
+        (r) =>
+          r.roomTypeId === rt.id ||
+          (r.type || '').toLowerCase() === (rt.name || '').toLowerCase(),
+      );
+      const count = matchingRooms.length;
       const rateMajor = Math.round((rt.basePriceMinor || 0) / 100);
+      const rawImages = Array.isArray((rt as AdminRoomType & { images?: string[] }).images)
+        ? ((rt as AdminRoomType & { images?: string[] }).images ?? [])
+        : [];
+      const statusDisplay =
+        (rt as AdminRoomType & { statusDisplay?: string }).statusDisplay ||
+        (matchingRooms.some((r) => r.status === 'Available')
+          ? 'Available'
+          : matchingRooms.some((r) => r.status === 'Occupied')
+            ? 'Occupied'
+            : matchingRooms[0]?.status || 'Available');
       return {
+        raw: rt,
         id: rt.id,
         name: rt.name,
         description: rt.description,
@@ -115,6 +181,9 @@ export class HotelAdminFeatureRooms implements OnInit {
         currency: rt.currency || 'KES',
         priceDisplay: rt.priceDisplay || `${rt.currency || 'KES'} ${rateMajor.toLocaleString()}`,
         roomCount: count,
+        images: rawImages,
+        coverImage: rawImages[0] || '',
+        statusDisplay,
       };
     });
   });
@@ -127,6 +196,19 @@ export class HotelAdminFeatureRooms implements OnInit {
 
   ngOnInit(): void {
     void this.refreshInventory();
+  }
+
+  roomPreviewImage(room: AdminInventoryRoom): string {
+    if (room.images && room.images.length > 0) return room.images[0];
+    if (room.roomTypeImages && room.roomTypeImages.length > 0) return room.roomTypeImages[0];
+    const rt = this.roomTypes().find(
+      (t) => t.id === room.roomTypeId || t.name.toLowerCase() === (room.type || '').toLowerCase(),
+    ) as (AdminRoomType & { images?: string[] }) | undefined;
+    return rt?.images?.[0] || '';
+  }
+
+  roomPhotoCount(room: AdminInventoryRoom): number {
+    return room.images?.length ?? 0;
   }
 
   async refreshInventory(): Promise<void> {
@@ -206,18 +288,107 @@ export class HotelAdminFeatureRooms implements OnInit {
     void this.adminData.loadRoomTypes();
   }
 
+  async onTypePhotosSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files || []);
+    input.value = '';
+    if (!files.length) return;
+    this.typePhotoError.set('');
+
+    if (this.typePhotos().length + files.length > MAX_ROOM_PHOTOS) {
+      this.typePhotoError.set(`You can attach up to ${MAX_ROOM_PHOTOS} photos.`);
+      return;
+    }
+    if (files.some((file) => !ALLOWED_IMAGE_TYPES.includes(file.type))) {
+      this.typePhotoError.set('Choose JPG, PNG, or WebP images only.');
+      return;
+    }
+    if (files.some((file) => file.size > MAX_PHOTO_BYTES || file.size === 0)) {
+      this.typePhotoError.set('Each photo must be non-empty and no larger than 10 MB.');
+      return;
+    }
+
+    this.readingTypePhotos.set(true);
+    try {
+      const loaded = await readFilesAsDataUrls(files);
+      this.typePhotos.update((current) => [...current, ...loaded]);
+    } catch {
+      this.typePhotoError.set('Could not read the selected photos. Please try again.');
+    } finally {
+      this.readingTypePhotos.set(false);
+    }
+  }
+
+  removeTypePhoto(index: number): void {
+    this.typePhotos.update((list) => list.filter((_, i) => i !== index));
+    this.typePhotoError.set('');
+  }
+
+  async onRoomPhotosSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files || []);
+    input.value = '';
+    if (!files.length) return;
+    this.roomPhotoError.set('');
+
+    if (this.roomPhotos().length + files.length > MAX_ROOM_PHOTOS) {
+      this.roomPhotoError.set(`You can attach up to ${MAX_ROOM_PHOTOS} photos.`);
+      return;
+    }
+    if (files.some((file) => !ALLOWED_IMAGE_TYPES.includes(file.type))) {
+      this.roomPhotoError.set('Choose JPG, PNG, or WebP images only.');
+      return;
+    }
+    if (files.some((file) => file.size > MAX_PHOTO_BYTES || file.size === 0)) {
+      this.roomPhotoError.set('Each photo must be non-empty and no larger than 10 MB.');
+      return;
+    }
+
+    this.readingRoomPhotos.set(true);
+    try {
+      const loaded = await readFilesAsDataUrls(files);
+      this.roomPhotos.update((current) => [...current, ...loaded]);
+    } catch {
+      this.roomPhotoError.set('Could not read the selected photos. Please try again.');
+    } finally {
+      this.readingRoomPhotos.set(false);
+    }
+  }
+
+  removeRoomPhoto(index: number): void {
+    this.roomPhotos.update((list) => list.filter((_, i) => i !== index));
+    this.roomPhotoError.set('');
+  }
+
   openAddRoomType(dialog: HTMLDialogElement): void {
+    this.editingRoomType.set(null);
     this.typeName.set('');
     this.typeDescription.set('');
     this.typeRate.set(null);
     this.publishType.set(false);
+    this.typePhotos.set([]);
+    this.typePhotoError.set('');
+    this.typeError.set('');
+    this.typeSuccess.set('');
+    dialog.showModal();
+  }
+
+  openEditRoomType(rt: AdminRoomType, dialog: HTMLDialogElement): void {
+    this.editingRoomType.set(rt);
+    this.typeName.set(rt.name || '');
+    this.typeDescription.set(rt.description || '');
+    this.typeRate.set(Math.round((rt.basePriceMinor || 0) / 100));
+    this.publishType.set(Boolean(rt.isPublished));
+    const existingImages = (rt as AdminRoomType & { images?: string[] }).images;
+    this.typePhotos.set(existingUrlsToPhotoEntries(existingImages));
+    this.typePhotoError.set('');
     this.typeError.set('');
     this.typeSuccess.set('');
     dialog.showModal();
   }
 
   async submitAddRoomType(dialog: HTMLDialogElement): Promise<void> {
-    if (this.savingType()) return;
+    if (this.savingType() || this.readingTypePhotos()) return;
     const rate = this.typeRate();
     if (!this.validType() || rate === null) {
       this.typeError.set('Enter a name, description and positive nightly rate in whole KES.');
@@ -225,18 +396,34 @@ export class HotelAdminFeatureRooms implements OnInit {
     }
     this.savingType.set(true);
     this.typeError.set('');
+    const images = this.typePhotos().map((p) => p.data);
+    const editing = this.editingRoomType();
+
     try {
-      const created = await this.adminData.createRoomType({
-        name: this.typeName().trim(),
-        description: this.typeDescription().trim(),
-        basePriceMinor: rate * 100,
-        isPublished: this.publishType(),
-      });
-      if (this.showAddRoomModal()) {
-        this.newRoomTypeId.set(created.id);
-        this.roomError.set('');
+      if (editing) {
+        const updated = await this.adminData.updateRoomType(editing, {
+          name: this.typeName().trim(),
+          description: this.typeDescription().trim(),
+          basePriceMinor: rate * 100,
+          isPublished: this.publishType(),
+          images,
+        });
+        this.typeSuccess.set(`${updated.name} updated.`);
+      } else {
+        const created = await this.adminData.createRoomType({
+          name: this.typeName().trim(),
+          description: this.typeDescription().trim(),
+          basePriceMinor: rate * 100,
+          isPublished: this.publishType(),
+          ...(images.length > 0 ? { images } : {}),
+        });
+        if (this.showAddRoomModal()) {
+          this.newRoomTypeId.set(created.id);
+          this.roomError.set('');
+        }
+        this.typeSuccess.set(`${created.name} added ${created.isPublished ? 'and published' : 'as a draft'}.`);
       }
-      this.typeSuccess.set(`${created.name} added ${created.isPublished ? 'and published' : 'as a draft'}.`);
+      this.editingRoomType.set(null);
       dialog.close();
     } catch (error) {
       this.typeError.set(saveMessage(error, 'Could not save the room type. Please try again.'));
@@ -247,7 +434,10 @@ export class HotelAdminFeatureRooms implements OnInit {
 
   openAddRoomModal(): void {
     const firstType = this.roomTypes()[0];
+    this.editingRoom.set(null);
     this.roomError.set('');
+    this.roomPhotoError.set('');
+    this.roomPhotos.set([]);
     this.newRoomNumber.set('');
     this.newRoomTypeId.set(firstType?.id ?? '');
     this.newFloor.set(1);
@@ -256,12 +446,35 @@ export class HotelAdminFeatureRooms implements OnInit {
     this.showAddRoomModal.set(true);
   }
 
+  openEditRoomModal(room: AdminInventoryRoom, event?: Event): void {
+    event?.stopPropagation();
+    this.selectedRoom.set(null);
+    this.editingRoom.set(room);
+    this.roomError.set('');
+    this.roomPhotoError.set('');
+
+    const matchedType =
+      this.roomTypes().find((rt) => rt.id === room.roomTypeId) ??
+      this.roomTypes().find((rt) => rt.name.toLowerCase() === (room.type || '').toLowerCase());
+
+    this.newRoomNumber.set(room.roomNumber || '');
+    this.newRoomTypeId.set(matchedType?.id ?? room.roomTypeId ?? this.roomTypes()[0]?.id ?? '');
+    this.newFloor.set(Number(room.floor) || 1);
+    this.newWing.set(room.wing || room.notes || '');
+    this.newStatus.set(room.status || 'Available');
+    this.roomPhotos.set(existingUrlsToPhotoEntries(room.images));
+    this.showAddRoomModal.set(true);
+  }
+
   closeAddRoomModal(): void {
-    if (!this.savingRoom()) this.showAddRoomModal.set(false);
+    if (!this.savingRoom() && !this.readingRoomPhotos()) {
+      this.showAddRoomModal.set(false);
+      this.editingRoom.set(null);
+    }
   }
 
   async submitAddRoom(): Promise<void> {
-    if (this.savingRoom()) return;
+    if (this.savingRoom() || this.readingRoomPhotos()) return;
     const roomNum = this.newRoomNumber().trim();
     const type = this.selectedType();
     if (!roomNum || !type) {
@@ -270,14 +483,31 @@ export class HotelAdminFeatureRooms implements OnInit {
     }
     this.roomError.set('');
     this.savingRoom.set(true);
+    const images = this.roomPhotos().map((p) => p.data);
+    const editing = this.editingRoom();
+
     try {
-      await this.adminData.createRoom({
-        roomNumber: roomNum,
-        roomTypeId: type.id,
-        status: this.newStatus(),
-        floor: Number(this.newFloor()) || 1,
-        wing: this.newWing(),
-      });
+      if (editing) {
+        await this.adminData.updateRoom(editing, {
+          roomNumber: roomNum,
+          roomTypeId: type.id,
+          status: this.newStatus(),
+          floor: Number(this.newFloor()) || 1,
+          wing: this.newWing(),
+          notes: this.newWing(),
+          images,
+        });
+      } else {
+        await this.adminData.createRoom({
+          roomNumber: roomNum,
+          roomTypeId: type.id,
+          status: this.newStatus(),
+          floor: Number(this.newFloor()) || 1,
+          wing: this.newWing(),
+          ...(images.length > 0 ? { images } : {}),
+        });
+      }
+      this.editingRoom.set(null);
       this.showAddRoomModal.set(false);
     } catch (error) {
       this.roomError.set(saveMessage(error, 'Could not save the room. Please try again.'));

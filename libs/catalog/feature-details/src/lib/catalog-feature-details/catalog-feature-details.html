@@ -221,10 +221,22 @@
                 </span>
                 <span class="text-xs text-muted font-sans ml-1">/ night</span>
               </div>
-              <span class="text-xs text-emerald-800 font-medium bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-                Available
+              <span
+                class="text-xs font-medium px-2.5 py-1 rounded-full border"
+                [ngClass]="
+                  r.status && r.status !== 'available'
+                    ? 'text-amber-900 bg-amber-50 border-amber-200'
+                    : 'text-emerald-800 bg-emerald-50 border-emerald-200'
+                "
+              >
+                {{ r.statusDisplay || 'Available' }}
               </span>
             </div>
+            @if ((r.totalUnits ?? 0) > 0) {
+              <p class="text-xs text-muted font-sans -mt-2">
+                {{ r.availableUnits ?? 0 }} of {{ r.totalUnits }} {{ r.totalUnits === 1 ? 'room' : 'rooms' }} currently available
+              </p>
+            }
 
             <!-- Date Range Picker Trigger -->
             <div>

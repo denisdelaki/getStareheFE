@@ -52,13 +52,18 @@ interface RoomTypePage {
 const roomTypesUrl = '/api/v1/admin/rooms/types';
 
 export type AdminInventoryRoom = RoomInventoryItem &
-  Pick<AdminRoomListItem, 'id' | 'version' | 'notes'> & { roomTypeId?: string };
+  Pick<AdminRoomListItem, 'id' | 'version' | 'notes'> & {
+    roomTypeId?: string;
+    images?: string[];
+    roomTypeImages?: string[];
+  };
 
 type RoomRow = Omit<AdminRoomListItem, 'roomType' | 'floor'> &
   Partial<Pick<RoomInventoryItem, 'type' | 'nightlyRate' | 'nextArrival' | 'wing'>> & {
-  roomType?: Pick<AdminRoomType, 'id' | 'name' | 'basePriceMinor'>;
+  roomType?: Pick<AdminRoomType, 'id' | 'name' | 'basePriceMinor'> & { images?: string[] };
   floor: string | number;
   number?: string;
+  images?: string[];
 };
 
 type StayRow = Omit<AdminBookingListItem, 'status'> & {
@@ -773,7 +778,9 @@ export class AdminDataService {
           ? Math.round(r.roomType.basePriceMinor / 100)
           : Number(r.nightlyRate ?? 0),
         nextArrival: r.nextArrival || '',
-        wing: r.wing || '',
+        wing: r.wing || r.notes || '',
+        images: Array.isArray(r.images) ? r.images : [],
+        roomTypeImages: Array.isArray(r.roomType?.images) ? r.roomType.images : [],
       };
     });
     this._rooms.set(rooms);
@@ -836,7 +843,9 @@ export class AdminDataService {
   }
 
   async createRoomType(
-    input: Pick<AdminRoomType, 'name' | 'description' | 'basePriceMinor' | 'isPublished'>,
+    input: Pick<AdminRoomType, 'name' | 'description' | 'basePriceMinor' | 'isPublished'> & {
+      images?: string[];
+    },
   ): Promise<AdminRoomType> {
     const tenantId = this.tenantId();
     const created = await apiRequest<AdminRoomType>(OpenAPI, {
@@ -855,16 +864,86 @@ export class AdminDataService {
     return created;
   }
 
+  async updateRoomType(
+    roomType: Pick<AdminRoomType, 'id'> & { version?: number },
+    input: Partial<Pick<AdminRoomType, 'name' | 'description' | 'basePriceMinor' | 'isPublished'>> & {
+      images?: string[];
+    },
+  ): Promise<AdminRoomType> {
+    const tenantId = this.tenantId();
+    const headers: Record<string, string> = {};
+    if (typeof roomType.version === 'number' && roomType.version > 0) {
+      headers['If-Match'] = `"${roomType.version}"`;
+    }
+    const updated = await apiRequest<AdminRoomType>(OpenAPI, {
+      method: 'PATCH',
+      url: '/api/v1/admin/rooms/types/{id}',
+      path: { id: roomType.id },
+      headers: Object.keys(headers).length ? headers : undefined,
+      mediaType: 'application/json',
+      body: input,
+    });
+    if (this.tenantId() !== tenantId) {
+      throw new Error('The active property changed while saving the room type.');
+    }
+    this.roomTypesRequest++;
+    this._roomTypesLoading.set(false);
+    this._roomTypes.update(types =>
+      types.map(type => (type.id === updated.id ? updated : type)),
+    );
+    void this.loadRoomInventory().catch(() => {});
+    return updated;
+  }
+
   async createRoom(
-    item: Pick<RoomInventoryItem, 'roomNumber' | 'status' | 'floor' | 'wing'> &
-      { roomTypeId: string; notes?: string },
+    item: Pick<RoomInventoryItem, 'roomNumber' | 'status' | 'floor' | 'wing'> & {
+      roomTypeId: string;
+      notes?: string;
+      images?: string[];
+    },
   ): Promise<void> {
-    await ApiService.apiV1AdminRoomsCreate({
-      roomTypeId: item.roomTypeId,
-      roomNumber: item.roomNumber,
-      floor: String(item.floor ?? 1),
-      status: item.status.toLowerCase() as RoomStatusEnum,
-      notes: item.notes || item.wing || '',
+    await apiRequest(OpenAPI, {
+      method: 'POST',
+      url: '/api/v1/admin/rooms',
+      mediaType: 'application/json',
+      body: {
+        roomTypeId: item.roomTypeId,
+        roomNumber: item.roomNumber,
+        floor: String(item.floor ?? 1),
+        status: item.status.toLowerCase() as RoomStatusEnum,
+        notes: item.notes || item.wing || '',
+        ...(item.images && item.images.length > 0 ? { images: item.images } : {}),
+      },
+    });
+    await this.loadFromApi();
+  }
+
+  async updateRoom(
+    room: Pick<AdminInventoryRoom, 'id'> & { version?: number },
+    item: Pick<RoomInventoryItem, 'roomNumber' | 'status' | 'floor' | 'wing'> & {
+      roomTypeId: string;
+      notes?: string;
+      images: string[];
+    },
+  ): Promise<void> {
+    const headers: Record<string, string> = {};
+    if (typeof room.version === 'number' && room.version > 0) {
+      headers['If-Match'] = `"${room.version}"`;
+    }
+    await apiRequest(OpenAPI, {
+      method: 'PATCH',
+      url: '/api/v1/admin/rooms/{id}',
+      path: { id: room.id },
+      headers: Object.keys(headers).length ? headers : undefined,
+      mediaType: 'application/json',
+      body: {
+        roomTypeId: item.roomTypeId,
+        roomNumber: item.roomNumber,
+        floor: String(item.floor ?? 1),
+        status: item.status.toLowerCase() as RoomStatusEnum,
+        notes: item.notes ?? item.wing ?? '',
+        images: item.images,
+      },
     });
     await this.loadFromApi();
   }

@@ -1,6 +1,15 @@
-import type { RoomSummary } from './room-summary.model.js';
+import type { RoomOperationalStatus, RoomSummary } from './room-summary.model.js';
 
 export type RoomAvailability = 'available' | 'limited' | 'sold-out';
+
+export interface RoomUnitStatusItem {
+  readonly id: string;
+  readonly roomNumber: string;
+  readonly floor: string;
+  readonly status: RoomOperationalStatus;
+  readonly statusDisplay: string;
+  readonly images?: readonly string[];
+}
 
 export interface RoomListing extends RoomSummary {
   readonly amenities: readonly string[];
@@ -37,4 +46,5 @@ export interface RoomDetail extends RoomListing {
     readonly nightlyRate: number;
     readonly taxRate: number;
   };
+  readonly rooms?: readonly RoomUnitStatusItem[];
 }

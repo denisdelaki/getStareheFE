@@ -80,16 +80,39 @@
               <th scope="col" class="py-3.5 px-6 text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
                 NEXT ARRIVAL
               </th>
+              <th scope="col" class="py-3.5 px-6 text-right text-[11px] font-semibold tracking-[0.12em] text-[#737373] uppercase">
+                ACTIONS
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-[#F0EFEB] text-sm">
-            @for (room of rooms(); track room.roomNumber) {
+            @for (room of rooms(); track room.id || room.roomNumber) {
               <tr
                 (click)="selectRoom(room)"
                 class="hover:bg-[#FAF8F5]/50 transition-colors cursor-pointer"
               >
                 <td class="py-4 px-6 font-medium text-[#1C1C1E]">
-                  {{ room.roomNumber }}
+                  <div class="flex items-center gap-3">
+                    @if (roomPreviewImage(room); as preview) {
+                      <img
+                        [src]="preview"
+                        [alt]="'Room ' + room.roomNumber"
+                        class="h-9 w-12 rounded-lg object-cover border border-[#E8E5DF] bg-[#FAF8F5]"
+                      />
+                    } @else {
+                      <div class="flex h-9 w-12 items-center justify-center rounded-lg border border-[#E8E5DF] bg-[#FAF8F5] text-[10px] font-serif text-[#737373]">
+                        {{ room.roomNumber }}
+                      </div>
+                    }
+                    <div>
+                      <span class="block">{{ room.roomNumber }}</span>
+                      @if (roomPhotoCount(room) > 0) {
+                        <span class="text-[11px] font-normal text-[#737373]">
+                          {{ roomPhotoCount(room) }} {{ roomPhotoCount(room) === 1 ? 'photo' : 'photos' }}
+                        </span>
+                      }
+                    </div>
+                  </div>
                 </td>
                 <td class="py-4 px-6 text-[#737373] text-xs">
                   {{ room.type }}
@@ -103,10 +126,19 @@
                 <td class="py-4 px-6 text-[#525252] text-xs">
                   {{ room.nextArrival || '—' }}
                 </td>
+                <td class="py-4 px-6 text-right">
+                  <button
+                    type="button"
+                    (click)="openEditRoomModal(room, $event)"
+                    class="px-3 py-1.5 rounded-lg border border-[#E8E5DF] bg-white text-xs font-medium text-[#1C1C1E] hover:bg-[#FAF8F5] cursor-pointer"
+                  >
+                    Edit
+                  </button>
+                </td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="5" class="py-12 px-6 text-center text-xs text-[#737373]">
+                <td colspan="6" class="py-12 px-6 text-center text-xs text-[#737373]">
                   No rooms registered for this property yet. Click "+ Add room" to create your first room.
                 </td>
               </tr>
@@ -145,12 +177,12 @@
     }
   }
 
-  <!-- TAB 3: RATE CALENDAR -->
+  <!-- TAB 3: ROOM TYPES & RATES -->
   @if (activeTab() === 'rate-calendar') {
     <div class="bg-white rounded-2xl border border-[#E8E5DF] p-6 space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="text-lg font-serif font-normal text-[#1C1C1E]">
-          Seasonal & Nightly Rates
+          Room Types, Imagery &amp; Nightly Rates
         </h3>
         <span class="text-xs text-[#737373]">
           Base currency: {{ roomTypeRates()[0]?.currency || 'KES' }}
@@ -163,17 +195,47 @@
       } @else {
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           @for (rt of roomTypeRates(); track rt.id) {
-            <div class="p-4 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5]">
-              <div class="flex justify-between gap-2">
-                <span class="text-sm font-medium text-[#1C1C1E] break-words">{{ rt.name }}</span>
-                <span class="text-xs text-[#737373]">{{ rt.isPublished ? 'Published' : 'Draft' }}</span>
-              </div>
-              @if (rt.description) {
-                <p class="mt-2 text-xs text-[#525252] whitespace-pre-line break-words">{{ rt.description }}</p>
+            <div class="overflow-hidden rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] flex flex-col">
+              @if (rt.coverImage) {
+                <div class="relative aspect-[16/10] w-full overflow-hidden bg-stone-100">
+                  <img [src]="rt.coverImage" [alt]="rt.name" class="h-full w-full object-cover" />
+                  <span class="absolute bottom-2 right-2 rounded-full bg-black/65 px-2.5 py-0.5 text-[10px] font-medium text-white">
+                    {{ rt.images.length }} {{ rt.images.length === 1 ? 'photo' : 'photos' }}
+                  </span>
+                </div>
               }
-              <div class="text-2xl font-normal mt-2 text-[#1C1C1E]">{{ rt.priceDisplay }}</div>
-              <div class="text-xs text-[#737373] mt-1">
-                Standard rate · {{ rt.roomCount }} {{ rt.roomCount === 1 ? 'room' : 'rooms' }}
+              <div class="p-4 flex-1 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-start justify-between gap-2">
+                    <span class="text-sm font-medium text-[#1C1C1E] break-words">{{ rt.name }}</span>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <span class="rounded-full px-2 py-0.5 text-[10px] font-medium border border-[#E8E5DF] bg-white text-[#525252]">
+                        {{ rt.statusDisplay }}
+                      </span>
+                      <span class="text-xs text-[#737373]">{{ rt.isPublished ? 'Published' : 'Draft' }}</span>
+                    </div>
+                  </div>
+                  @if (rt.description) {
+                    <p class="mt-2 text-xs text-[#525252] whitespace-pre-line break-words">{{ rt.description }}</p>
+                  }
+                </div>
+                <div class="mt-4 pt-3 border-t border-[#E8E5DF]/70 flex items-end justify-between gap-2">
+                  <div>
+                    <div class="text-2xl font-normal text-[#1C1C1E]">{{ rt.priceDisplay }}</div>
+                    <div class="text-xs text-[#737373] mt-0.5">
+                      Standard rate · {{ rt.roomCount }} {{ rt.roomCount === 1 ? 'room' : 'rooms' }}
+                    </div>
+                  </div>
+                  @if (canCreateRoomType()) {
+                    <button
+                      type="button"
+                      (click)="openEditRoomType(rt.raw, roomTypeDialog)"
+                      class="px-3 py-1.5 rounded-lg border border-[#E8E5DF] bg-white text-xs font-medium text-[#1C1C1E] hover:bg-[#FAF8F5] cursor-pointer"
+                    >
+                      Edit
+                    </button>
+                  }
+                </div>
               </div>
             </div>
           }
@@ -250,7 +312,14 @@
           <p role="status" class="text-xs text-[#525252]">Updating room status...</p>
         }
 
-        <div class="pt-2 border-t border-[#F0EFEB] flex justify-end">
+        <div class="pt-2 border-t border-[#F0EFEB] flex items-center justify-between gap-2">
+          <button
+            type="button"
+            (click)="openEditRoomModal(r)"
+            class="px-3.5 py-2 border border-[#E8E5DF] bg-[#FAF8F5] text-[#1C1C1E] text-xs font-medium rounded-xl hover:border-[#1C1C1E] cursor-pointer"
+          >
+            Edit room &amp; photos
+          </button>
           <button
             type="button"
             (click)="closeRoomModal()"
@@ -266,15 +335,19 @@
   <dialog
     #roomTypeDialog
     aria-labelledby="room-type-heading"
-    (cancel)="savingType() ? $event.preventDefault() : null"
-    class="m-auto w-full max-w-md rounded-2xl border border-[#E8E5DF] bg-white p-6 shadow-2xl backdrop:bg-black/40"
+    (cancel)="savingType() || readingTypePhotos() ? $event.preventDefault() : null"
+    class="m-auto w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-[#E8E5DF] bg-white p-6 shadow-2xl backdrop:bg-black/40"
   >
     <form (ngSubmit)="submitAddRoomType(roomTypeDialog)" class="space-y-4">
       <div class="border-b border-[#F0EFEB] pb-4">
-        <h2 id="room-type-heading" class="font-serif text-xl text-[#1C1C1E]">Add room type</h2>
-        <p class="mt-1 text-xs text-[#737373]">Rooms of this type share the same nightly rate.</p>
+        <h2 id="room-type-heading" class="font-serif text-xl text-[#1C1C1E]">
+          {{ editingRoomType() ? 'Edit room type' : 'Add room type' }}
+        </h2>
+        <p class="mt-1 text-xs text-[#737373]">
+          {{ editingRoomType() ? 'Update suite details, nightly rate, visibility, and photos.' : 'Rooms of this type share the same nightly rate and gallery.' }}
+        </p>
       </div>
-      <fieldset class="space-y-4" [disabled]="savingType()">
+      <fieldset class="space-y-4" [disabled]="savingType() || readingTypePhotos()">
         <label class="block text-xs font-medium text-[#525252]">
           Room type name
           <input
@@ -302,6 +375,48 @@
             class="mt-1 block w-full bg-[#FAF8F5] border border-[#E8E5DF] rounded-xl px-3 py-2.5"
           />
         </label>
+
+        <!-- Room Type Photos Upload & Removal -->
+        <div>
+          <span class="block text-xs font-medium text-[#525252] mb-1.5">Room type photos</span>
+          <label class="h-28 rounded-xl border border-dashed border-[#D1CEC7] bg-[#FAF8F5] flex flex-col items-center justify-center p-3 text-center cursor-pointer hover:border-[#1C1C1E] transition-colors">
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              class="sr-only"
+              [disabled]="readingTypePhotos() || savingType()"
+              (change)="onTypePhotosSelected($event)"
+            />
+            <span class="text-xs font-medium text-[#1C1C1E]">+ Upload photos</span>
+            <span class="text-[11px] text-[#A3A3A3] mt-1">JPG, PNG, WebP · Up to 10 MB each · Max 5 photos</span>
+          </label>
+          @if (readingTypePhotos()) {
+            <p class="text-xs text-[#737373] mt-2">Reading photos...</p>
+          }
+          @if (typePhotoError()) {
+            <p role="alert" class="text-xs text-red-700 mt-2">{{ typePhotoError() }}</p>
+          }
+          @if (typePhotos().length) {
+            <ul class="mt-3 space-y-2">
+              @for (photo of typePhotos(); track $index) {
+                <li class="flex items-center gap-3 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] p-2 text-xs text-[#525252]">
+                  <img [src]="photo.data" [alt]="photo.name" class="w-14 h-10 rounded-lg object-cover bg-stone-200" />
+                  <span class="flex-1 truncate">{{ photo.name }}</span>
+                  <button
+                    type="button"
+                    [disabled]="savingType() || readingTypePhotos()"
+                    (click)="removeTypePhoto($index)"
+                    class="px-2.5 py-1 rounded-lg text-red-700 hover:bg-red-50 font-medium cursor-pointer"
+                  >
+                    Remove
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
         <label class="flex items-center gap-2 text-sm text-[#1C1C1E]">
           <input type="checkbox" name="publishType" [ngModel]="publishType()" (ngModelChange)="publishType.set($event)" />
           Publish on website
@@ -314,30 +429,34 @@
         <p role="alert" class="text-xs text-red-800">{{ typeError() }}</p>
       }
       <div class="pt-4 border-t border-[#F0EFEB] flex justify-end gap-2">
-        <button type="button" [disabled]="savingType()" (click)="roomTypeDialog.close()"
+        <button type="button" [disabled]="savingType() || readingTypePhotos()" (click)="roomTypeDialog.close()"
           class="px-4 py-2 border border-[#E8E5DF] text-xs rounded-xl hover:bg-[#FAF8F5]">Cancel</button>
-        <button type="submit" [disabled]="!validType() || savingType()"
+        <button type="submit" [disabled]="!validType() || savingType() || readingTypePhotos()"
           class="px-5 py-2 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black disabled:opacity-40">
-          {{ savingType() ? 'Saving...' : 'Save room type' }}
+          {{ savingType() ? 'Saving...' : (editingRoomType() ? 'Update room type' : 'Save room type') }}
         </button>
       </div>
     </form>
   </dialog>
 
-  <!-- ADD ROOM MODAL -->
+  <!-- ADD / EDIT ROOM MODAL -->
   @if (showAddRoomModal()) {
     <div
       class="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4"
       (click)="closeAddRoomModal()"
     >
       <div
-        class="bg-white rounded-2xl border border-[#E8E5DF] p-6 max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl space-y-5"
+        class="bg-white rounded-2xl border border-[#E8E5DF] p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl space-y-5"
         (click)="$event.stopPropagation()"
       >
         <div class="flex items-center justify-between border-b border-[#F0EFEB] pb-4">
           <div>
-            <h3 class="text-base font-serif font-medium text-[#1C1C1E]">Add new room</h3>
-            <p class="text-xs text-[#737373] mt-0.5">Register room inventory to the active property</p>
+            <h3 class="text-base font-serif font-medium text-[#1C1C1E]">
+              {{ editingRoom() ? ('Edit Room ' + editingRoom()!.roomNumber) : 'Add new room' }}
+            </h3>
+            <p class="text-xs text-[#737373] mt-0.5">
+              {{ editingRoom() ? 'Update room details, status, and room photos' : 'Register room inventory and photos to the active property' }}
+            </p>
           </div>
           <button
             type="button"
@@ -363,12 +482,24 @@
           </div>
 
           <div>
-            <div class="mb-1 flex justify-between items-center">
+            <div class="mb-1 flex justify-between items-center gap-2">
               <label for="roomTypeId" class="text-xs font-medium text-[#525252]">Room Type</label>
-              @if (canCreateRoomType()) {
-                <button type="button" [disabled]="savingRoom()" (click)="openAddRoomType(roomTypeDialog)"
-                  class="text-xs font-medium underline cursor-pointer">+ Add room type</button>
-              }
+              <div class="flex items-center gap-3">
+                @if (canCreateRoomType() && selectedType(); as activeRt) {
+                  <button
+                    type="button"
+                    [disabled]="savingRoom()"
+                    (click)="openEditRoomType(activeRt, roomTypeDialog)"
+                    class="text-xs text-[#525252] hover:text-[#1C1C1E] underline cursor-pointer"
+                  >
+                    Edit type
+                  </button>
+                }
+                @if (canCreateRoomType()) {
+                  <button type="button" [disabled]="savingRoom()" (click)="openAddRoomType(roomTypeDialog)"
+                    class="text-xs font-medium underline cursor-pointer">+ Add room type</button>
+                }
+              </div>
             </div>
             <select
               id="roomTypeId"
@@ -408,7 +539,7 @@
                 [ngModel]="newFloor()"
                 (ngModelChange)="newFloor.set($event)"
                 min="1"
-                max="10"
+                max="20"
                 class="w-full bg-[#FAF8F5] border border-[#E8E5DF] text-xs text-[#1C1C1E] rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#1C1C1E]"
               />
             </div>
@@ -431,7 +562,9 @@
               <output class="block py-2.5 text-xs text-[#1C1C1E]">{{ selectedType()?.priceDisplay || '—' }}</output>
             </div>
             <div>
-              <label class="block text-xs font-medium text-[#525252] mb-1">Initial Status</label>
+              <label class="block text-xs font-medium text-[#525252] mb-1">
+                {{ editingRoom() ? 'Current Status' : 'Initial Status' }}
+              </label>
               <select
                 name="status"
                 [ngModel]="newStatus()"
@@ -444,6 +577,47 @@
                 <option value="Occupied">Occupied</option>
               </select>
             </div>
+          </div>
+
+          <!-- Room Photos Upload & Removal -->
+          <div>
+            <span class="block text-xs font-medium text-[#525252] mb-1.5">Room photos</span>
+            <label class="h-28 rounded-xl border border-dashed border-[#D1CEC7] bg-[#FAF8F5] flex flex-col items-center justify-center p-3 text-center cursor-pointer hover:border-[#1C1C1E] transition-colors">
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                class="sr-only"
+                [disabled]="readingRoomPhotos() || savingRoom()"
+                (change)="onRoomPhotosSelected($event)"
+              />
+              <span class="text-xs font-medium text-[#1C1C1E]">+ Upload room photos</span>
+              <span class="text-[11px] text-[#A3A3A3] mt-1">JPG, PNG, WebP · Up to 10 MB each · Max 5 photos</span>
+            </label>
+            @if (readingRoomPhotos()) {
+              <p class="text-xs text-[#737373] mt-2">Reading photos...</p>
+            }
+            @if (roomPhotoError()) {
+              <p role="alert" class="text-xs text-red-700 mt-2">{{ roomPhotoError() }}</p>
+            }
+            @if (roomPhotos().length) {
+              <ul class="mt-3 space-y-2">
+                @for (photo of roomPhotos(); track $index) {
+                  <li class="flex items-center gap-3 rounded-xl border border-[#E8E5DF] bg-[#FAF8F5] p-2 text-xs text-[#525252]">
+                    <img [src]="photo.data" [alt]="photo.name" class="w-14 h-10 rounded-lg object-cover bg-stone-200" />
+                    <span class="flex-1 truncate">{{ photo.name }}</span>
+                    <button
+                      type="button"
+                      [disabled]="savingRoom() || readingRoomPhotos()"
+                      (click)="removeRoomPhoto($index)"
+                      class="px-2.5 py-1 rounded-lg text-red-700 hover:bg-red-50 font-medium cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
           </div>
 
           @if (roomError()) {
@@ -459,10 +633,10 @@
             </button>
             <button
               type="submit"
-              [disabled]="!newRoomNumber().trim() || !selectedType() || savingRoom()"
+              [disabled]="!newRoomNumber().trim() || !selectedType() || savingRoom() || readingRoomPhotos()"
               class="px-5 py-2 bg-[#1C1C1E] text-white text-xs font-medium rounded-xl hover:bg-black disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
-              {{ savingRoom() ? 'Saving...' : 'Save Room' }}
+              {{ savingRoom() ? 'Saving...' : (editingRoom() ? 'Update Room' : 'Save Room') }}
             </button>
           </div>
         </form>
