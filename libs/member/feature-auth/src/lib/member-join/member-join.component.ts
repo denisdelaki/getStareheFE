@@ -57,7 +57,7 @@ export class MemberJoinComponent {
     phone: new FormControl('', { nonNullable: true }),
     password: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(8)],
+      validators: [Validators.required, Validators.minLength(12)],
     }),
     marketingConsent: new FormControl(false, { nonNullable: true }),
     referralCode: new FormControl('', { nonNullable: true }),
@@ -112,13 +112,20 @@ export class MemberJoinComponent {
         },
         error: (err) => {
           this.submitting.set(false);
-          if (err?.error?.code === 'EMAIL_ALREADY_EXISTS') {
+          const code = err?.error?.code ?? err?.code;
+          const fields = err?.error?.fields ?? err?.fields;
+          const fieldMsg =
+            Array.isArray(fields) && fields.length > 0 ? fields[0]?.message : undefined;
+          if (code === 'EMAIL_ALREADY_EXISTS') {
             this.errorMessage.set(
               'An account with this email address already exists. Please sign in or reset your password.'
             );
           } else {
             this.errorMessage.set(
-              err?.error?.message ?? 'Registration could not be completed. Please try again.'
+              fieldMsg ??
+                err?.error?.message ??
+                err?.message ??
+                'Registration could not be completed. Please try again.'
             );
           }
         },

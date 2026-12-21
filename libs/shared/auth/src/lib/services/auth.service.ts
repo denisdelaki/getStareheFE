@@ -201,21 +201,33 @@ export class AuthService {
         marketing_consent: req.marketingConsent ?? true,
       })
     ).pipe(
-      map((session) => {
-        const user = this.mapSessionToUser(
-          session,
-          ['member'],
-          ['view:member-portal', 'manage:preferences', 'manage:orders'],
-          tenantId
-        );
-        const tokens: AuthTokenBundle = {
-          accessToken: 'cookie-session',
-          expiresAtEpochMs: new Date(
-            session.absolute_expires_at || session.idle_expires_at || Date.now() + 86400000
-          ).getTime(),
-        };
-        this.setAuthenticatedSession(user, tokens);
-        return user;
+      map((session: any) => {
+        if (session?.user?.id) {
+          const user = this.mapSessionToUser(
+            session,
+            ['member'],
+            ['view:member-portal', 'manage:preferences', 'manage:orders'],
+            tenantId
+          );
+          const tokens: AuthTokenBundle = {
+            accessToken: 'cookie-session',
+            expiresAtEpochMs: new Date(
+              session.absolute_expires_at || session.idle_expires_at || Date.now() + 86400000
+            ).getTime(),
+          };
+          this.setAuthenticatedSession(user, tokens);
+          return user;
+        }
+        return {
+          id: '',
+          email: req.email,
+          firstName: req.firstName,
+          lastName: req.lastName,
+          roles: ['member'],
+          permissions: [],
+          tenantId,
+          isEmailVerified: false,
+        } satisfies AuthUser;
       }),
       catchError((err: any) => {
         const errorObj = err?.body?.error || err?.body || err;
@@ -267,13 +279,37 @@ export class AuthService {
     }
   }
 
-  exchangeSocialGrant(_tenantId: TenantId, _grantCode: string): Observable<AuthUser> {
-    return from(this.hydrateMemberSession()).pipe(
-      map((user) => {
-        if (!user) {
+  exchangeSocialGrant(tenantId: TenantId, grantCode: string): Observable<AuthUser> {
+    return from(
+      apiRequest<any>(OpenAPI, {
+        method: 'POST',
+        url: '/auth/member/social/exchange',
+        body: { grantCode },
+        mediaType: 'application/json',
+      })
+    ).pipe(
+      map((session) => {
+        if (!session?.user?.id) {
           throw new Error('Social sign-in session could not be established.');
         }
+        const user = this.mapSessionToUser(
+          session,
+          ['member'],
+          ['view:member-portal', 'manage:preferences', 'manage:orders'],
+          tenantId
+        );
+        const tokens: AuthTokenBundle = {
+          accessToken: 'cookie-session',
+          expiresAtEpochMs: new Date(
+            session.absolute_expires_at || session.idle_expires_at || Date.now() + 86400000
+          ).getTime(),
+        };
+        this.setAuthenticatedSession(user, tokens);
         return user;
+      }),
+      catchError((err: any) => {
+        const errorObj = err?.body?.error || err?.body || err;
+        return throwError(() => errorObj);
       })
     );
   }

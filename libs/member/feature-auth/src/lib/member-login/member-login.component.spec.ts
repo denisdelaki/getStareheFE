@@ -144,7 +144,7 @@ describe('MemberLoginComponent', () => {
   });
 
   it('should trigger social login with provider', () => {
-    const socialSpy = jest.spyOn(authService, 'startSocialLogin').mockImplementation();
+    const socialSpy = jest.spyOn(authService, 'redirectToSocialLogin').mockImplementation();
     component.onSocialLogin('google');
     expect(socialSpy).toHaveBeenCalledWith(TENANT_STAREHE.tenantId, 'google', undefined);
   });

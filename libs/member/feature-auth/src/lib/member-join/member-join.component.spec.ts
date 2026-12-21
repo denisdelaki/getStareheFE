@@ -89,7 +89,7 @@ describe('MemberJoinComponent', () => {
       lastName: 'User',
       email: 'amelia.reed@example.com',
       phone: '',
-      password: 'Password123!',
+      password: 'Password1234!',
       marketingConsent: false,
       referralCode: '',
     });
@@ -98,5 +98,28 @@ describe('MemberJoinComponent', () => {
     fixture.detectChanges();
 
     expect(component.errorMessage()).toContain('already exists');
+  });
+
+  it('should enforce 12-character minimum password length', () => {
+    component.form.setValue({
+      firstName: 'Short',
+      lastName: 'Pass',
+      email: 'short.pass@example.com',
+      phone: '',
+      password: 'TooShort11!',
+      marketingConsent: false,
+      referralCode: '',
+    });
+
+    expect(component.form.controls.password.invalid).toBe(true);
+    expect(component.form.valid).toBe(false);
+  });
+
+  it('should trigger Google and Apple social signup', () => {
+    const socialSpy = jest.spyOn(authService, 'redirectToSocialLogin').mockImplementation();
+    component.onSocialSignup('google');
+    component.onSocialSignup('apple');
+    expect(socialSpy).toHaveBeenCalledWith(TENANT_STAREHE.tenantId, 'google', undefined);
+    expect(socialSpy).toHaveBeenCalledWith(TENANT_STAREHE.tenantId, 'apple', undefined);
   });
 });

@@ -64,9 +64,18 @@ export class MemberSocialCallbackComponent implements OnInit {
       this.route.snapshot.queryParamMap.get('grantCode') ||
       this.route.snapshot.queryParamMap.get('code') ||
       '';
-    const returnUrl =
-      this.route.snapshot.queryParamMap.get('returnUrl') ??
-      withTenantPrefix('/', this.router.url);
+    if (!grantCode) {
+      this.loading.set(false);
+      this.error.set('No authorization grant found. Please try signing in again.');
+      return;
+    }
+
+    const rawReturnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    const returnUrl = rawReturnUrl
+      ? rawReturnUrl.startsWith('/t/')
+        ? rawReturnUrl
+        : withTenantPrefix(rawReturnUrl, this.router.url)
+      : withTenantPrefix('/', this.router.url);
     const tenantId = this.tenantConfigService.tenantId();
 
     this.authService.exchangeSocialGrant(tenantId, grantCode).subscribe({

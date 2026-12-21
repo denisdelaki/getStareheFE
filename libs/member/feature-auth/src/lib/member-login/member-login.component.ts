@@ -74,10 +74,24 @@ export class MemberLoginComponent {
 
   constructor() {
     const errorParam = this.route.snapshot.queryParamMap.get('error');
+    const provider = this.route.snapshot.queryParamMap.get('provider');
+    const providerLabel = provider === 'apple' ? 'Apple' : provider === 'google' ? 'Google' : 'Social';
     if (errorParam === 'session_expired') {
       this.errorMessage.set('Your session expired. Please sign in again.');
     } else if (errorParam === 'tenant_mismatch') {
       this.errorMessage.set('Please sign in to access this venue.');
+    } else if (errorParam === 'provider_not_configured') {
+      this.errorMessage.set(
+        `${providerLabel} sign-in is not configured yet. Please sign in or register with email.`
+      );
+    } else if (errorParam === 'social_cancelled') {
+      this.errorMessage.set(`${providerLabel} sign-in was cancelled.`);
+    } else if (errorParam === 'email_not_verified') {
+      this.errorMessage.set(
+        `Please verify your email address with ${providerLabel} before signing in.`
+      );
+    } else if (errorParam === 'social_auth_failed') {
+      this.errorMessage.set(`Unable to complete ${providerLabel} sign-in. Please try again.`);
     }
   }
 
@@ -115,7 +129,7 @@ export class MemberLoginComponent {
       .subscribe({
         next: () => {
           this.submitting.set(false);
-          const target = this.returnUrl ?? '/';
+          const target = this.returnUrl ?? this.tenantRoute('/');
           this.router.navigateByUrl(target);
         },
         error: (err) => {
@@ -124,7 +138,7 @@ export class MemberLoginComponent {
 
           if (errorCode === 'MFA_REQUIRED') {
             const mfaToken = err?.mfaToken ?? err?.error?.mfaToken;
-            this.router.navigate(['/mfa'], {
+            this.router.navigate([this.tenantRoute('/mfa')], {
               queryParams: {
                 mfaToken,
                 returnUrl: this.returnUrl,
@@ -134,7 +148,7 @@ export class MemberLoginComponent {
           }
 
           if (errorCode === 'RATE_LIMIT_EXCEEDED') {
-            const minutes = err?.error?.lockoutMinutes ?? 15;
+            const minutes = err?.error?.lockoutMinutes ?? err?.lockoutMinutes ?? 15;
             this.lockoutMinutes.set(minutes);
             this.errorMessage.set(
               `Too many failed attempts. Account is temporarily locked. Please try again in ${minutes} minutes.`
@@ -149,7 +163,7 @@ export class MemberLoginComponent {
             );
           } else {
             this.errorMessage.set(
-              err?.error?.message ?? 'An unexpected error occurred. Please try again.'
+              err?.error?.message ?? err?.message ?? 'An unexpected error occurred. Please try again.'
             );
           }
         },
