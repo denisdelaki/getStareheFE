@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { buildTenantAppUrls, VERCEL_APP_ORIGINS } from '@org/shared-tenant';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
@@ -248,15 +249,30 @@ export class PlatformAdminFeatureTenants {
   }
 
   getTenantPublicUrl(tenant: PlatformTenantRecord): string {
-    return tenant.publicUrl || tenant.links?.public || tenant.url || `http://localhost:4200/t/${tenant.id}`;
+    return (
+      tenant.publicUrl ||
+      tenant.links?.public ||
+      tenant.url ||
+      buildTenantAppUrls(tenant.id)?.publicSite ||
+      `${VERCEL_APP_ORIGINS.publicSite}/t/${tenant.id}`
+    );
   }
 
   getTenantMemberUrl(tenant: PlatformTenantRecord): string {
-    return tenant.memberUrl || tenant.links?.member || `http://localhost:4201/t/${tenant.id}`;
+    return (
+      tenant.memberUrl ||
+      tenant.links?.member ||
+      buildTenantAppUrls(tenant.id)?.memberPortal ||
+      `${VERCEL_APP_ORIGINS.memberPortal}/t/${tenant.id}`
+    );
   }
 
   getTenantAdminUrl(tenant: PlatformTenantRecord): string {
-    const base = tenant.adminUrl || tenant.links?.admin || `http://localhost:4202/t/${tenant.id}`;
+    const base =
+      tenant.adminUrl ||
+      tenant.links?.admin ||
+      buildTenantAppUrls(tenant.id)?.adminDashboard ||
+      `${VERCEL_APP_ORIGINS.adminDashboard}/t/${tenant.id}`;
     return `${base.replace(/\/$/, '')}/services`;
   }
 

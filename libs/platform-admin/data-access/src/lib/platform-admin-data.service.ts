@@ -1,4 +1,5 @@
-import { Injectable, computed, effect, inject, isDevMode, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { buildTenantAppUrls, isLocalOrVercelHost } from '@org/shared-tenant';
 import { ApiService, OpenAPI, apiRequest } from '@org/shared-api-client';
 import { PlatformAuthService } from '@org/shared-auth';
 import type {
@@ -82,19 +83,12 @@ export class PlatformAdminDataService {
 
   private mapApiTenant(t: any): PlatformTenantRecord {
     const id = String(t.id ?? t.tenantId ?? '');
-    const isLocal =
-      isDevMode() ||
-      (typeof window !== 'undefined' &&
-        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'));
-    const fallbackPublic = isLocal
-      ? `http://localhost:4200/t/${id}`
-      : `https://${t.subdomain || `${t.slug || id}.getstarehe.com`}`;
-    const fallbackMember = isLocal
-      ? `http://localhost:4201/t/${id}`
-      : `${fallbackPublic}/member`;
-    const fallbackAdmin = isLocal
-      ? `http://localhost:4202/t/${id}`
-      : `${fallbackPublic}/admin`;
+    const { isLocal } = isLocalOrVercelHost();
+    const appUrls = buildTenantAppUrls(id);
+    const fallbackPublic =
+      appUrls?.publicSite ?? `https://${t.subdomain || `${t.slug || id}.getstarehe.com`}`;
+    const fallbackMember = appUrls?.memberPortal ?? `${fallbackPublic}/member`;
+    const fallbackAdmin = appUrls?.adminDashboard ?? `${fallbackPublic}/admin`;
 
     const publicUrl = t.publicUrl || t.links?.public || t.url || fallbackPublic;
     const memberUrl = t.memberUrl || t.links?.member || fallbackMember;

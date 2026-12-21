@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { buildTenantAppUrls, VERCEL_APP_ORIGINS } from '@org/shared-tenant';
 import { PlatformAdminDataService } from '@org/platform-admin-data-access';
 import { PlatformStepperComponent } from '@org/platform-admin-ui';
 import type { PlatformTenantRecord, PropertyCategory } from '@org/shared-types';
@@ -92,23 +93,23 @@ export class PlatformAdminFeatureOnboarding {
     const t = this.provisionedTenant();
     if (t?.publicUrl) return t.publicUrl;
     const id = this.provisionedTenantId();
-    return id ? `http://localhost:4200/t/${id}` : 'http://localhost:4200';
+    return buildTenantAppUrls(id)?.publicSite ?? VERCEL_APP_ORIGINS.publicSite;
   });
 
   readonly provisionedMemberUrl = computed(() => {
     const t = this.provisionedTenant();
     if (t?.memberUrl) return t.memberUrl;
     const id = this.provisionedTenantId();
-    return id ? `http://localhost:4201/t/${id}` : 'http://localhost:4201';
+    return buildTenantAppUrls(id)?.memberPortal ?? VERCEL_APP_ORIGINS.memberPortal;
   });
 
   readonly provisionedAdminUrl = computed(() => {
     const t = this.provisionedTenant();
+    const id = this.provisionedTenantId();
     const base =
       t?.adminUrl ||
-      (this.provisionedTenantId()
-        ? `http://localhost:4202/t/${this.provisionedTenantId()}`
-        : 'http://localhost:4202');
+      buildTenantAppUrls(id)?.adminDashboard ||
+      VERCEL_APP_ORIGINS.adminDashboard;
     return `${base.replace(/\/$/, '')}/services`;
   });
 

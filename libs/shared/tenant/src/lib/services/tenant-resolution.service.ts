@@ -4,6 +4,57 @@ import { REGISTERED_TENANTS, TENANT_STAREHE } from './tenant-registry';
 
 const TENANT_PATH_RE = /^\/t\/([^/]+)(?:\/|$)/;
 
+export const VERCEL_APP_ORIGINS = {
+  publicSite: 'https://starehe-public-site.vercel.app',
+  memberPortal: 'https://starehe-member-portal-zeta.vercel.app',
+  adminDashboard: 'https://starehe-admin-dashboard.vercel.app',
+  platformAdmin: 'https://starehe-platform-admin.vercel.app',
+} as const;
+
+export function isLocalOrVercelHost(hostname?: string): {
+  isLocal: boolean;
+  isVercel: boolean;
+  hostname: string;
+} {
+  const raw =
+    hostname ??
+    (globalThis as { location?: { hostname?: string } }).location?.hostname ??
+    '';
+  const normalized = raw.toLowerCase();
+  const isLocal =
+    isDevMode() || normalized === 'localhost' || normalized === '127.0.0.1';
+  const isVercel = !isLocal && normalized.endsWith('.vercel.app');
+  return { isLocal, isVercel, hostname: raw };
+}
+
+/**
+ * Builds cross-app URLs for localhost dev ports or deployed `*.vercel.app` origins,
+ * optionally scoped to `/t/<tenantId>`. Returns `null` for custom production domains.
+ */
+export function buildTenantAppUrls(
+  tenantId?: string | null,
+  hostname?: string,
+): { publicSite: string; memberPortal: string; adminDashboard: string } | null {
+  const { isLocal, isVercel, hostname: resolvedHost } = isLocalOrVercelHost(hostname);
+  if (!isLocal && !isVercel) {
+    return null;
+  }
+  const suffix = tenantId ? `/t/${encodeURIComponent(tenantId)}` : '';
+  if (isLocal) {
+    const host = resolvedHost || 'localhost';
+    return {
+      publicSite: `http://${host}:4200${suffix}`,
+      memberPortal: `http://${host}:4201${suffix}`,
+      adminDashboard: `http://${host}:4202${suffix}`,
+    };
+  }
+  return {
+    publicSite: `${VERCEL_APP_ORIGINS.publicSite}${suffix}`,
+    memberPortal: `${VERCEL_APP_ORIGINS.memberPortal}${suffix}`,
+    adminDashboard: `${VERCEL_APP_ORIGINS.adminDashboard}${suffix}`,
+  };
+}
+
 /**
  * Extracts tenantId from a URL pathname like `/t/<tenantId>/services` (stripping query/hash).
  */
@@ -159,18 +210,16 @@ export class TenantResolutionService {
       }
     }
 
-    // In dev / localhost mode, build `/t/<tenantId>` URLs across ports 4200, 4201, 4202
-    if (isLocalHost) {
-      const host = loc.hostname || 'localhost';
-      const activeId = dynamicTenantKey || (resolvedTenant.tenantId as string);
-      const tenantSuffix = pathTenantId || dynamicTenantKey ? `/t/${encodeURIComponent(activeId)}` : '';
+    // In dev / localhost or *.vercel.app deployments, build `/t/<tenantId>` URLs across apps
+    const activeId = dynamicTenantKey || (resolvedTenant.tenantId as string);
+    const scopedId = pathTenantId || dynamicTenantKey ? activeId : null;
+    const appUrls = buildTenantAppUrls(scopedId, loc.hostname);
+    if (appUrls) {
       return {
         ...resolvedTenant,
         urls: {
           ...resolvedTenant.urls,
-          publicSite: `http://${host}:4200${tenantSuffix}`,
-          memberPortal: `http://${host}:4201${tenantSuffix}`,
-          adminDashboard: `http://${host}:4202${tenantSuffix}`,
+          ...appUrls,
         },
       };
     }
