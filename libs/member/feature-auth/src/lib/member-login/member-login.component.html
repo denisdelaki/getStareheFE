@@ -122,13 +122,13 @@
           <!-- Links Row -->
           <div class="!mt-4 flex items-center justify-between text-xs pt-1 text-[#737373]">
             <a
-              routerLink="/forgot-password"
+              [routerLink]="tenantRoute('/forgot-password')"
               class="hover:text-[#1C1C1E] transition underline-offset-4 hover:underline"
             >
               Forgot password?
             </a>
             <a
-              routerLink="/join"
+              [routerLink]="tenantRoute('/join')"
               class="hover:text-[#1C1C1E] transition underline-offset-4 hover:underline"
             >
               New here? Join {{ programName() }}

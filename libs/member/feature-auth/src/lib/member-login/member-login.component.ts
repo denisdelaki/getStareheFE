@@ -3,7 +3,7 @@ import { CommonModule, NgOptimizedImage } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '@org/shared-auth';
-import { CapabilityService, TenantConfigService } from '@org/shared-tenant';
+import { CapabilityService, TenantConfigService, withTenantPrefix } from '@org/shared-tenant';
 
 export type SocialProvider = 'google' | 'apple';
 
@@ -85,9 +85,13 @@ export class MemberLoginComponent {
     return this.route.snapshot.queryParamMap.get('returnUrl') || undefined;
   }
 
+  tenantRoute(path: string): string {
+    return withTenantPrefix(path, this.router.url);
+  }
+
   onSocialLogin(provider: SocialProvider): void {
     const tenantId = this.tenant().tenantId;
-    this.authService.startSocialLogin(tenantId, provider, this.returnUrl);
+    this.authService.redirectToSocialLogin(tenantId, provider, this.returnUrl);
   }
 
   onSubmit(): void {

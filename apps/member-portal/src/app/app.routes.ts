@@ -103,6 +103,11 @@ const memberTenantRoutes: Route[] = [
           ),
       },
       {
+        path: 'register',
+        redirectTo: 'join',
+        pathMatch: 'full',
+      },
+      {
         path: 'forgot-password',
         canActivate: [guestGuard],
         loadComponent: () =>

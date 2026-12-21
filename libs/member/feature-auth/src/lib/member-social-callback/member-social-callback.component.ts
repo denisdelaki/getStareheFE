@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '@org/shared-auth';
-import { TenantConfigService } from '@org/shared-tenant';
+import { TenantConfigService, withTenantPrefix } from '@org/shared-tenant';
 
 @Component({
   selector: 'lib-member-social-callback',
@@ -25,7 +25,7 @@ import { TenantConfigService } from '@org/shared-tenant';
             <h2 class="font-serif text-xl text-[#1C1C1E]">Authentication Failed</h2>
             <p class="mt-2 text-xs text-[#737373] leading-relaxed">{{ error() }}</p>
             <a
-              routerLink="/login"
+              [routerLink]="loginRoute"
               class="mt-6 inline-block w-full rounded-xl bg-[#1C1C1E] py-3 text-center text-xs font-medium text-white transition hover:bg-black"
             >
               Return to Sign In
@@ -46,17 +46,28 @@ export class MemberSocialCallbackComponent implements OnInit {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
 
-  ngOnInit(): void {
-    const grantCode = this.route.snapshot.queryParamMap.get('grantCode') ||
-      this.route.snapshot.queryParamMap.get('code');
-    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/';
-    const tenantId = this.tenantConfigService.tenantId();
+  get loginRoute(): string {
+    return withTenantPrefix('/login', this.router.url);
+  }
 
-    if (!grantCode) {
+  ngOnInit(): void {
+    const oauthError =
+      this.route.snapshot.queryParamMap.get('error_description') ||
+      this.route.snapshot.queryParamMap.get('error');
+    if (oauthError) {
       this.loading.set(false);
-      this.error.set('No authorization grant found. Please try signing in again.');
+      this.error.set(oauthError);
       return;
     }
+
+    const grantCode =
+      this.route.snapshot.queryParamMap.get('grantCode') ||
+      this.route.snapshot.queryParamMap.get('code') ||
+      '';
+    const returnUrl =
+      this.route.snapshot.queryParamMap.get('returnUrl') ??
+      withTenantPrefix('/', this.router.url);
+    const tenantId = this.tenantConfigService.tenantId();
 
     this.authService.exchangeSocialGrant(tenantId, grantCode).subscribe({
       next: () => {
@@ -67,6 +78,7 @@ export class MemberSocialCallbackComponent implements OnInit {
         this.loading.set(false);
         this.error.set(
           err?.error?.message ??
+            err?.message ??
             'We were unable to complete authentication with your provider. Please try again.'
         );
       },

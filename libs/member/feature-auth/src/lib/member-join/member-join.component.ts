@@ -3,7 +3,8 @@ import { CommonModule, NgOptimizedImage } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '@org/shared-auth';
-import { CapabilityService, TenantConfigService } from '@org/shared-tenant';
+import { CapabilityService, TenantConfigService, withTenantPrefix } from '@org/shared-tenant';
+import type { SocialProvider } from '../member-login/member-login.component';
 
 @Component({
   selector: 'lib-member-join',
@@ -66,6 +67,15 @@ export class MemberJoinComponent {
     return this.route.snapshot.queryParamMap.get('returnUrl') || undefined;
   }
 
+  tenantRoute(path: string): string {
+    return withTenantPrefix(path, this.router.url);
+  }
+
+  onSocialSignup(provider: SocialProvider): void {
+    const tenantId = this.tenant().tenantId;
+    this.authService.redirectToSocialLogin(tenantId, provider, this.returnUrl);
+  }
+
   onSubmit(): void {
     if (this.form.invalid || this.submitting()) {
       this.form.markAllAsTouched();
@@ -93,7 +103,7 @@ export class MemberJoinComponent {
         next: (res) => {
           this.submitting.set(false);
           if (res?.isEmailVerified) {
-            this.router.navigateByUrl(this.returnUrl ?? '/');
+            this.router.navigateByUrl(this.returnUrl ?? this.tenantRoute('/'));
           } else {
             this.successMessage.set(
               `Welcome! A verification link has been sent to ${values.email}. Please verify your email to unlock all member privileges.`

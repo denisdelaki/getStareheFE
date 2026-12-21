@@ -252,11 +252,19 @@ export class AuthService {
     }));
   }
 
-  startSocialLogin(_tenantId: TenantId, provider: string, returnUrl?: string): string {
+  startSocialLogin(tenantId: TenantId, provider: string, returnUrl?: string): string {
     const params = new URLSearchParams();
+    if (tenantId) params.set('tenantId', tenantId);
     if (returnUrl) params.set('returnUrl', returnUrl);
     const qs = params.toString();
     return `/auth/member/social/${encodeURIComponent(provider)}${qs ? `?${qs}` : ''}`;
+  }
+
+  redirectToSocialLogin(tenantId: TenantId, provider: string, returnUrl?: string): void {
+    const url = this.startSocialLogin(tenantId, provider, returnUrl);
+    if (typeof window !== 'undefined') {
+      window.location.assign(url);
+    }
   }
 
   exchangeSocialGrant(_tenantId: TenantId, _grantCode: string): Observable<AuthUser> {
