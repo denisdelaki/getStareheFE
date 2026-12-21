@@ -37,6 +37,7 @@ export class TenantConfigService {
 
   setTenant(config: TenantConfig): void {
     this.currentTenantSignal.set(config);
+    setActiveTenantId(config.tenantId);
   }
 
   /**
