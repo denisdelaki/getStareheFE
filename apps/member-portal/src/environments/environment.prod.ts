@@ -1,5 +1,6 @@
 export const environment = {
   production: true,
-  apiBaseUrl: 'https://api.getstarehe.com',
+  // Empty = same-origin; Vercel proxies /api and /auth/* to API_PROXY_TARGET.
+  apiBaseUrl: '',
   openApiSchemaUrl: 'https://api.getstarehe.com/api/schema/',
 };

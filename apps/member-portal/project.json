@@ -37,6 +37,12 @@
             }
           ],
           "outputHashing": "all",
+          "fileReplacements": [
+            {
+              "replace": "apps/member-portal/src/environments/environment.ts",
+              "with": "apps/member-portal/src/environments/environment.prod.ts"
+            }
+          ],
           "serviceWorker": "apps/member-portal/ngsw-config.json"
         },
         "development": {
