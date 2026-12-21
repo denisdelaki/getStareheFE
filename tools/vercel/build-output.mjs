@@ -8,7 +8,7 @@
  *  - SSR apps (public-site): static files + one Node.js serverless function for SSR.
  *
  * Environment variables (set them in the Vercel project settings):
- *  - API_PROXY_TARGET  Backend origin, e.g. https://api.getstarehe.com (no trailing slash).
+ *  - API_PROXY_TARGET  Backend origin (defaults to https://getstarehebe.onrender.com; no trailing slash).
  *                      `/api/*` and `/auth/{member,admin,platform}/*` are proxied to it so
  *                      the browser talks to the backend same-origin (cookies + no CORS).
  *
@@ -35,8 +35,11 @@ if (!existsSync(browserDir)) {
   process.exit(1);
 }
 
+const DEFAULT_API_PROXY_TARGET = 'https://getstarehebe.onrender.com';
 const isSsr = existsSync(join(serverDir, 'server.mjs'));
-const apiTarget = (process.env.API_PROXY_TARGET || '').trim().replace(/\/+$/, '');
+const apiTarget = (process.env.API_PROXY_TARGET || DEFAULT_API_PROXY_TARGET)
+  .trim()
+  .replace(/\/+$/, '');
 
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
